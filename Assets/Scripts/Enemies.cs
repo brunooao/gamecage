@@ -37,6 +37,9 @@ public class Enemy : MonoBehaviour
     {
         if (Health <= 0) return;
         Health -= damage;
+        Game.I.HitMarker();
+        // Recuo: o impacto empurra o verme.
+        transform.position += (transform.position - Game.I.Player.transform.position).normalized * 0.25f;
         if (Health > 0) return;
         Game.I.Save.ore += 10 * (Level + 1) * Sector.Current.ValueMultiplier;
         World.Burst(transform.position, new Color(1f, 0.3f, 0.5f), 12);

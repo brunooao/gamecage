@@ -11,6 +11,14 @@ Meta: 5 a 10 horas. Primeira pessoa, mineração como 70% do jogo.
 ## Direção de arte
 Sci-fi escuro e geométrico. Rochas foscas e frias; minérios emissivos; luz quente da lanterna contra o azul da superfície.
 
+## Regras para toda mecânica nova
+- Progresso é permanente; nunca zerar o que o jogador conquistou.
+- Inventário sem burocracia: nada de comparar atributos ou gerenciar peso.
+- Combate por posição, leitura do inimigo e ferramentas; sem parry de timing milimétrico nem inimigo esponja.
+- Chefes pedem preparação (torres, kits, arma) e dão recompensa única.
+- Puzzles espaciais e físicos, ligados a movimento e máquinas.
+- História só pelo ambiente.
+
 ## Arco planejado
 | Setor | Horas | Novidade |
 | --- | --- | --- |

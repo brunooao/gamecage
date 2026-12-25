@@ -22,6 +22,8 @@
 | Gerador (150 + 20 carvão): dobra o ritmo num raio de 14 m, gasta 1 carvão a cada 20 s | 3 |
 | Recolher máquina próxima (devolve o custo) | X |
 | Carga sísmica (recarrega em 10 s) | F |
+| Trocar arma (canhão vem do 1º guardião) | V |
+| Kit de reparo (40 minério + 3 carvão) | H |
 | Upgrades | Tab |
 | Pausa (volume, sensibilidade) | Esc |
 | Invocar boss | B (carga 100%) |
@@ -37,6 +39,9 @@
 
 ## Módulos
 Cada guardião derrotado deixa escolher um módulo permanente entre três (laser perfurante, dissipador, sifão, veio instável, propulsor ou fortuna).
+
+## Cofres
+No canto da arena há duas placas: uma no alto de um pilar e outra no chão. As duas precisam de peso ao mesmo tempo. A recompensa é um módulo extra, um por setor.
 
 ## Gerar o .exe
 **File > Build Profiles > Windows > Build**. Antes, salve a cena vazia e adicione-a à lista de cenas.

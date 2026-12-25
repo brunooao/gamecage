@@ -13,6 +13,7 @@ public class SaveData
     public int coal, copper;
     public int modules;
     public bool choosing;
+    public int vaultsOpened;
     public float sectorStart;
     public System.Collections.Generic.List<float> sectorMinutes = new System.Collections.Generic.List<float>();
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
@@ -28,7 +29,7 @@ public class Game : MonoBehaviour
     public float Charge;
     bool menu, title = true, won;
     bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota;
-    float bombCooldown, saveTimer = 30;
+    float bombCooldown, saveTimer = 30, kitCooldown, hitTime;
     int combo;
     float comboTimer, scanTimer, scanCooldown;
     System.Collections.Generic.List<(Vector3 position, BlockType type)> scan;
@@ -74,6 +75,7 @@ public class Game : MonoBehaviour
         World = new GameObject("World").AddComponent<World>();
         Player = new GameObject("Player").AddComponent<Player>();
         gameObject.AddComponent<Spawner>();
+        new GameObject("Cofre").AddComponent<Vault>();
     }
 
     void Start()
@@ -96,6 +98,8 @@ public class Game : MonoBehaviour
         saveTimer -= Time.deltaTime;
         if (saveTimer <= 0) { saveTimer = 30; Persist(); }
         bombCooldown -= Time.deltaTime;
+        kitCooldown -= Time.deltaTime;
+        if (Controls.Kit) UseKit();
         if (Controls.Bomb && bombCooldown <= 0) Bomb();
         if (Controls.PlaceDrill) Place(Machine.Drill);
         if (Controls.PlaceTurret) Place(Machine.Turret);
@@ -112,6 +116,28 @@ public class Game : MonoBehaviour
             scanCooldown = 8;
         }
     }
+
+    // Kit de reparo: feito e usado na hora, sem inventário.
+    void UseKit()
+    {
+        if (kitCooldown > 0 || Player.Health >= Player.MaxHealth || Save.ore < 40 || Save.coal < 3) return;
+        Save.ore -= 40;
+        Save.coal -= 3;
+        kitCooldown = 8;
+        Player.Health = Mathf.Min(Player.MaxHealth, Player.Health + 60);
+        Sound.Sting();
+    }
+
+    public void OpenVault()
+    {
+        Save.vaultsOpened = Sector.Index + 1;
+        Save.choosing = true;
+        offer = null;
+        Banner("COFRE ABERTO");
+        Persist();
+    }
+
+    public void HitMarker() => hitTime = Time.time + 0.12f;
 
     // Carga sísmica: abre uma cratera no ponto mirado.
     void Bomb()
@@ -207,7 +233,7 @@ public class Game : MonoBehaviour
         offer = null;
         Save.quotaOre = 0;
         Save.ore += 100 * Save.bossTier;
-        Banner("GUARDIÃO DESTRUÍDO");
+        Banner(Save.bossTier == 1 ? "CANHÃO DE PULSO OBTIDO (tecla V)" : "GUARDIÃO DESTRUÍDO");
         Sound.Boom();
         Boss = null;
         if (Save.bossTier == Sector.All.Length) { won = true; Lock(false); }
@@ -350,7 +376,11 @@ public class Game : MonoBehaviour
                 GUI.color = Color.white;
             }
         if (Time.time < bannerTime) GUI.Box(new Rect(w / 2 - 160, h * 0.25f, 320, 28), banner);
-        GUI.Label(new Rect(w / 2 - 4, h / 2 - 10, 20, 20), "+");
+        GUI.color = Time.time < hitTime ? Color.red : Color.white;
+        GUI.Label(new Rect(w / 2 - 4, h / 2 - 10, 20, 20), Time.time < hitTime ? "X" : "+");
+        GUI.color = Color.white;
+        GUI.Label(new Rect(10, 105, 420, 22), (Player.Cannon ? "Arma: canhão de pulso" : "Arma: laser minerador") + "   H: kit de reparo (40 minério + 3 carvão)");
+        if (Boss != null && Boss.Exposed) GUI.Box(new Rect(w / 2 - 100, 66, 200, 25), "NÚCLEO EXPOSTO: DANO x3");
         GUI.Label(new Rect(w / 2 + 20, h / 2 - 10, 220, 22), Player.Target);
         GUI.Box(new Rect(w / 2 - 100, h / 2 + 40, 200, 20), "");
         GUI.color = Player.Overheated ? Color.red : new Color(1f, 0.6f, 0.2f);
@@ -373,7 +403,7 @@ public class Game : MonoBehaviour
         GUI.Box(new Rect(w / 2 - 150, 38, 300, 25), $"Objetivo: {Sector.Current.Ore} {Mathf.Min(Save.quotaOre, Sector.Current.Quota)}/{Sector.Current.Quota}");
         if (!menu)
         {
-            GUI.Label(new Rect(10, h - 45, w - 20, 40), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | Esc pausa | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | 3 gerador (150 + 20 carvão) | X recolher | R voltar ao topo | Tab upgrades");
+            GUI.Label(new Rect(10, h - 45, w - 20, 40), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | V arma | H kit | Esc pausa | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | 3 gerador (150 + 20 carvão) | X recolher | R voltar ao topo | Tab upgrades");
             return;
         }
 

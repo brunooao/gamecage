@@ -4,6 +4,11 @@ using UnityEngine;
 public class Boss : MonoBehaviour
 {
     public float Health;
+    public bool Exposed => exposed > 0;
+    float exposed;
+    int volleys;
+    Renderer core;
+    Material normal, open;
     float maxHealth, shotTimer = 2, slamTimer = 5, ringTimer = 6;
     Transform[] rings = new Transform[3];
     GameObject warning;
@@ -13,7 +18,11 @@ public class Boss : MonoBehaviour
     {
         maxHealth = Health = 800 * (1 + Game.I.Save.bossTier * 1.5f);
         transform.position = new Vector3(0, 6, 0);
-        Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, new Color(1f, 0.15f, 0.3f), 0.8f, transform);
+        core = Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, new Color(1f, 0.15f, 0.3f), 0.8f, transform).GetComponent<Renderer>();
+        normal = core.sharedMaterial;
+        var sample = Game.Shape(PrimitiveType.Cube, Vector3.down * 100, Vector3.one, new Color(1f, 0.95f, 0.4f), 1.6f);
+        open = sample.GetComponent<Renderer>().sharedMaterial;
+        Destroy(sample);
         for (int i = 0; i < rings.Length; i++)
         {
             rings[i] = new GameObject("Anel").transform;
@@ -36,10 +45,13 @@ public class Boss : MonoBehaviour
         transform.position = new Vector3(Mathf.Sin(Time.time * 0.5f) * 7, 6 + Mathf.Sin(Time.time) * 1.5f, Mathf.Cos(Time.time * 0.4f) * 7);
 
         bool enraged = Health < maxHealth / 2;
-        shotTimer -= Time.deltaTime;
+        exposed -= Time.deltaTime;
+        core.sharedMaterial = Exposed ? open : normal;
+        if (!Exposed) shotTimer -= Time.deltaTime;
         if (shotTimer <= 0)
         {
             shotTimer = enraged ? 0.7f : 1.3f;
+            if (++volleys % 5 == 0) { exposed = 3; return; }
             var aim = (player - transform.position).normalized;
             Fire(aim * 14);
             // Do terceiro guardião em diante, tiro triplo.
@@ -86,7 +98,8 @@ public class Boss : MonoBehaviour
     public void Hurt(float damage)
     {
         if (Health <= 0) return;
-        Health -= damage;
+        Health -= Exposed ? damage * 3 : damage;
+        Game.I.HitMarker();
         if (Health > 0) return;
         World.Burst(transform.position, Color.magenta, 60);
         Destroy(gameObject);

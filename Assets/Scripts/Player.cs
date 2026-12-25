@@ -12,6 +12,7 @@ public class Player : MonoBehaviour
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
     public float Sensitivity = 1;
+    public bool Cannon;
     public float Heat;
     public bool Overheated;
     public string Target = "";
@@ -117,7 +118,10 @@ public class Player : MonoBehaviour
         headlamp.intensity = Mathf.Lerp(0.3f, 2.2f, deep);
         RenderSettings.ambientLight = Color.Lerp(new Color(0.3f, 0.35f, 0.5f), new Color(0.07f, 0.07f, 0.11f), deep);
         RenderSettings.fogDensity = Mathf.Lerp(0.012f, 0.045f, deep);
-        Shoot(dt);
+        if (Controls.Swap && Game.I.Save.bossTier >= 1) { Cannon = !Cannon; Game.I.Sound.Click(); }
+        if (Game.I.Save.bossTier == 0) Cannon = false;
+        if (Cannon) Blast(dt);
+        else Shoot(dt);
         if (Controls.Surface && !Game.I.Boss) Return();
         Health = Mathf.Min(MaxHealth, Health + dt * 2);
         if (transform.position.y < -World.Depth - 10) Respawn();
@@ -249,6 +253,30 @@ public class Player : MonoBehaviour
         if (boss) boss.Hurt(damage);
         var enemy = hit.collider.GetComponent<Enemy>();
         if (enemy) enemy.Hurt(damage);
+    }
+
+    // Canhão de pulso: rajada curta e forte para combate; não minera.
+    void Blast(float dt)
+    {
+        fireTimer -= dt;
+        Heat = Mathf.Clamp01(Heat - 0.6f * dt);
+        if (Heat < 0.3f) Overheated = false;
+        Target = "";
+        if (!Controls.Fire || fireTimer > 0) return;
+        fireTimer = 0.7f;
+        Shake(0.15f);
+        Game.I.Sound.Boom();
+        float damage = 14 + Game.I.Save.laser * 5;
+        for (int i = 0; i < 7; i++)
+        {
+            var direction = (cam.transform.forward + Random.insideUnitSphere * 0.07f).normalized;
+            if (!Physics.Raycast(cam.transform.position, direction, out var hit, 25)) continue;
+            World.Burst(hit.point, new Color(0.4f, 0.8f, 1f), 1);
+            var boss = hit.collider.GetComponentInParent<Boss>();
+            if (boss) boss.Hurt(damage);
+            var enemy = hit.collider.GetComponent<Enemy>();
+            if (enemy) enemy.Hurt(damage);
+        }
     }
 
     void Draw(LineRenderer line, Vector3 end, float side)
