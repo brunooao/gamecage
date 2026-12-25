@@ -22,6 +22,16 @@ Sci-fi escuro e geométrico. Rochas foscas e frias; minérios emissivos; luz que
 ## Situação
 O autor só terá PC em 5 de janeiro de 2027. Até lá o código não é executado: manter mudanças compiláveis e de baixo risco. Migração para URP e pacotes de modelos ficam para depois do primeiro teste.
 
+## Como trabalhar
+O autor pede rodadas longas a cada "continua": várias entregas, cada uma compilada (contra stubs da API) e enviada antes da próxima.
+
+## Fila das próximas rodadas
+1. Variedade de cofres por setor (um puzzle diferente em cada).
+2. Arenas de boss distintas e um boss final em fases.
+3. Melhorias de máquinas (níveis de perfuratriz e torre) e refinaria.
+4. Música ambiente por setor.
+5. Revisão de lógica do código inteiro.
+
 ## Arco planejado
 | Setor | Horas | Novidade |
 | --- | --- | --- |
