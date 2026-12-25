@@ -74,6 +74,7 @@ public class Player : MonoBehaviour
         Game.I.PlayHurt();
         if (Health > 0) return;
         if (Game.I.Boss) { Destroy(Game.I.Boss.gameObject); Game.I.Boss = null; Game.I.Charge = 1; }
+        foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
         Respawn(); // minério e upgrades permanecem
     }
 
@@ -210,6 +211,8 @@ public class Player : MonoBehaviour
         if (block) Game.I.World.Damage(block, damage, Game.I.Save.radius * 0.6f);
         var boss = hit.collider.GetComponentInParent<Boss>();
         if (boss) boss.Hurt(damage);
+        var enemy = hit.collider.GetComponent<Enemy>();
+        if (enemy) enemy.Hurt(damage);
     }
 
     void Draw(LineRenderer line, Vector3 end, float side)

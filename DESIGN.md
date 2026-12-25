@@ -1,0 +1,27 @@
+# Core Breaker: direção do jogo
+
+Meta: 5 a 10 horas. Primeira pessoa, mineração como 70% do jogo.
+
+## Pilares
+1. Minerar é gostoso e exige decisões (calor, combo, veios, gás).
+2. Máquinas tiram o trabalho repetitivo, não a diversão.
+3. Combate interrompe a mineração em doses curtas.
+4. Nada de diálogos nem tutoriais longos. Morrer não apaga progresso.
+
+## Arco planejado
+| Setor | Horas | Novidade |
+| --- | --- | --- |
+| 1. Crosta | 0-1,5 | laser, veios, perfuratriz, primeiro boss |
+| 2. Basalto | 1,5-3 | broca de carga, torres, inimigos blindados |
+| 3. Geodo | 3-5 | energia e esteiras, cristais instáveis |
+| 4. Manto | 5-7 | lava, refinaria, módulos de ferramenta |
+| 5. Núcleo | 7-9 | boss final em fases |
+
+## Próximos passos, em ordem
+1. Compilar e corrigir erros. Nada foi compilado nem testado ainda.
+2. Recursos separados por minério e receitas de máquinas.
+3. Setores com mina, boss e inimigos próprios.
+4. Segunda ferramenta: broca de carga para blocos duros.
+5. Energia, esteiras e refinaria.
+6. Interface e áudio melhores, menu e pausa.
+7. Balanceamento para 5-10 horas com base nos testes.

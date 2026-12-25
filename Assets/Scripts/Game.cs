@@ -8,6 +8,7 @@ public class SaveData
     public int ore;
     public int laser, radius, mobility, drones, health;
     public int bossTier;
+    public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
 }
 
 public class Game : MonoBehaviour
@@ -57,11 +58,13 @@ public class Game : MonoBehaviour
 
         World = new GameObject("World").AddComponent<World>();
         Player = new GameObject("Player").AddComponent<Player>();
+        gameObject.AddComponent<Spawner>();
     }
 
     void Start()
     {
         while (drones < Save.drones) AddDrone();
+        foreach (var data in Save.machines) Spawn(data);
         Lock(true);
     }
 
@@ -70,6 +73,8 @@ public class Game : MonoBehaviour
         if (Controls.Menu) { menu = !menu; Lock(!menu); }
         if (Controls.Boss && Charge >= 1 && Boss == null) SummonBoss();
         if (menu) return;
+        if (Controls.PlaceDrill) Place(Machine.Drill);
+        if (Controls.PlaceTurret) Place(Machine.Turret);
         comboTimer -= Time.deltaTime;
         if (comboTimer <= 0) combo = 0;
         scanTimer -= Time.deltaTime;
@@ -80,6 +85,26 @@ public class Game : MonoBehaviour
             scanTimer = 4;
             scanCooldown = 8;
         }
+    }
+
+    void Spawn(MachineData data)
+    {
+        var machine = new GameObject("Machine").AddComponent<Machine>();
+        machine.transform.position = data.position;
+        machine.Data = data;
+    }
+
+    // Instala no chão que o jogador está mirando.
+    void Place(int kind)
+    {
+        var view = Camera.main.transform;
+        if (Save.ore < Machine.Costs[kind]) return;
+        if (!Physics.Raycast(view.position, view.forward, out var hit, 6) || hit.normal.y < 0.5f) return;
+        Save.ore -= Machine.Costs[kind];
+        var data = new MachineData { kind = kind, position = hit.point + Vector3.up * 0.2f };
+        Save.machines.Add(data);
+        Spawn(data);
+        Persist();
     }
 
     float Multiplier => 1 + Mathf.Min(combo, 50) / 25f;
@@ -104,6 +129,12 @@ public class Game : MonoBehaviour
         Save.ore += 100 * Save.bossTier;
         Boss = null;
         World.Build();
+        foreach (var machine in FindObjectsByType<Machine>(FindObjectsSortMode.None))
+        {
+            var position = machine.transform.position;
+            position.y = Mathf.Max(position.y, 0.2f);
+            machine.transform.position = machine.Data.position = position;
+        }
         Player.Respawn();
         Persist();
     }
@@ -174,7 +205,7 @@ public class Game : MonoBehaviour
         GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);
         if (!menu)
         {
-            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | R voltar ao topo | Tab upgrades");
+            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | 1 perfuratriz (120) | 2 torre (200) | R voltar ao topo | Tab upgrades");
             return;
         }
 
@@ -193,6 +224,8 @@ public class Game : MonoBehaviour
             Save = new SaveData();
             foreach (var d in FindObjectsByType<Drone>(FindObjectsSortMode.None)) Destroy(d.gameObject);
             drones = 0;
+            foreach (var m in FindObjectsByType<Machine>(FindObjectsSortMode.None)) Destroy(m.gameObject);
+            foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
             if (Boss) Destroy(Boss.gameObject);
             Boss = null;
             Charge = 0;

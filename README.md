@@ -18,6 +18,7 @@
 | Laser | botão esquerdo (segurar) |
 | Scanner de minérios | E |
 | Voltar ao topo (sem boss) | R |
+| Perfuratriz (120) / torre (200) | 1 / 2, mirando o chão |
 | Upgrades | Tab |
 | Invocar boss | B (carga 100%) |
 

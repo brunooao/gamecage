@@ -1,0 +1,92 @@
+using UnityEngine;
+
+[System.Serializable]
+public class MachineData
+{
+    public int kind; // 0 = perfuratriz, 1 = torre
+    public Vector3 position;
+}
+
+// Perfuratriz cava para baixo; torre atira em inimigos. Ambas descem se o chão sumir.
+public class Machine : MonoBehaviour
+{
+    public const int Drill = 0, Turret = 1;
+    public static readonly int[] Costs = { 120, 200 };
+    public MachineData Data;
+    float timer, beamTime;
+    LineRenderer beam;
+    Transform head;
+
+    void Start()
+    {
+        bool drill = Data.kind == Drill;
+        var color = drill ? new Color(1f, 0.7f, 0.1f) : new Color(0.3f, 0.6f, 1f);
+        Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.6f, 0.4f, 0.6f), color * 0.5f, 0);
+        head = Part(drill ? PrimitiveType.Cylinder : PrimitiveType.Sphere, Vector3.up * 0.4f, Vector3.one * 0.35f, color, 0.6f);
+        beam = gameObject.AddComponent<LineRenderer>();
+        beam.material = new Material(Resources.Load<Shader>("Flat")) { color = color };
+        beam.widthMultiplier = 0.05f;
+        beam.enabled = false;
+    }
+
+    Transform Part(PrimitiveType type, Vector3 position, Vector3 scale, Color color, float glow)
+    {
+        var part = Game.Shape(type, position, scale, color, glow, transform);
+        Destroy(part.GetComponent<Collider>());
+        return part.transform;
+    }
+
+    void Update()
+    {
+        if (Game.I.MenuOpen) return;
+        float dt = Time.deltaTime;
+        beamTime -= dt;
+        if (beamTime <= 0) beam.enabled = false;
+        head.Rotate(0, 180 * dt, 0);
+
+        bool ground = Physics.Raycast(transform.position, Vector3.down, out var hit, World.Depth + 5);
+        if (ground && !(hit.collider is CharacterController) && !hit.collider.GetComponent<Enemy>())
+        {
+            var position = transform.position;
+            position.y = Mathf.MoveTowards(position.y, hit.point.y + 0.2f, 6 * dt);
+            transform.position = Data.position = position;
+        }
+
+        timer -= dt;
+        if (timer > 0) return;
+        if (Data.kind == Drill)
+        {
+            timer = 1.5f;
+            var block = ground ? hit.collider.GetComponent<Block>() : null;
+            if (!block) return;
+            Fire(block.transform.position);
+            Game.I.World.Damage(block, 15 + Game.I.Save.laser * 4, 0, false);
+        }
+        else
+        {
+            timer = 0.5f;
+            Enemy target = null;
+            float best = 14;
+            foreach (var enemy in Enemy.All)
+            {
+                float distance = Vector3.Distance(transform.position, enemy.transform.position);
+                if (distance < best) { best = distance; target = enemy; }
+            }
+            float damage = 8 + Game.I.Save.laser * 2;
+            if (target) { Fire(target.transform.position); target.Hurt(damage); }
+            else if (Game.I.Boss && Vector3.Distance(transform.position, Game.I.Boss.transform.position) < 20)
+            {
+                Fire(Game.I.Boss.transform.position);
+                Game.I.Boss.Hurt(damage);
+            }
+        }
+    }
+
+    void Fire(Vector3 target)
+    {
+        beam.enabled = true;
+        beam.SetPosition(0, head.position);
+        beam.SetPosition(1, target);
+        beamTime = 0.15f;
+    }
+}
