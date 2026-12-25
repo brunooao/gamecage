@@ -206,7 +206,8 @@ public class World : MonoBehaviour
             {
                 Blocks.Remove(cell.View);
                 Destroy(cell.View.gameObject);
-                Burst(Position(p), cell.Type.Color, cell.Type.Ore ? 6 : 2);
+                Burst(Position(p), cell.Type.Color, cell.Type.Ore ? 10 : 4);
+                if (cell.Type.Ore) Effects.Flash(Position(p), cell.Type.Color, 2.5f);
             }
             Game.I.Reward(cell.Type, byPlayer, Position(p));
             foreach (var side in Sides) Expose(p + side);
@@ -219,6 +220,7 @@ public class World : MonoBehaviour
                     Hit(p + new Vector3Int(x, y, z), 150, broken);
                 Burst(Position(p), cell.Type.Color, 30);
                 Game.I.Sound.Boom();
+                Effects.Flash(Position(p), cell.Type.Color, 6);
                 Game.I.Player.Shake(0.3f);
                 if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 3.5f) Game.I.Player.Hurt(30);
             }
@@ -257,15 +259,5 @@ public class World : MonoBehaviour
         return found;
     }
 
-    public static void Burst(Vector3 pos, Color color, int count = 5)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            var p = Game.Shape(PrimitiveType.Cube, pos + Random.insideUnitSphere * 0.3f, Vector3.one * 0.15f, color, 0.6f);
-            Destroy(p.GetComponent<Collider>());
-            var body = p.AddComponent<Rigidbody>();
-            body.linearVelocity = Random.insideUnitSphere * 5 + Vector3.up * 3;
-            Destroy(p, 1f);
-        }
-    }
+    public static void Burst(Vector3 pos, Color color, int count = 5) => Effects.Burst(pos, color, count);
 }

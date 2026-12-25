@@ -154,7 +154,8 @@ public partial class Game : MonoBehaviour
         if (boss) boss.Hurt(damage);
         foreach (var enemy in Enemy.All.ToArray())
             if (Vector3.Distance(enemy.transform.position, hit.point) < 4) enemy.Hurt(damage);
-        World.Burst(hit.point, new Color(1f, 0.6f, 0.1f), 30);
+        World.Burst(hit.point, new Color(1f, 0.6f, 0.1f), 40);
+        Effects.Flash(hit.point + Vector3.up, new Color(1f, 0.6f, 0.2f), 8);
     }
 
     void Spawn(MachineData data)
@@ -306,14 +307,20 @@ public partial class Game : MonoBehaviour
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
+        go.GetComponent<Renderer>().sharedMaterial = Paint(color, glow);
+        return go;
+    }
+
+    // Um material por combinação de cor e brilho.
+    public static Material Paint(Color color, float glow)
+    {
         if (!materials.TryGetValue((color, glow), out var mat) || !mat)
         {
             mat = new Material(Resources.Load<Shader>("Flat")) { color = color };
             mat.SetFloat("_Glow", glow);
             materials[(color, glow)] = mat;
         }
-        go.GetComponent<Renderer>().sharedMaterial = mat;
-        return go;
+        return mat;
     }
 
     void Buy(int i, int cost)

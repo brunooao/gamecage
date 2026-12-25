@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Estilhaços e clarões reaproveitados, sem criar física para cada pedaço.
+public class Effects : MonoBehaviour
+{
+    class Chunk
+    {
+        public Transform View;
+        public Vector3 Velocity, Spin;
+        public float Life, Size;
+    }
+
+    const int Limit = 220;
+    static Effects instance;
+    readonly List<Chunk> chunks = new List<Chunk>();
+    Light flash;
+    int next;
+
+    static Effects I
+    {
+        get
+        {
+            if (!instance) instance = new GameObject("Efeitos").AddComponent<Effects>();
+            return instance;
+        }
+    }
+
+    public static void Burst(Vector3 position, Color color, int count, float speed = 5, float size = 0.16f)
+    {
+        for (int i = 0; i < count; i++) I.Emit(position, color, speed, size);
+    }
+
+    public static void Flash(Vector3 position, Color color, float intensity)
+    {
+        var effects = I;
+        if (!effects.flash)
+        {
+            effects.flash = new GameObject("Clarão").AddComponent<Light>();
+            effects.flash.type = LightType.Point;
+            effects.flash.range = 9;
+        }
+        effects.flash.transform.position = position;
+        effects.flash.color = color;
+        effects.flash.intensity = intensity;
+    }
+
+    void Emit(Vector3 position, Color color, float speed, float size)
+    {
+        Chunk chunk;
+        if (chunks.Count < Limit)
+        {
+            var go = Game.Shape(PrimitiveType.Cube, position, Vector3.one, color, 0.6f, transform);
+            Destroy(go.GetComponent<Collider>());
+            chunk = new Chunk { View = go.transform };
+            chunks.Add(chunk);
+        }
+        else
+        {
+            // Cheio: recicla o mais antigo.
+            chunk = chunks[next];
+            next = (next + 1) % Limit;
+        }
+        chunk.View.gameObject.SetActive(true);
+        chunk.View.GetComponent<Renderer>().sharedMaterial = Game.Paint(color, 0.6f);
+        chunk.View.position = position + Random.insideUnitSphere * 0.3f;
+        chunk.Velocity = Random.insideUnitSphere * speed + Vector3.up * speed * 0.5f;
+        chunk.Spin = Random.insideUnitSphere * 600;
+        chunk.Size = size * Random.Range(0.6f, 1.4f);
+        chunk.Life = Random.Range(0.45f, 0.9f);
+    }
+
+    void Update()
+    {
+        float dt = Time.deltaTime;
+        if (flash) flash.intensity = Mathf.MoveTowards(flash.intensity, 0, 14 * dt);
+        foreach (var chunk in chunks)
+        {
+            if (chunk.Life <= 0) continue;
+            chunk.Life -= dt;
+            if (chunk.Life <= 0)
+            {
+                chunk.View.gameObject.SetActive(false);
+                continue;
+            }
+            chunk.Velocity += Vector3.down * 16 * dt;
+            chunk.View.position += chunk.Velocity * dt;
+            chunk.View.Rotate(chunk.Spin * dt, chunk.Spin.magnitude * dt);
+            chunk.View.localScale = Vector3.one * chunk.Size * Mathf.Clamp01(chunk.Life * 2.5f);
+        }
+    }
+}

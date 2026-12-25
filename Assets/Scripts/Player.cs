@@ -250,6 +250,8 @@ public class Player : MonoBehaviour
         Draw(beam, found ? hit.point : ray.GetPoint(40), 0.25f);
         if (!found || fireTimer > 0) return;
         fireTimer = 0.12f;
+        Effects.Burst(hit.point + hit.normal * 0.1f, new Color(1f, 0.6f, 0.3f), 2, 2.5f, 0.05f);
+        kick = 0.03f;
         float damage = 10 + Game.I.Save.laser * 6;
         if (block)
         {
@@ -276,6 +278,7 @@ public class Player : MonoBehaviour
         fireTimer = 0.7f;
         Shake(0.15f);
         Game.I.Sound.Boom();
+        Effects.Flash(cam.transform.position + cam.transform.forward, new Color(0.5f, 0.8f, 1f), 4);
         float damage = 14 + Game.I.Save.laser * 5;
         for (int i = 0; i < 7; i++)
         {
