@@ -1,27 +1,8 @@
-# Web preview dependencies & output
-node_modules/
-dist/
-coverage/
-.env*
-!.env.example
-
-# Godot 4.x generated files & caches
-.godot/
-*.translation
-*.import.cache
-.mono/
-data_*/
-mono_crash.*.json
-
-# Exported binaries
-build/
-*.exe
-*.pck
-*.console.exe
-
-# OS / editor noise
-.DS_Store
-Thumbs.db
-*.log
-*.tmp
-
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+Build/
+*.csproj
+*.sln

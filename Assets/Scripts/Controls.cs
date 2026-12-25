@@ -1,0 +1,37 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+// Funciona com o Input System novo ou com o antigo.
+public static class Controls
+{
+#if ENABLE_INPUT_SYSTEM
+    static Keyboard K => Keyboard.current;
+    static Mouse M => Mouse.current;
+    static float Axis(bool pos, bool neg) => (pos ? 1f : 0f) - (neg ? 1f : 0f);
+    public static Vector2 Move => new Vector2(Axis(K.dKey.isPressed, K.aKey.isPressed), Axis(K.wKey.isPressed, K.sKey.isPressed));
+    public static Vector2 Look => M.delta.ReadValue() * 0.08f;
+    public static bool Jump => K.spaceKey.wasPressedThisFrame;
+    public static bool Sprint => K.leftShiftKey.isPressed;
+    public static bool Slide => K.leftCtrlKey.isPressed || K.cKey.isPressed;
+    public static bool Dash => K.qKey.wasPressedThisFrame;
+    public static bool Fire => M.leftButton.isPressed;
+    public static bool Hook => M.rightButton.wasPressedThisFrame;
+    public static bool HookHeld => M.rightButton.isPressed;
+    public static bool Menu => K.tabKey.wasPressedThisFrame;
+    public static bool Boss => K.bKey.wasPressedThisFrame;
+#else
+    public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+    public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
+    public static bool Jump => Input.GetKeyDown(KeyCode.Space);
+    public static bool Sprint => Input.GetKey(KeyCode.LeftShift);
+    public static bool Slide => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
+    public static bool Dash => Input.GetKeyDown(KeyCode.Q);
+    public static bool Fire => Input.GetMouseButton(0);
+    public static bool Hook => Input.GetMouseButtonDown(1);
+    public static bool HookHeld => Input.GetMouseButton(1);
+    public static bool Menu => Input.GetKeyDown(KeyCode.Tab);
+    public static bool Boss => Input.GetKeyDown(KeyCode.B);
+#endif
+}

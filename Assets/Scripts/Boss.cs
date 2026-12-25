@@ -1,0 +1,94 @@
+using UnityEngine;
+
+// Guardião geométrico: projéteis e, abaixo da metade da vida, ondas telegrafadas no chão.
+public class Boss : MonoBehaviour
+{
+    public float Health;
+    float maxHealth, shotTimer = 2, slamTimer = 5;
+    Transform[] rings = new Transform[3];
+    GameObject warning;
+    Vector3 slamPoint;
+
+    void Start()
+    {
+        maxHealth = Health = 800 * (1 + Game.I.Save.bossTier * 0.6f);
+        transform.position = new Vector3(0, 6, 0);
+        Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, new Color(1f, 0.15f, 0.3f), 0.8f, transform);
+        for (int i = 0; i < rings.Length; i++)
+        {
+            rings[i] = new GameObject("Anel").transform;
+            rings[i].SetParent(transform, false);
+            for (int j = 0; j < 12; j++)
+            {
+                float a = j * Mathf.PI / 6;
+                var piece = Game.Shape(PrimitiveType.Cube, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (2 + i * 0.5f), Vector3.one * 0.3f, new Color(0.5f, 0.3f, 1f), 0.6f, rings[i]);
+                Destroy(piece.GetComponent<Collider>());
+            }
+        }
+    }
+
+    void Update()
+    {
+        if (Game.I.MenuOpen) return;
+        var player = Game.I.Player.transform.position;
+        for (int i = 0; i < rings.Length; i++)
+            rings[i].Rotate(new Vector3(i == 0 ? 1 : 0, 1, i == 2 ? 1 : 0), (40 + 25 * i) * Time.deltaTime);
+        transform.position = new Vector3(Mathf.Sin(Time.time * 0.5f) * 7, 6 + Mathf.Sin(Time.time) * 1.5f, Mathf.Cos(Time.time * 0.4f) * 7);
+
+        bool enraged = Health < maxHealth / 2;
+        shotTimer -= Time.deltaTime;
+        if (shotTimer <= 0)
+        {
+            shotTimer = enraged ? 0.7f : 1.3f;
+            var shot = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * 0.7f, new Color(1f, 0.5f, 0.1f), 1f);
+            Destroy(shot.GetComponent<Collider>());
+            shot.AddComponent<Shot>().Velocity = (player - transform.position).normalized * 14;
+        }
+
+        if (!enraged) return;
+        slamTimer -= Time.deltaTime;
+        if (slamTimer <= 1.2f && !warning)
+        {
+            slamPoint = player;
+            warning = Game.Shape(PrimitiveType.Cylinder, slamPoint + Vector3.down * 0.85f, new Vector3(8, 0.05f, 8), Color.red, 1f);
+            Destroy(warning.GetComponent<Collider>());
+        }
+        if (slamTimer > 0) return;
+        slamTimer = 4;
+        if (Vector3.Distance(player, slamPoint) < 4) Game.I.Player.Hurt(35);
+        World.Burst(slamPoint, Color.red, 25);
+        Destroy(warning);
+        warning = null;
+    }
+
+    public void Hurt(float damage)
+    {
+        if (Health <= 0) return;
+        Health -= damage;
+        if (Health > 0) return;
+        World.Burst(transform.position, Color.magenta, 60);
+        Destroy(gameObject);
+        Game.I.BossDefeated();
+    }
+
+    void OnDestroy() { if (warning) Destroy(warning); }
+}
+
+public class Shot : MonoBehaviour
+{
+    public Vector3 Velocity;
+    float life = 4;
+
+    void Update()
+    {
+        if (Game.I.MenuOpen) return;
+        transform.position += Velocity * Time.deltaTime;
+        life -= Time.deltaTime;
+        if (Vector3.Distance(transform.position, Game.I.Player.transform.position) < 0.9f)
+        {
+            Game.I.Player.Hurt(15);
+            life = 0;
+        }
+        if (life <= 0) Destroy(gameObject);
+    }
+}
