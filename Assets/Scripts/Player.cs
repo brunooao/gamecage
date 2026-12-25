@@ -8,6 +8,7 @@ public class Player : MonoBehaviour
 
     CharacterController body;
     Camera cam;
+    Light headlamp;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
     public float Heat;
@@ -27,6 +28,16 @@ public class Player : MonoBehaviour
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.03f, 0.05f, 0.08f);
         cam.nearClipPlane = 0.05f;
+        cam.allowHDR = true;
+        cam.gameObject.AddComponent<Post>();
+        // Lanterna do capacete.
+        var lamp = cam.gameObject.AddComponent<Light>();
+        lamp.type = LightType.Spot;
+        lamp.spotAngle = 85;
+        lamp.range = 22;
+        lamp.color = new Color(1f, 0.85f, 0.65f);
+        lamp.shadows = LightShadows.Soft;
+        headlamp = lamp;
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;
@@ -88,6 +99,11 @@ public class Player : MonoBehaviour
         invulnerable -= dt;
         Look();
         Move(dt);
+        // Quanto mais fundo, mais escuro, com mais poeira e mais lanterna.
+        float deep = Mathf.Clamp01(-transform.position.y / 12);
+        headlamp.intensity = Mathf.Lerp(0.3f, 2.2f, deep);
+        RenderSettings.ambientLight = Color.Lerp(new Color(0.3f, 0.35f, 0.5f), new Color(0.07f, 0.07f, 0.11f), deep);
+        RenderSettings.fogDensity = Mathf.Lerp(0.012f, 0.045f, deep);
         Shoot(dt);
         if (Controls.Surface && !Game.I.Boss) Return();
         Health = Mathf.Min(MaxHealth, Health + dt * 2);

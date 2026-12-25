@@ -49,7 +49,12 @@ public class Game : MonoBehaviour
         var sun = new GameObject("Sol").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.shadows = LightShadows.Soft;
+        sun.color = new Color(1f, 0.82f, 0.65f);
+        sun.intensity = 1.2f;
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowDistance = 60;
         sun.transform.rotation = Quaternion.Euler(55, -30, 0);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.3f, 0.35f, 0.5f);
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.03f, 0.05f, 0.08f);
