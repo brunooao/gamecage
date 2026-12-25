@@ -18,7 +18,7 @@
 | Laser | botão esquerdo (segurar) |
 | Scanner de minérios | E |
 | Voltar ao topo (sem boss) | R |
-| Perfuratriz (120) / torre (200) | 1 / 2, mirando o chão |
+| Perfuratriz (120 + 10 carvão) / torre (200 + 10 cobre) | 1 / 2, mirando o chão |
 | Carga sísmica (recarrega em 10 s) | F |
 | Upgrades | Tab |
 | Invocar boss | B (carga 100%) |

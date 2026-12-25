@@ -12,6 +12,7 @@ public class Machine : MonoBehaviour
 {
     public const int Drill = 0, Turret = 1;
     public static readonly int[] Costs = { 120, 200 };
+    public static readonly int[] Materials = { 10, 10 }; // carvão, cobre
     public MachineData Data;
     float timer, beamTime;
     LineRenderer beam;

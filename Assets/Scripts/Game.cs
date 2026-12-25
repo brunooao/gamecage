@@ -10,6 +10,7 @@ public class SaveData
     public int bossTier;
     public float playSeconds;
     public int quotaOre;
+    public int coal, copper;
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
 }
 
@@ -124,9 +125,12 @@ public class Game : MonoBehaviour
     void Place(int kind)
     {
         var view = Camera.main.transform;
-        if (Save.ore < Machine.Costs[kind]) return;
+        bool drill = kind == Machine.Drill;
+        if (Save.ore < Machine.Costs[kind] || (drill ? Save.coal : Save.copper) < Machine.Materials[kind]) return;
         if (!Physics.Raycast(view.position, view.forward, out var hit, 6) || hit.normal.y < 0.5f) return;
         Save.ore -= Machine.Costs[kind];
+        if (drill) Save.coal -= Machine.Materials[kind];
+        else Save.copper -= Machine.Materials[kind];
         var data = new MachineData { kind = kind, position = hit.point + Vector3.up * 0.2f };
         Save.machines.Add(data);
         Spawn(data);
@@ -141,6 +145,8 @@ public class Game : MonoBehaviour
         if (byPlayer && !type.Gas) { combo++; comboTimer = 2.5f; }
         Save.ore += Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1));
         if (type.Name == Sector.Current.Ore) Save.quotaOre++;
+        if (type.Name == "Carvão") Save.coal++;
+        if (type.Name == "Cobre") Save.copper++;
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
     }
 
@@ -241,13 +247,13 @@ public class Game : MonoBehaviour
                 GUI.Label(new Rect(screen.x - 8, h - screen.y - 10, 120, 22), type.Gas ? "! gás" : "◆");
                 GUI.color = Color.white;
             }
-        GUI.Box(new Rect(10, 10, 260, 70), $"Vida {Mathf.CeilToInt(Player.Health)}/{Player.MaxHealth}\nMinério {Save.ore}   Tier {Save.bossTier + 1}\nTAB: upgrades");
+        GUI.Box(new Rect(10, 10, 260, 90), $"Vida {Mathf.CeilToInt(Player.Health)}/{Player.MaxHealth}\nMinério {Save.ore}   Tier {Save.bossTier + 1}\nCarvão {Save.coal}   Cobre {Save.copper}\nTAB: upgrades");
         string boss = Boss != null ? $"GUARDIÃO {Mathf.CeilToInt(Boss.Health)}" : BossReady ? "Aperte B para invocar o boss" : $"Carga do boss {(int)(Charge * 100)}%";
         GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);
         GUI.Box(new Rect(w / 2 - 150, 38, 300, 25), $"Objetivo: {Sector.Current.Ore} {Mathf.Min(Save.quotaOre, Sector.Current.Quota)}/{Sector.Current.Quota}");
         if (!menu)
         {
-            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | F carga | 1 perfuratriz (120) | 2 torre (200) | R voltar ao topo | Tab upgrades");
+            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | R voltar ao topo | Tab upgrades");
             return;
         }
 
