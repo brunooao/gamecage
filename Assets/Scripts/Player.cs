@@ -10,6 +10,9 @@ public class Player : MonoBehaviour
     Camera cam;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
+    public float Heat;
+    public bool Overheated;
+    public string Target = "";
     float coyote, shake, pitch, roll, dashTime, dashCooldown, invulnerable, fireTimer;
     int jumps;
     bool hooked, sliding, wallRunning;
@@ -43,6 +46,13 @@ public class Player : MonoBehaviour
         return line;
     }
 
+    void Return()
+    {
+        float health = Health;
+        Respawn();
+        Health = health;
+    }
+
     public void Respawn()
     {
         body.enabled = false;
@@ -50,6 +60,8 @@ public class Player : MonoBehaviour
         body.enabled = true;
         velocity = Vector3.zero;
         hooked = false;
+        Heat = 0;
+        Overheated = false;
         Health = MaxHealth;
     }
 
@@ -76,8 +88,9 @@ public class Player : MonoBehaviour
         Look();
         Move(dt);
         Shoot(dt);
+        if (Controls.Surface && !Game.I.Boss) Return();
         Health = Mathf.Min(MaxHealth, Health + dt * 2);
-        if (transform.position.y < -20) Respawn();
+        if (transform.position.y < -World.Depth - 10) Respawn();
     }
 
     void Look()
@@ -180,14 +193,20 @@ public class Player : MonoBehaviour
     void Shoot(float dt)
     {
         fireTimer -= dt;
-        if (!Controls.Fire) return;
+        bool firing = Controls.Fire && !Overheated;
+        Heat = Mathf.Clamp01(Heat + (firing ? 0.22f : -0.6f) * dt);
+        if (Heat >= 1) Overheated = true;
+        if (Heat < 0.3f) Overheated = false;
+
         var ray = new Ray(cam.transform.position, cam.transform.forward);
         bool found = Physics.Raycast(ray, out var hit, 40);
+        var block = found ? hit.collider.GetComponent<Block>() : null;
+        Target = block ? Game.I.World.Describe(block) : "";
+        if (!firing) return;
         Draw(beam, found ? hit.point : ray.GetPoint(40), 0.25f);
         if (!found || fireTimer > 0) return;
         fireTimer = 0.12f;
         float damage = 10 + Game.I.Save.laser * 6;
-        var block = hit.collider.GetComponent<Block>();
         if (block) Game.I.World.Damage(block, damage, Game.I.Save.radius * 0.6f);
         var boss = hit.collider.GetComponentInParent<Boss>();
         if (boss) boss.Hurt(damage);

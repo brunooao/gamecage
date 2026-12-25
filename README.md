@@ -16,8 +16,17 @@
 | Wall run | no ar, junto à parede, segurando W |
 | Gancho | botão direito (segurar) |
 | Laser | botão esquerdo (segurar) |
+| Scanner de minérios | E |
+| Voltar ao topo (sem boss) | R |
 | Upgrades | Tab |
 | Invocar boss | B (carga 100%) |
+
+## Mineração
+- Mina de 40 blocos de profundidade, com cinco camadas e um minério em cada.
+- Quebrar um minério racha o veio inteiro (reação em cadeia).
+- Combo: quebras seguidas multiplicam o ganho, até x3.
+- O laser superaquece; solte o botão para esfriar.
+- Blocos verdes são bolsões de gás: explodem e machucam quem está perto.
 
 ## Gerar o .exe
 **File > Build Profiles > Windows > Build**. Antes, salve a cena vazia e adicione-a à lista de cenas.

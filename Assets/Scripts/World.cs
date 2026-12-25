@@ -3,23 +3,61 @@ using UnityEngine;
 
 public class Block : MonoBehaviour
 {
-    public float Health;
-    public int Value;
+    public Vector3Int Cell;
 }
 
+public class BlockType
+{
+    public string Name;
+    public Color Color;
+    public float Health, Glow;
+    public int Value;
+    public bool Ore, Gas;
+
+    public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
+    {
+        Name = name; Color = color; Health = health; Value = value; Glow = glow; Ore = ore; Gas = gas;
+    }
+}
+
+// A mina inteira existe como dados; só os blocos expostos viram objetos na cena.
 public class World : MonoBehaviour
 {
-    public const int Size = 14, Depth = 8;
+    public const int Size = 16, Depth = 40, LayerHeight = 8;
     public readonly List<Block> Blocks = new List<Block>();
 
-    static readonly Color[] Layers =
+    static readonly BlockType[] Rocks =
     {
-        new Color(0.40f, 0.26f, 0.15f), // Terra
-        new Color(0.35f, 0.37f, 0.42f), // Rocha
-        new Color(0.75f, 0.42f, 0.20f), // Cobre
-        new Color(0.15f, 0.85f, 0.95f), // Cristal neon
-        new Color(0.60f, 0.20f, 0.90f), // Núcleo cósmico
+        new BlockType("Terra", new Color(0.36f, 0.24f, 0.15f), 20, 1),
+        new BlockType("Rocha", new Color(0.30f, 0.32f, 0.37f), 45, 1),
+        new BlockType("Basalto", new Color(0.18f, 0.18f, 0.24f), 80, 2),
+        new BlockType("Geodo", new Color(0.10f, 0.25f, 0.30f), 130, 2),
+        new BlockType("Manto", new Color(0.28f, 0.08f, 0.12f), 200, 3),
     };
+    static readonly BlockType[] Ores =
+    {
+        new BlockType("Carvão", new Color(0.05f, 0.05f, 0.05f), 30, 4, 0, true),
+        new BlockType("Cobre", new Color(0.90f, 0.45f, 0.15f), 60, 9, 0.3f, true),
+        new BlockType("Ouro", new Color(1f, 0.82f, 0.15f), 100, 18, 0.5f, true),
+        new BlockType("Cristal neon", new Color(0.15f, 0.9f, 1f), 160, 35, 0.9f, true),
+        new BlockType("Núcleo cósmico", new Color(0.75f, 0.2f, 1f), 260, 80, 1.2f, true),
+    };
+    static readonly BlockType Gas = new BlockType("Gás", new Color(0.45f, 0.9f, 0.1f), 10, 0, 0.6f, false, true);
+    static readonly Vector3Int[] Sides =
+    {
+        Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down,
+        new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1),
+    };
+
+    class Cell
+    {
+        public BlockType Type;
+        public float Health, MaxHealth;
+        public Block View;
+    }
+
+    Cell[,,] cells;
+    readonly Dictionary<BlockType, Material> materials = new Dictionary<BlockType, Material>();
 
     void Start()
     {
@@ -31,53 +69,159 @@ public class World : MonoBehaviour
     {
         var floor = new Color(0.09f, 0.11f, 0.17f);
         float half = Size / 2f;
-        // Borda ao redor do poço e fundo.
         foreach (int s in new[] { -1, 1 })
         {
+            // Borda, muralhas e painéis para wall run.
             Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 6), -0.5f, 0), new Vector3(12, 1, Size + 24), floor, 0, transform);
             Game.Shape(PrimitiveType.Cube, new Vector3(0, -0.5f, s * (half + 6)), new Vector3(Size, 1, 12), floor, 0, transform);
-            // Muralhas e painéis para wall run.
             Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 12), 4, 0), new Vector3(1, 10, Size + 25), floor * 1.5f, 0, transform);
             Game.Shape(PrimitiveType.Cube, new Vector3(0, 4, s * (half + 12)), new Vector3(Size + 25, 10, 1), floor * 1.5f, 0, transform);
             Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, 0), new Vector3(0.5f, 4, 10), new Color(0.1f, 0.5f, 0.8f), 0.4f, transform);
+            // Paredes do poço.
+            var wallY = -(Depth + 1) / 2f;
+            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 0.5f), wallY, 0), new Vector3(1, Depth - 1, Size + 2), floor, 0, transform);
+            Game.Shape(PrimitiveType.Cube, new Vector3(0, wallY, s * (half + 0.5f)), new Vector3(Size, Depth - 1, 1), floor, 0, transform);
         }
-        Game.Shape(PrimitiveType.Cube, new Vector3(0, -Depth - 0.5f, 0), new Vector3(Size, 1, Size), floor, 0, transform);
+        Game.Shape(PrimitiveType.Cube, new Vector3(0, -Depth - 0.5f, 0), new Vector3(Size + 2, 1, Size + 2), floor, 0, transform);
     }
 
     public void Build()
     {
         foreach (var b in Blocks) if (b) Destroy(b.gameObject);
         Blocks.Clear();
-        for (int y = 0; y < Depth; y++)
+        cells = new Cell[Size, Depth, Size];
+        float tier = 1 + Game.I.Save.bossTier * 0.5f;
         for (int x = 0; x < Size; x++)
+        for (int y = 0; y < Depth; y++)
         for (int z = 0; z < Size; z++)
         {
-            int layer = Mathf.Min(y * Layers.Length / Depth, Layers.Length - 1);
-            var pos = new Vector3(x - Size / 2f + 0.5f, -y - 0.5f, z - Size / 2f + 0.5f);
-            var color = Layers[layer] * Random.Range(0.85f, 1.1f);
-            var block = Game.Shape(PrimitiveType.Cube, pos, Vector3.one * 0.96f, color, layer >= 3 ? 0.5f : 0, transform).AddComponent<Block>();
-            block.Health = 20 * (layer + 1) * (1 + Game.I.Save.bossTier * 0.5f);
-            block.Value = layer + 1;
-            Blocks.Add(block);
+            int layer = y / LayerHeight;
+            var type = y > 3 && Random.value < 0.025f ? Gas : Rocks[layer];
+            cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
         }
+        // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).
+        for (int v = 0; v < 170; v++)
+        {
+            var p = new Vector3Int(Random.Range(0, Size), Random.Range(0, Depth), Random.Range(0, Size));
+            int layer = p.y / LayerHeight;
+            if (Random.value < 0.1f) layer = Mathf.Min(layer + 1, Ores.Length - 1);
+            var ore = Ores[layer];
+            for (int n = Random.Range(3, 9); n > 0; n--)
+            {
+                if (Inside(p)) cells[p.x, p.y, p.z] = new Cell { Type = ore, Health = ore.Health * tier, MaxHealth = ore.Health * tier };
+                p += Sides[Random.Range(0, Sides.Length)];
+            }
+        }
+        for (int x = 0; x < Size; x++)
+        for (int z = 0; z < Size; z++)
+            Expose(new Vector3Int(x, 0, z));
     }
 
-    public void Damage(Block block, float amount, float radius)
+    static bool Inside(Vector3Int p) => p.x >= 0 && p.x < Size && p.y >= 0 && p.y < Depth && p.z >= 0 && p.z < Size;
+
+    Cell Get(Vector3Int p) => Inside(p) ? cells[p.x, p.y, p.z] : null;
+
+    static Vector3 Position(Vector3Int p) => new Vector3(p.x - Size / 2f + 0.5f, -p.y - 0.5f, p.z - Size / 2f + 0.5f);
+
+    void Expose(Vector3Int p)
     {
-        Vector3 center = block.transform.position;
-        for (int i = Blocks.Count - 1; i >= 0; i--)
+        var cell = Get(p);
+        if (cell == null || cell.View) return;
+        if (!materials.TryGetValue(cell.Type, out var material))
         {
-            var b = Blocks[i];
-            if (b != block && Vector3.Distance(b.transform.position, center) > radius) continue;
-            b.Health -= amount;
-            if (b.Health > 0) continue;
-            Game.I.Save.ore += b.Value;
-            if (Game.I.Boss == null) Game.I.Charge = Mathf.Min(1, Game.I.Charge + 0.01f);
-            Burst(b.transform.position, b.GetComponent<Renderer>().material.color);
-            Blocks.RemoveAt(i);
-            Destroy(b.gameObject);
-            Game.I.PlayMine();
+            material = new Material(Resources.Load<Shader>("Flat")) { color = cell.Type.Color };
+            material.SetFloat("_Glow", cell.Type.Glow);
+            materials[cell.Type] = material;
         }
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = Position(p);
+        go.transform.localScale = Vector3.one * 0.96f;
+        go.GetComponent<Renderer>().sharedMaterial = material;
+        cell.View = go.AddComponent<Block>();
+        cell.View.Cell = p;
+        Blocks.Add(cell.View);
+    }
+
+    // Retorna o nome do bloco mirado e quanto resta dele.
+    public string Describe(Block block)
+    {
+        var cell = Get(block.Cell);
+        return cell == null ? "" : $"{cell.Type.Name}  {Mathf.CeilToInt(100 * cell.Health / cell.MaxHealth)}%";
+    }
+
+    public void Damage(Block block, float amount, float radius, bool byPlayer = true)
+    {
+        var broken = new Queue<Vector3Int>();
+        Vector3Int center = block.Cell;
+        int r = Mathf.CeilToInt(radius);
+        for (int x = -r; x <= r; x++)
+        for (int y = -r; y <= r; y++)
+        for (int z = -r; z <= r; z++)
+        {
+            var offset = new Vector3Int(x, y, z);
+            if (offset != Vector3Int.zero && offset.magnitude > radius) continue;
+            Hit(center + offset, amount, broken);
+        }
+
+        while (broken.Count > 0)
+        {
+            var p = broken.Dequeue();
+            var cell = Get(p);
+            if (cell == null) continue;
+            cells[p.x, p.y, p.z] = null;
+            if (cell.View)
+            {
+                Blocks.Remove(cell.View);
+                Destroy(cell.View.gameObject);
+                Burst(Position(p), cell.Type.Color, cell.Type.Ore ? 6 : 2);
+            }
+            Game.I.Reward(cell.Type, byPlayer);
+            foreach (var side in Sides) Expose(p + side);
+
+            if (cell.Type.Gas)
+            {
+                for (int x = -2; x <= 2; x++)
+                for (int y = -2; y <= 2; y++)
+                for (int z = -2; z <= 2; z++)
+                    Hit(p + new Vector3Int(x, y, z), 150, broken);
+                Burst(Position(p), cell.Type.Color, 30);
+                if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 3.5f) Game.I.Player.Hurt(30);
+            }
+            // Reação em cadeia: o veio inteiro racha junto.
+            if (cell.Type.Ore && byPlayer)
+                foreach (var side in Sides)
+                {
+                    var next = Get(p + side);
+                    if (next != null && next.Type == cell.Type) Hit(p + side, next.MaxHealth * 0.6f, broken);
+                }
+        }
+        Game.I.PlayMine();
+    }
+
+    void Hit(Vector3Int p, float amount, Queue<Vector3Int> broken)
+    {
+        var cell = Get(p);
+        if (cell == null || cell.Health <= 0) return;
+        cell.Health -= amount;
+        if (cell.Health <= 0) broken.Enqueue(p);
+        else if (cell.View) cell.View.transform.localScale = Vector3.one * Mathf.Lerp(0.7f, 0.96f, cell.Health / cell.MaxHealth);
+    }
+
+    // Minérios ao redor, inclusive os escondidos (usado pelo scanner).
+    public List<(Vector3 position, BlockType type)> OresNear(Vector3 origin, float radius)
+    {
+        var found = new List<(Vector3, BlockType)>();
+        for (int x = 0; x < Size; x++)
+        for (int y = 0; y < Depth; y++)
+        for (int z = 0; z < Size; z++)
+        {
+            var cell = cells[x, y, z];
+            if (cell == null || !(cell.Type.Ore || cell.Type.Gas)) continue;
+            var position = Position(new Vector3Int(x, y, z));
+            if (Vector3.Distance(origin, position) < radius) found.Add((position, cell.Type));
+        }
+        return found;
     }
 
     public static void Burst(Vector3 pos, Color color, int count = 5)
@@ -88,6 +232,7 @@ public class World : MonoBehaviour
             Destroy(p.GetComponent<Collider>());
             var body = p.AddComponent<Rigidbody>();
             body.linearVelocity = Random.insideUnitSphere * 5 + Vector3.up * 3;
+            Destroy(p.GetComponent<Renderer>().material, 1f);
             Destroy(p, 1f);
         }
     }

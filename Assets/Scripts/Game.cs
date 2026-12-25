@@ -19,6 +19,9 @@ public class Game : MonoBehaviour
     public World World;
     public float Charge;
     bool menu;
+    int combo;
+    float comboTimer, scanTimer, scanCooldown;
+    System.Collections.Generic.List<(Vector3 position, BlockType type)> scan;
     int drones;
     AudioSource audioSource;
     AudioClip mineSound, hurtSound, upgradeSound;
@@ -66,6 +69,27 @@ public class Game : MonoBehaviour
     {
         if (Controls.Menu) { menu = !menu; Lock(!menu); }
         if (Controls.Boss && Charge >= 1 && Boss == null) SummonBoss();
+        if (menu) return;
+        comboTimer -= Time.deltaTime;
+        if (comboTimer <= 0) combo = 0;
+        scanTimer -= Time.deltaTime;
+        scanCooldown -= Time.deltaTime;
+        if (Controls.Scan && scanCooldown <= 0)
+        {
+            scan = World.OresNear(Player.transform.position, 9);
+            scanTimer = 4;
+            scanCooldown = 8;
+        }
+    }
+
+    float Multiplier => 1 + Mathf.Min(combo, 50) / 25f;
+
+    // Só o que o jogador quebra alimenta o combo; drones rendem o valor base.
+    public void Reward(BlockType type, bool byPlayer)
+    {
+        if (byPlayer && !type.Gas) { combo++; comboTimer = 2.5f; }
+        Save.ore += Mathf.RoundToInt(type.Value * (byPlayer ? Multiplier : 1));
+        if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
     }
 
     void SummonBoss()
@@ -129,12 +153,28 @@ public class Game : MonoBehaviour
     {
         float w = Screen.width, h = Screen.height;
         GUI.Label(new Rect(w / 2 - 4, h / 2 - 10, 20, 20), "+");
+        GUI.Label(new Rect(w / 2 + 20, h / 2 - 10, 220, 22), Player.Target);
+        GUI.Box(new Rect(w / 2 - 100, h / 2 + 40, 200, 20), "");
+        GUI.color = Player.Overheated ? Color.red : new Color(1f, 0.6f, 0.2f);
+        GUI.DrawTexture(new Rect(w / 2 - 98, h / 2 + 42, 196 * Player.Heat, 16), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        int depth = Mathf.Max(0, Mathf.RoundToInt(-Player.transform.position.y));
+        GUI.Box(new Rect(w - 210, 10, 200, 45), $"Profundidade {depth} m\n" + (combo > 1 ? $"Combo {combo}  x{Multiplier:0.0}" : "Sem combo"));
+        if (scanTimer > 0 && Camera.main)
+            foreach (var (position, type) in scan)
+            {
+                var screen = Camera.main.WorldToScreenPoint(position);
+                if (screen.z <= 0) continue;
+                GUI.color = type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color;
+                GUI.Label(new Rect(screen.x - 8, h - screen.y - 10, 120, 22), type.Gas ? "! gás" : "◆");
+                GUI.color = Color.white;
+            }
         GUI.Box(new Rect(10, 10, 260, 70), $"Vida {Mathf.CeilToInt(Player.Health)}/{Player.MaxHealth}\nMinério {Save.ore}   Tier {Save.bossTier + 1}\nTAB: upgrades");
         string boss = Boss != null ? $"GUARDIÃO {Mathf.CeilToInt(Boss.Health)}" : Charge >= 1 ? "Aperte B para invocar o boss" : $"Carga do boss {(int)(Charge * 100)}%";
         GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);
         if (!menu)
         {
-            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | Tab upgrades");
+            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | R voltar ao topo | Tab upgrades");
             return;
         }
 

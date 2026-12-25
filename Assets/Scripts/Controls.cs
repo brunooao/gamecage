@@ -21,6 +21,8 @@ public static class Controls
     public static bool HookHeld => M.rightButton.isPressed;
     public static bool Menu => K.tabKey.wasPressedThisFrame;
     public static bool Boss => K.bKey.wasPressedThisFrame;
+    public static bool Scan => K.eKey.wasPressedThisFrame;
+    public static bool Surface => K.rKey.wasPressedThisFrame;
 #else
     public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
@@ -33,5 +35,7 @@ public static class Controls
     public static bool HookHeld => Input.GetMouseButton(1);
     public static bool Menu => Input.GetKeyDown(KeyCode.Tab);
     public static bool Boss => Input.GetKeyDown(KeyCode.B);
+    public static bool Scan => Input.GetKeyDown(KeyCode.E);
+    public static bool Surface => Input.GetKeyDown(KeyCode.R);
 #endif
 }
