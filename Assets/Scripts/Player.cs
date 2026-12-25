@@ -11,6 +11,7 @@ public class Player : MonoBehaviour
     Light headlamp;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
+    public float Sensitivity = 1;
     public float Heat;
     public bool Overheated;
     public string Target = "";
@@ -41,6 +42,7 @@ public class Player : MonoBehaviour
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;
+        Sensitivity = PlayerPrefs.GetFloat("sensitivity", 1);
         beam = Line("Laser", new Color(1f, 0.2f, 0.4f), 0.04f);
         rope = Line("Gancho", new Color(0.2f, 0.9f, 1f), 0.025f);
     }
@@ -76,13 +78,15 @@ public class Player : MonoBehaviour
         Health = MaxHealth;
     }
 
+    public void Shake(float amount) => shake = Mathf.Max(shake, amount);
+
     public void Hurt(float damage)
     {
         if (invulnerable > 0) return;
         Health -= damage;
         invulnerable = 0.4f;
         shake = 0.25f;
-        Game.I.PlayHurt();
+        Game.I.Sound.Hurt();
         if (Health > 0) return;
         if (Game.I.Boss) { Destroy(Game.I.Boss.gameObject); Game.I.Boss = null; Game.I.Charge = 1; }
         foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
@@ -93,6 +97,14 @@ public class Player : MonoBehaviour
     {
         beam.enabled = false;
         rope.enabled = false;
+        if (Game.I.Title)
+        {
+            // Câmera do título: gira devagar ao redor da mina.
+            float angle = Time.unscaledTime * 0.09f;
+            cam.transform.position = new Vector3(Mathf.Sin(angle) * 16, 9, Mathf.Cos(angle) * 16);
+            cam.transform.LookAt(Vector3.down * 2);
+            return;
+        }
         if (Game.I.MenuOpen) return;
         float dt = Time.deltaTime;
         dashCooldown -= dt;
@@ -112,7 +124,7 @@ public class Player : MonoBehaviour
 
     void Look()
     {
-        Vector2 look = Controls.Look;
+        Vector2 look = Controls.Look * Sensitivity;
         transform.Rotate(0, look.x, 0);
         pitch = Mathf.Clamp(pitch - look.y, -89, 89);
         cam.transform.localRotation = Quaternion.Euler(pitch, 0, roll);

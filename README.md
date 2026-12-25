@@ -23,6 +23,7 @@
 | Recolher máquina próxima (devolve o custo) | X |
 | Carga sísmica (recarrega em 10 s) | F |
 | Upgrades | Tab |
+| Pausa (volume, sensibilidade) | Esc |
 | Invocar boss | B (carga 100%) |
 
 ## Mineração

@@ -179,7 +179,7 @@ public class World : MonoBehaviour
                 Destroy(cell.View.gameObject);
                 Burst(Position(p), cell.Type.Color, cell.Type.Ore ? 6 : 2);
             }
-            Game.I.Reward(cell.Type, byPlayer);
+            Game.I.Reward(cell.Type, byPlayer, Position(p));
             foreach (var side in Sides) Expose(p + side);
 
             if (cell.Type.Gas)
@@ -189,6 +189,8 @@ public class World : MonoBehaviour
                 for (int z = -2; z <= 2; z++)
                     Hit(p + new Vector3Int(x, y, z), 150, broken);
                 Burst(Position(p), cell.Type.Color, 30);
+                Game.I.Sound.Boom();
+                Game.I.Player.Shake(0.3f);
                 if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 3.5f) Game.I.Player.Hurt(30);
             }
             // Reação em cadeia: o veio inteiro racha junto.
@@ -199,7 +201,6 @@ public class World : MonoBehaviour
                     if (next != null && next.Type == cell.Type) Hit(p + side, next.MaxHealth * 0.6f, broken);
                 }
         }
-        Game.I.PlayMine();
     }
 
     void Hit(Vector3Int p, float amount, Queue<Vector3Int> broken)

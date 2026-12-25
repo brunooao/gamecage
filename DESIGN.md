@@ -8,6 +8,9 @@ Meta: 5 a 10 horas. Primeira pessoa, mineração como 70% do jogo.
 3. Combate interrompe a mineração em doses curtas.
 4. Nada de diálogos nem tutoriais longos. Morrer não apaga progresso.
 
+## Direção de arte
+Sci-fi escuro e geométrico. Rochas foscas e frias; minérios emissivos; luz quente da lanterna contra o azul da superfície.
+
 ## Arco planejado
 | Setor | Horas | Novidade |
 | --- | --- | --- |

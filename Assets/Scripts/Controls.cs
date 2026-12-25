@@ -28,6 +28,7 @@ public static class Controls
     public static bool Bomb => K.fKey.wasPressedThisFrame;
     public static bool PlaceGenerator => K.digit3Key.wasPressedThisFrame;
     public static bool Recall => K.xKey.wasPressedThisFrame;
+    public static bool Pause => K.escapeKey.wasPressedThisFrame;
 #else
     public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
@@ -47,5 +48,6 @@ public static class Controls
     public static bool Bomb => Input.GetKeyDown(KeyCode.F);
     public static bool PlaceGenerator => Input.GetKeyDown(KeyCode.Alpha3);
     public static bool Recall => Input.GetKeyDown(KeyCode.X);
+    public static bool Pause => Input.GetKeyDown(KeyCode.Escape);
 #endif
 }

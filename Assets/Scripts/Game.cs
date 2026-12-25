@@ -29,8 +29,11 @@ public class Game : MonoBehaviour
     float comboTimer, scanTimer, scanCooldown;
     System.Collections.Generic.List<(Vector3 position, BlockType type)> scan;
     int drones;
-    AudioSource audioSource;
-    AudioClip mineSound, hurtSound, upgradeSound;
+    public Sound Sound;
+    bool paused;
+    float bannerTime;
+    string banner;
+    readonly System.Collections.Generic.List<(Vector3 position, string text, Color color, float born)> popups = new System.Collections.Generic.List<(Vector3, string, Color, float)>();
     static readonly string[] Names = { "Dano do laser", "Raio de explosão", "Mobilidade (dash/gancho)", "Mini-drone", "Vida máxima" };
 
     static string SavePath => Path.Combine(Application.persistentDataPath, "savegame.json");
@@ -61,10 +64,7 @@ public class Game : MonoBehaviour
         RenderSettings.fogMode = FogMode.Exponential;
         RenderSettings.fogDensity = 0.015f;
 
-        audioSource = gameObject.AddComponent<AudioSource>();
-        mineSound = Tone(180, 0.07f);
-        hurtSound = Tone(70, 0.2f);
-        upgradeSound = Tone(660, 0.18f);
+        Sound = gameObject.AddComponent<Sound>();
 
         World = new GameObject("World").AddComponent<World>();
         Player = new GameObject("Player").AddComponent<Player>();
@@ -81,6 +81,8 @@ public class Game : MonoBehaviour
     void Update()
     {
         if (title || won) return;
+        if (Controls.Pause) { SetPaused(!paused); return; }
+        if (paused) return;
         if (Controls.Menu) { menu = !menu; Lock(!menu); }
         if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         if (menu) return;
@@ -111,6 +113,8 @@ public class Game : MonoBehaviour
         var view = Camera.main.transform;
         if (!Physics.Raycast(view.position, view.forward, out var hit, 25)) return;
         bombCooldown = 10;
+        Sound.Boom();
+        Player.Shake(0.4f);
         float damage = 120 + Save.laser * 30;
         var block = hit.collider.GetComponent<Block>();
         if (block) World.Damage(block, damage, 2.5f);
@@ -167,11 +171,14 @@ public class Game : MonoBehaviour
     float Multiplier => 1 + Mathf.Min(combo, 50) / 25f;
 
     // Só o que o jogador quebra alimenta o combo; drones rendem o valor base.
-    public void Reward(BlockType type, bool byPlayer)
+    public void Reward(BlockType type, bool byPlayer, Vector3 position)
     {
         if (byPlayer && !type.Gas) { combo++; comboTimer = 2.5f; }
-        Save.ore += Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1));
-        if (type.Name == Sector.Current.Ore) Save.quotaOre++;
+        int gain = Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1));
+        Save.ore += gain;
+        if (type.Ore) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
+        Sound.Break(type.Ore);
+        if (type.Name == Sector.Current.Ore && ++Save.quotaOre == Sector.Current.Quota) Banner("OBJETIVO COMPLETO");
         if (type.Name == "Carvão") Save.coal++;
         if (type.Name == "Cobre") Save.copper++;
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
@@ -181,6 +188,7 @@ public class Game : MonoBehaviour
     {
         Charge = 0;
         Boss = new GameObject("Boss").AddComponent<Boss>();
+        Banner("O GUARDIÃO DESPERTOU");
     }
 
     public void BossDefeated()
@@ -188,6 +196,8 @@ public class Game : MonoBehaviour
         Save.bossTier++;
         Save.quotaOre = 0;
         Save.ore += 100 * Save.bossTier;
+        Banner("GUARDIÃO DESTRUÍDO");
+        Sound.Boom();
         Boss = null;
         if (Save.bossTier == Sector.All.Length) { won = true; Lock(false); }
         World.Build();
@@ -203,7 +213,12 @@ public class Game : MonoBehaviour
 
     void AddDrone() => new GameObject("Drone").AddComponent<Drone>().Index = drones++;
 
-    public void Persist() => File.WriteAllText(SavePath, JsonUtility.ToJson(Save));
+    public void Persist()
+    {
+        File.WriteAllText(SavePath, JsonUtility.ToJson(Save));
+        PlayerPrefs.SetFloat("volume", AudioListener.volume);
+        PlayerPrefs.SetFloat("sensitivity", Player.Sensitivity);
+    }
 
     void OnApplicationQuit() => Persist();
 
@@ -213,20 +228,29 @@ public class Game : MonoBehaviour
         Cursor.visible = !locked;
     }
 
-    public bool MenuOpen => menu || title || won;
+    public bool MenuOpen => menu || title || won || paused;
+    public bool Title => title;
 
-    public void PlayMine() => audioSource.PlayOneShot(mineSound, 0.3f);
-    public void PlayHurt() => audioSource.PlayOneShot(hurtSound, 0.6f);
-
-    static AudioClip Tone(float hz, float seconds)
+    void SetPaused(bool value)
     {
-        const int rate = 22050;
-        var data = new float[(int)(rate * seconds)];
-        for (int i = 0; i < data.Length; i++)
-            data[i] = Mathf.Sin(2 * Mathf.PI * hz * i / rate) * (1f - (float)i / data.Length);
-        var clip = AudioClip.Create("tone", data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
+        paused = value;
+        menu = false;
+        Time.timeScale = paused ? 0 : 1;
+        Lock(!paused);
+        Sound.Click();
+    }
+
+    void Popup(Vector3 position, string text, Color color)
+    {
+        if (popups.Count > 30) popups.RemoveAt(0);
+        popups.Add((position, text, color, Time.time));
+    }
+
+    void Banner(string text)
+    {
+        banner = text;
+        bannerTime = Time.time + 2.5f;
+        Sound.Sting();
     }
 
     static readonly System.Collections.Generic.Dictionary<(Color, float), Material> materials = new System.Collections.Generic.Dictionary<(Color, float), Material>();
@@ -254,9 +278,41 @@ public class Game : MonoBehaviour
         {
             string text = won ? $"NÚCLEO PARTIDO\nTempo: {(int)(Save.playSeconds / 60)} min" : "CORE BREAKER";
             GUI.Box(new Rect(w / 2 - 150, h / 2 - 80, 300, 60), text);
-            if (GUI.Button(new Rect(w / 2 - 80, h / 2, 160, 45), won ? "CONTINUAR" : "PLAY")) { title = won = false; Lock(true); }
+            if (GUI.Button(new Rect(w / 2 - 80, h / 2, 160, 45), won ? "CONTINUAR" : "PLAY")) { title = won = false; Sound.Click(); Lock(true); }
             return;
         }
+        if (paused)
+        {
+            GUILayout.BeginArea(new Rect(w / 2 - 150, h / 2 - 110, 300, 220), GUI.skin.box);
+            GUILayout.Label("PAUSA");
+            if (GUILayout.Button("Continuar")) SetPaused(false);
+            GUILayout.Label("Volume");
+            AudioListener.volume = GUILayout.HorizontalSlider(AudioListener.volume, 0, 1);
+            GUILayout.Label("Sensibilidade do mouse");
+            Player.Sensitivity = GUILayout.HorizontalSlider(Player.Sensitivity, 0.2f, 3);
+            if (GUILayout.Button("Voltar ao título"))
+            {
+                SetPaused(false);
+                title = true;
+                Lock(false);
+                Persist();
+            }
+            GUILayout.EndArea();
+            return;
+        }
+        if (Camera.main)
+            for (int i = popups.Count - 1; i >= 0; i--)
+            {
+                var popup = popups[i];
+                float age = Time.time - popup.born;
+                if (age > 0.6f) { popups.RemoveAt(i); continue; }
+                var point = Camera.main.WorldToScreenPoint(popup.position + Vector3.up * age * 1.3f);
+                if (point.z <= 0) continue;
+                GUI.color = popup.color;
+                GUI.Label(new Rect(point.x - 20, h - point.y, 80, 22), popup.text);
+                GUI.color = Color.white;
+            }
+        if (Time.time < bannerTime) GUI.Box(new Rect(w / 2 - 160, h * 0.25f, 320, 28), banner);
         GUI.Label(new Rect(w / 2 - 4, h / 2 - 10, 20, 20), "+");
         GUI.Label(new Rect(w / 2 + 20, h / 2 - 10, 220, 22), Player.Target);
         GUI.Box(new Rect(w / 2 - 100, h / 2 + 40, 200, 20), "");
@@ -280,7 +336,7 @@ public class Game : MonoBehaviour
         GUI.Box(new Rect(w / 2 - 150, 38, 300, 25), $"Objetivo: {Sector.Current.Ore} {Mathf.Min(Save.quotaOre, Sector.Current.Quota)}/{Sector.Current.Quota}");
         if (!menu)
         {
-            GUI.Label(new Rect(10, h - 45, w - 20, 40), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | 3 gerador (150 + 20 carvão) | X recolher | R voltar ao topo | Tab upgrades");
+            GUI.Label(new Rect(10, h - 45, w - 20, 40), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | Esc pausa | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | 3 gerador (150 + 20 carvão) | X recolher | R voltar ao topo | Tab upgrades");
             return;
         }
 
@@ -319,7 +375,7 @@ public class Game : MonoBehaviour
         if (i == 2) Save.mobility++;
         if (i == 3) { Save.drones++; AddDrone(); }
         if (i == 4) { Save.health++; Player.Health = Player.MaxHealth; }
-        audioSource.PlayOneShot(upgradeSound, 0.5f);
+        Sound.Sting();
         Persist();
     }
 }

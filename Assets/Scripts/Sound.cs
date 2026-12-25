@@ -1,0 +1,63 @@
+using UnityEngine;
+
+// Todo o áudio é sintetizado aqui, sem arquivos externos.
+public class Sound : MonoBehaviour
+{
+    const int Rate = 22050;
+    AudioSource effects, ambient;
+    AudioClip crumble, ore, hurt, sting, click, boom;
+    float lastCrumble;
+
+    void Awake()
+    {
+        effects = gameObject.AddComponent<AudioSource>();
+        ambient = gameObject.AddComponent<AudioSource>();
+        AudioListener.volume = PlayerPrefs.GetFloat("volume", 0.8f);
+
+        float brown = 0;
+        ambient.clip = Make("ambiente", 6f, 0.5f, t => brown = Mathf.Clamp(brown * 0.995f + Random.Range(-0.04f, 0.04f), -1, 1));
+        ambient.loop = true;
+        ambient.volume = 0.25f;
+        ambient.Play();
+
+        crumble = Make("quebra", 0.09f, 0.005f, t => Random.Range(-1f, 1f) * (1 - t / 0.09f));
+        ore = Make("minerio", 0.09f, 0.005f, t => Mathf.Sin(2 * Mathf.PI * (880 * t + 2450 * t * t)) * (1 - t / 0.09f));
+        hurt = Make("dano", 0.2f, 0.005f, t => Mathf.Sin(2 * Mathf.PI * 70 * t) * (1 - t / 0.2f));
+        sting = Make("conquista", 0.36f, 0.005f, t => Mathf.Sin(2 * Mathf.PI * (t < 0.12f ? 523 : t < 0.24f ? 659 : 784) * t) * 0.7f);
+        click = Make("clique", 0.02f, 0.005f, t => Random.Range(-1f, 1f));
+        boom = Make("explosao", 0.5f, 0.005f, t => (Random.Range(-0.6f, 0.6f) + Mathf.Sin(2 * Mathf.PI * 50 * t)) * 0.6f * (1 - t / 0.5f));
+    }
+
+    // Gera o clipe com entrada e saída suaves, para não estalar.
+    static AudioClip Make(string name, float seconds, float fade, System.Func<float, float> wave)
+    {
+        var data = new float[(int)(Rate * seconds)];
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / Rate;
+            data[i] = wave(t) * Mathf.Clamp01(Mathf.Min(t, seconds - t) / fade);
+        }
+        var clip = AudioClip.Create(name, data.Length, 1, Rate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    void Play(AudioClip clip, float volume)
+    {
+        effects.pitch = Random.Range(0.92f, 1.08f);
+        effects.PlayOneShot(clip, volume);
+    }
+
+    public void Break(bool isOre)
+    {
+        // Uma cratera quebra muitos blocos de uma vez: limita a repetição.
+        if (Time.unscaledTime - lastCrumble < 0.04f) return;
+        lastCrumble = Time.unscaledTime;
+        Play(isOre ? ore : crumble, isOre ? 0.45f : 0.25f);
+    }
+
+    public void Hurt() => Play(hurt, 0.7f);
+    public void Sting() => Play(sting, 0.6f);
+    public void Click() => Play(click, 0.3f);
+    public void Boom() => Play(boom, 0.8f);
+}
