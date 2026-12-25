@@ -12,7 +12,7 @@ public class BlockType
     public Color Color;
     public float Health, Glow;
     public int Value;
-    public bool Ore, Gas;
+    public bool Ore, Gas, Lava;
 
     public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
     {
@@ -43,6 +43,11 @@ public class World : MonoBehaviour
         new BlockType("Núcleo cósmico", new Color(0.75f, 0.2f, 1f), 260, 80, 1.2f, true),
     };
     static readonly BlockType Gas = new BlockType("Gás", new Color(0.45f, 0.9f, 0.1f), 10, 0, 0.6f, false, true);
+    // Blocos próprios de setor.
+    static readonly BlockType Obsidian = new BlockType("Obsidiana", new Color(0.12f, 0.05f, 0.2f), 300, 15, 0.1f);
+    static readonly BlockType Unstable = new BlockType("Cristal instável", new Color(1f, 0.3f, 0.8f), 60, 25, 1f, false, true);
+    static readonly BlockType Lava = new BlockType("Lava", new Color(1f, 0.3f, 0.02f), 90, 0, 1.6f) { Lava = true };
+    float lavaTimer;
     static readonly Vector3Int[] Sides =
     {
         Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down,
@@ -63,6 +68,23 @@ public class World : MonoBehaviour
     {
         BuildArena();
         Build();
+    }
+
+    // Encostar em lava queima.
+    void Update()
+    {
+        if (Game.I.MenuOpen) return;
+        lavaTimer -= Time.deltaTime;
+        if (lavaTimer > 0) return;
+        lavaTimer = 0.5f;
+        var player = Game.I.Player.transform.position;
+        foreach (var block in Blocks)
+        {
+            var cell = Get(block.Cell);
+            if (cell == null || !cell.Type.Lava || Vector3.Distance(player, block.transform.position) > 1.6f) continue;
+            Game.I.Player.Hurt(12);
+            return;
+        }
     }
 
     void BuildArena()
@@ -99,6 +121,9 @@ public class World : MonoBehaviour
         {
             int layer = y / LayerHeight;
             var type = y > 3 && Random.value < 0.025f ? Gas : Rocks[layer];
+            // Basalto: obsidiana. Geodo: cristais que explodem. Manto e Núcleo: lava.
+            var special = Sector.Index == 1 ? Obsidian : Sector.Index == 2 ? Unstable : Sector.Index >= 3 ? Lava : null;
+            if (special != null && y > 2 && Random.value < 0.04f) type = special;
             cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
         }
         // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).

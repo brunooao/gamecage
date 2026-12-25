@@ -32,6 +32,7 @@
 - Combo: quebras seguidas multiplicam o ganho, até x3.
 - O laser superaquece; solte o botão para esfriar.
 - Se o minério do setor acabar, use **Nova escavação** no menu (Tab).
+- Setores têm blocos próprios: obsidiana (dura e valiosa), cristal instável (explode) e lava (queima de perto).
 - Blocos verdes são bolsões de gás: explodem e machucam quem está perto.
 
 ## Módulos
