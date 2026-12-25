@@ -20,7 +20,7 @@ public class SaveData
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
 }
 
-public class Game : MonoBehaviour
+public partial class Game : MonoBehaviour
 {
     public static Game I;
     public SaveData Save = new SaveData();
@@ -41,7 +41,6 @@ public class Game : MonoBehaviour
     string banner;
     System.Collections.Generic.List<int> offer;
     readonly System.Collections.Generic.List<(Vector3 position, string text, Color color, float born)> popups = new System.Collections.Generic.List<(Vector3, string, Color, float)>();
-    static readonly string[] Names = { "Dano do laser", "Raio de explosão", "Mobilidade (dash/gancho)", "Mini-drone", "Vida máxima" };
 
     static string SavePath => Path.Combine(Application.persistentDataPath, "savegame.json");
 
@@ -315,146 +314,6 @@ public class Game : MonoBehaviour
         }
         go.GetComponent<Renderer>().sharedMaterial = mat;
         return go;
-    }
-
-    static void Bar(Rect area, float fill, Color color)
-    {
-        GUI.color = new Color(0, 0, 0, 0.6f);
-        GUI.DrawTexture(area, Texture2D.whiteTexture);
-        GUI.color = color;
-        GUI.DrawTexture(new Rect(area.x, area.y, area.width * Mathf.Clamp01(fill), area.height), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-    }
-
-    void OnGUI()
-    {
-        float w = Screen.width, h = Screen.height;
-        if (title || won)
-        {
-            string text = won ? $"NÚCLEO PARTIDO\nTempo: {(int)(Save.playSeconds / 60)} min" : "CORE BREAKER";
-            GUI.Box(new Rect(w / 2 - 150, h / 2 - 80, 300, 60), text);
-            if (GUI.Button(new Rect(w / 2 - 80, h / 2, 160, 45), won ? "CONTINUAR" : "PLAY")) { title = won = false; Sound.Click(); Lock(true); }
-            return;
-        }
-        if (paused)
-        {
-            GUILayout.BeginArea(new Rect(w / 2 - 150, h / 2 - 110, 300, 220), GUI.skin.box);
-            GUILayout.Label("PAUSA");
-            if (GUILayout.Button("Continuar")) SetPaused(false);
-            GUILayout.Label("Volume");
-            AudioListener.volume = GUILayout.HorizontalSlider(AudioListener.volume, 0, 1);
-            GUILayout.Label("Sensibilidade do mouse");
-            Player.Sensitivity = GUILayout.HorizontalSlider(Player.Sensitivity, 0.2f, 3);
-            if (GUILayout.Button("Voltar ao título"))
-            {
-                SetPaused(false);
-                title = true;
-                Lock(false);
-                Persist();
-            }
-            GUILayout.EndArea();
-            return;
-        }
-        if (Save.choosing)
-        {
-            if (offer == null) offer = Modules.Offer();
-            GUILayout.BeginArea(new Rect(w / 2 - 220, h / 2 - 90, 440, 180), GUI.skin.box);
-            GUILayout.Label("ESCOLHA UM MÓDULO PERMANENTE");
-            int chosen = -1;
-            foreach (int module in offer)
-                if (GUILayout.Button(Modules.Names[module], GUILayout.Height(38))) chosen = module;
-            GUILayout.EndArea();
-            if (chosen >= 0 || offer.Count == 0)
-            {
-                if (chosen >= 0) Save.modules |= 1 << chosen;
-                Save.choosing = false;
-                Sound.Sting();
-                Lock(true);
-                Persist();
-            }
-            return;
-        }
-        if (Camera.main)
-            for (int i = popups.Count - 1; i >= 0; i--)
-            {
-                var popup = popups[i];
-                float age = Time.time - popup.born;
-                if (age > 0.6f) { popups.RemoveAt(i); continue; }
-                var point = Camera.main.WorldToScreenPoint(popup.position + Vector3.up * age * 1.3f);
-                if (point.z <= 0) continue;
-                GUI.color = popup.color;
-                GUI.Label(new Rect(point.x - 20, h - point.y, 80, 22), popup.text);
-                GUI.color = Color.white;
-            }
-        if (Time.time < bannerTime) GUI.Box(new Rect(w / 2 - 160, h * 0.25f, 320, 28), banner);
-        GUI.color = Time.time < hitTime ? Color.red : Color.white;
-        GUI.Label(new Rect(w / 2 - 4, h / 2 - 10, 20, 20), Time.time < hitTime ? "X" : "+");
-        GUI.color = Color.white;
-        GUI.Label(new Rect(10, 105, 420, 22), (Player.Cannon ? "Arma: canhão de pulso" : "Arma: laser minerador") + "   H: kit de reparo (40 minério + 3 carvão)");
-        if (Boss != null && Boss.Exposed) GUI.Box(new Rect(w / 2 - 100, 66, 200, 25), "NÚCLEO EXPOSTO: DANO x3");
-        GUI.Label(new Rect(w / 2 + 20, h / 2 - 10, 220, 22), Player.Target);
-        GUI.Box(new Rect(w / 2 - 100, h / 2 + 40, 200, 20), "");
-        GUI.color = Player.Overheated ? Color.red : new Color(1f, 0.6f, 0.2f);
-        GUI.DrawTexture(new Rect(w / 2 - 98, h / 2 + 42, 196 * Player.Heat, 16), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        int depth = Mathf.Max(0, Mathf.RoundToInt(-Player.transform.position.y));
-        GUI.Box(new Rect(w - 210, 10, 200, 45), $"{Sector.Current.Name} | {depth} m\n" + (combo > 1 ? $"Combo {combo}  x{Multiplier:0.0}" : "Sem combo"));
-        if (scanTimer > 0 && Camera.main)
-            foreach (var (position, type) in scan)
-            {
-                var screen = Camera.main.WorldToScreenPoint(position);
-                if (screen.z <= 0) continue;
-                GUI.color = type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color;
-                GUI.Label(new Rect(screen.x - 8, h - screen.y - 10, 120, 22), type.Gas ? "! gás" : "◆");
-                GUI.color = Color.white;
-            }
-        Bar(new Rect(10, 130, 260, 10), Player.Health / Player.MaxHealth, new Color(0.9f, 0.25f, 0.3f));
-        if (Boss != null) Bar(new Rect(w / 2 - 200, 95, 400, 12), Boss.Health / Boss.MaxHealth, new Color(0.8f, 0.2f, 0.9f));
-        GUI.Box(new Rect(10, 10, 260, 90), $"Vida {Mathf.CeilToInt(Player.Health)}/{Player.MaxHealth}\nMinério {Save.ore}   Tier {Save.bossTier + 1}\nCarvão {Save.coal}   Cobre {Save.copper}\nTAB: upgrades");
-        string boss = Boss != null ? $"GUARDIÃO {Mathf.CeilToInt(Boss.Health)}" : BossReady ? "Aperte B para invocar o boss" : $"Carga do boss {(int)(Charge * 100)}%";
-        GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);
-        GUI.Box(new Rect(w / 2 - 150, 38, 300, 25), $"Objetivo: {Sector.Current.Ore} {Mathf.Min(Save.quotaOre, Sector.Current.Quota)}/{Sector.Current.Quota}");
-        if (!menu)
-        {
-            GUI.Label(new Rect(10, h - 45, w - 20, 40), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | V arma | H kit | Esc pausa | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | 3 gerador (150 + 20 carvão) | X recolher | R voltar ao topo | Tab upgrades");
-            return;
-        }
-
-        GUILayout.BeginArea(new Rect(w / 2 - 180, h / 2 - 180, 360, 380), GUI.skin.box);
-        int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
-        for (int i = 0; i < Names.Length; i++)
-        {
-            int cost = 20 * (levels[i] + 1) * (levels[i] + 1);
-            GUI.enabled = Save.ore >= cost;
-            if (GUILayout.Button($"{Names[i]}  nv {levels[i]}  ({cost})", GUILayout.Height(32))) Buy(i, cost);
-        }
-        GUI.enabled = true;
-        GUILayout.Label($"Tempo de jogo: {(int)(Save.playSeconds / 60)} min");
-        for (int i = 0; i < Save.sectorMinutes.Count; i++)
-            GUILayout.Label($"Setor {i + 1} concluído em {Save.sectorMinutes[i]:0} min");
-        GUI.enabled = Boss == null;
-        if (GUILayout.Button("Nova escavação (refaz a mina)"))
-        {
-            menu = false;
-            Lock(true);
-            NewMine();
-        }
-        GUI.enabled = true;
-        if (GUILayout.Button("Apagar save"))
-        {
-            File.Delete(SavePath);
-            Save = new SaveData();
-            foreach (var d in FindObjectsByType<Drone>(FindObjectsSortMode.None)) Destroy(d.gameObject);
-            drones = 0;
-            foreach (var m in FindObjectsByType<Machine>(FindObjectsSortMode.None)) Destroy(m.gameObject);
-            foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
-            if (Boss) Destroy(Boss.gameObject);
-            Boss = null;
-            Charge = 0;
-            World.Build();
-            Player.Respawn();
-        }
-        GUILayout.EndArea();
     }
 
     void Buy(int i, int cost)

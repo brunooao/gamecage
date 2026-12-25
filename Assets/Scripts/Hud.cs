@@ -1,0 +1,271 @@
+using UnityEngine;
+
+// Interface: desenhada numa tela virtual de 720 linhas, para escalar com a resolução.
+public partial class Game
+{
+    static readonly string[] Names = { "Dano do laser", "Raio de explosão", "Mobilidade", "Mini-drone", "Vida máxima" };
+    static readonly string[] Hints = { "Quebra e fere mais", "Atinge blocos vizinhos", "Dash e gancho melhores", "Minera sozinho ao seu lado", "+25 de vida" };
+
+    static readonly Color Panel = new Color(0.04f, 0.05f, 0.09f, 0.82f);
+    static readonly Color Accent = new Color(1f, 0.55f, 0.15f);
+    static readonly Color Soft = new Color(0.65f, 0.72f, 0.85f);
+
+    GUIStyle text, center, small, big, huge, button;
+    float W, H = 720, scale = 1;
+
+    void Styles()
+    {
+        if (text != null) return;
+        text = Style(16, TextAnchor.UpperLeft);
+        center = Style(16, TextAnchor.MiddleCenter);
+        small = Style(13, TextAnchor.UpperLeft);
+        big = Style(24, TextAnchor.MiddleCenter);
+        big.fontStyle = FontStyle.Bold;
+        huge = Style(64, TextAnchor.MiddleCenter);
+        huge.fontStyle = FontStyle.Bold;
+        button = Style(16, TextAnchor.MiddleCenter);
+        button.normal.background = Fill(new Color(0.13f, 0.16f, 0.25f, 0.95f));
+        button.hover.background = Fill(new Color(0.85f, 0.42f, 0.1f, 1f));
+        button.active.background = Fill(new Color(1f, 0.6f, 0.2f, 1f));
+    }
+
+    static GUIStyle Style(int size, TextAnchor anchor)
+    {
+        var style = new GUIStyle(GUI.skin.label) { fontSize = size, alignment = anchor };
+        style.normal.textColor = Color.white;
+        style.hover.textColor = Color.white;
+        style.active.textColor = Color.white;
+        return style;
+    }
+
+    static Texture2D Fill(Color color)
+    {
+        var texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
+    }
+
+    static void Box(Rect area, Color color)
+    {
+        GUI.color = color;
+        GUI.DrawTexture(area, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+    }
+
+    static void Write(Rect area, string value, GUIStyle style, Color color)
+    {
+        GUI.color = color;
+        GUI.Label(area, value, style);
+        GUI.color = Color.white;
+    }
+
+    static void Bar(Rect area, float fill, Color color)
+    {
+        Box(area, new Color(0, 0, 0, 0.65f));
+        Box(new Rect(area.x + 2, area.y + 2, (area.width - 4) * Mathf.Clamp01(fill), area.height - 4), color);
+    }
+
+    bool Button(float x, float y, float width, float height, string label)
+    {
+        if (!GUI.Button(new Rect(x, y, width, height), label, button)) return false;
+        Sound.Click();
+        return true;
+    }
+
+    void Window(float width, float height, string title, out float x, out float y)
+    {
+        x = W / 2 - width / 2;
+        y = H / 2 - height / 2;
+        Box(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
+        Box(new Rect(x, y, width, height), Panel);
+        Box(new Rect(x, y, width, 4), Accent);
+        Write(new Rect(x, y + 14, width, 34), title, big, Color.white);
+    }
+
+    void OnGUI()
+    {
+        Styles();
+        scale = Screen.height / H;
+        W = Screen.width / scale;
+        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+
+        if (title || won) TitleScreen();
+        else if (paused) PauseScreen();
+        else if (Save.choosing) ModuleScreen();
+        else
+        {
+            Overlay();
+            Status();
+            if (menu) UpgradeScreen();
+        }
+    }
+
+    void TitleScreen()
+    {
+        Box(new Rect(0, 0, W, H), new Color(0.02f, 0.03f, 0.06f, 0.35f));
+        Write(new Rect(0, H * 0.22f, W, 90), won ? "NÚCLEO PARTIDO" : "CORE BREAKER", huge, Accent);
+        string line = won ? $"Tempo total: {(int)(Save.playSeconds / 60)} min"
+            : Save.playSeconds > 0 ? $"Setor {Sector.Index + 1}: {Sector.Current.Name}  ·  {(int)(Save.playSeconds / 60)} min jogados" : "Cave fundo. Fique mais forte. Parta o núcleo.";
+        Write(new Rect(0, H * 0.22f + 90, W, 30), line, center, Soft);
+        if (!Button(W / 2 - 130, H * 0.62f, 260, 56, won ? "CONTINUAR" : Save.playSeconds > 0 ? "CONTINUAR ESCAVANDO" : "JOGAR")) return;
+        title = won = false;
+        Lock(true);
+    }
+
+    void PauseScreen()
+    {
+        Window(380, 330, "PAUSA", out float x, out float y);
+        if (Button(x + 40, y + 62, 300, 44, "Continuar")) SetPaused(false);
+        Write(new Rect(x + 40, y + 122, 300, 24), "Volume", text, Soft);
+        AudioListener.volume = GUI.HorizontalSlider(new Rect(x + 40, y + 150, 300, 20), AudioListener.volume, 0, 1);
+        Write(new Rect(x + 40, y + 178, 300, 24), "Sensibilidade do mouse", text, Soft);
+        Player.Sensitivity = GUI.HorizontalSlider(new Rect(x + 40, y + 206, 300, 20), Player.Sensitivity, 0.2f, 3);
+        if (!Button(x + 40, y + 252, 300, 44, "Voltar ao título")) return;
+        SetPaused(false);
+        title = true;
+        Lock(false);
+        Persist();
+    }
+
+    void ModuleScreen()
+    {
+        if (offer == null) offer = Modules.Offer();
+        Window(620, 320, "ESCOLHA UM MÓDULO PERMANENTE", out float x, out float y);
+        int chosen = -1;
+        for (int i = 0; i < offer.Count; i++)
+            if (Button(x + 30, y + 70 + i * 74, 560, 62, Modules.Names[offer[i]])) chosen = offer[i];
+        if (chosen < 0 && offer.Count > 0) return;
+        if (chosen >= 0) Save.modules |= 1 << chosen;
+        Save.choosing = false;
+        Sound.Sting();
+        Lock(true);
+        Persist();
+    }
+
+    // Elementos presos a pontos do mundo.
+    void Overlay()
+    {
+        var view = Camera.main;
+        if (!view) return;
+        for (int i = popups.Count - 1; i >= 0; i--)
+        {
+            var popup = popups[i];
+            float age = Time.time - popup.born;
+            if (age > 0.8f) { popups.RemoveAt(i); continue; }
+            var point = view.WorldToScreenPoint(popup.position + Vector3.up * age * 1.3f);
+            if (point.z <= 0) continue;
+            var color = popup.color;
+            color.a = 1 - age / 0.8f;
+            Write(new Rect(point.x / scale - 60, H - point.y / scale, 120, 28), popup.text, big, color);
+        }
+        if (scanTimer <= 0) return;
+        foreach (var (position, type) in scan)
+        {
+            var screen = view.WorldToScreenPoint(position);
+            if (screen.z <= 0) continue;
+            var color = type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color;
+            Write(new Rect(screen.x / scale - 12, H - screen.y / scale - 12, 80, 24), type.Gas ? "! gás" : "◆", text, color);
+        }
+    }
+
+    void Status()
+    {
+        // Vida e recursos.
+        Box(new Rect(16, 16, 250, 108), Panel);
+        Write(new Rect(28, 22, 230, 24), $"VIDA  {Mathf.CeilToInt(Player.Health)} / {Player.MaxHealth}", text, Color.white);
+        Bar(new Rect(28, 48, 226, 14), Player.Health / Player.MaxHealth, new Color(0.9f, 0.25f, 0.3f));
+        Write(new Rect(28, 68, 230, 24), $"Minério  {Save.ore}", text, Accent);
+        Write(new Rect(28, 94, 230, 24), $"Carvão {Save.coal}    Cobre {Save.copper}", small, Soft);
+
+        // Setor, profundidade e combo.
+        int depth = Mathf.Max(0, Mathf.RoundToInt(-Player.transform.position.y));
+        Box(new Rect(W - 236, 16, 220, 82), Panel);
+        Write(new Rect(W - 224, 22, 200, 24), $"{Sector.Current.Name}  ·  {depth} m", text, Color.white);
+        Bar(new Rect(W - 224, 50, 196, 10), depth / (float)World.Depth, Soft);
+        Write(new Rect(W - 224, 68, 200, 24), combo > 1 ? $"COMBO {combo}   x{Multiplier:0.0}" : "Sem combo", text, combo > 1 ? Accent : Soft);
+        if (combo > 1) Bar(new Rect(W - 236, 100, 220, 8), comboTimer / 2.5f, Accent);
+
+        // Objetivo e boss.
+        Box(new Rect(W / 2 - 200, 12, 400, 62), Panel);
+        if (Boss != null)
+        {
+            Write(new Rect(W / 2 - 200, 16, 400, 26), "GUARDIÃO", center, Color.white);
+            Bar(new Rect(W / 2 - 188, 46, 376, 18), Boss.Health / Boss.MaxHealth, new Color(0.8f, 0.2f, 0.9f));
+            if (Boss.Exposed) Write(new Rect(W / 2 - 200, 80, 400, 30), "NÚCLEO EXPOSTO: DANO x3", big, new Color(1f, 0.95f, 0.4f));
+        }
+        else
+        {
+            int have = Mathf.Min(Save.quotaOre, Sector.Current.Quota);
+            Write(new Rect(W / 2 - 200, 14, 400, 24), BossReady ? "Aperte B para invocar o boss" : $"{Sector.Current.Ore}  {have}/{Sector.Current.Quota}", center, BossReady ? Accent : Color.white);
+            Bar(new Rect(W / 2 - 188, 42, 376, 9), have / (float)Sector.Current.Quota, Accent);
+            Bar(new Rect(W / 2 - 188, 56, 376, 9), Charge, new Color(0.8f, 0.2f, 0.9f));
+        }
+        if (Time.time < bannerTime)
+        {
+            Box(new Rect(W / 2 - 280, H * 0.22f, 560, 48), Panel);
+            Write(new Rect(W / 2 - 280, H * 0.22f + 7, 560, 34), banner, big, Accent);
+        }
+
+        // Mira, alvo e calor.
+        bool hit = Time.time < hitTime;
+        Write(new Rect(W / 2 - 20, H / 2 - 20, 40, 40), hit ? "✕" : "+", big, hit ? Color.red : Color.white);
+        Write(new Rect(W / 2 + 22, H / 2 - 12, 240, 24), Player.Target, small, Soft);
+        if (Player.Heat > 0.01f) Bar(new Rect(W / 2 - 80, H / 2 + 34, 160, 10), Player.Heat, Player.Overheated ? Color.red : Accent);
+
+        // Barra de ferramentas.
+        string[] slots =
+        {
+            "1 Perfuratriz\n120 + 10 carvão", "2 Torre\n200 + 10 cobre", "3 Gerador\n150 + 20 carvão",
+            "F Carga\n" + (bombCooldown > 0 ? $"{bombCooldown:0} s" : "pronta"), "E Scanner\n" + (scanCooldown > 0 ? $"{scanCooldown:0} s" : "pronto"),
+            "H Kit\n40 + 3 carvão", Save.bossTier > 0 ? "V Arma\n" + (Player.Cannon ? "canhão" : "laser") : "V Arma\n1º guardião",
+        };
+        float x = W / 2 - slots.Length * 62;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            Box(new Rect(x + i * 124, H - 58, 118, 46), Panel);
+            Write(new Rect(x + i * 124, H - 58, 118, 46), slots[i], center, Soft);
+        }
+        Write(new Rect(16, H - 82, 600, 22), "Tab upgrades · Esc pausa · X recolher · R topo", small, Soft);
+    }
+
+    void UpgradeScreen()
+    {
+        Window(520, 560, "UPGRADES", out float x, out float y);
+        int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
+        Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
+        for (int i = 0; i < Names.Length; i++)
+        {
+            int cost = 20 * (levels[i] + 1) * (levels[i] + 1);
+            GUI.enabled = Save.ore >= cost;
+            if (Button(x + 30, y + 86 + i * 58, 460, 50, $"{Names[i]}  nv {levels[i]}  ·  {cost}\n{Hints[i]}")) Buy(i, cost);
+        }
+        GUI.enabled = true;
+        string times = $"Tempo de jogo: {(int)(Save.playSeconds / 60)} min";
+        for (int i = 0; i < Save.sectorMinutes.Count; i++) times += $"   S{i + 1}: {Save.sectorMinutes[i]:0}";
+        Write(new Rect(x + 30, y + 384, 460, 24), times, center, Soft);
+        GUI.enabled = Boss == null;
+        if (Button(x + 30, y + 420, 460, 46, "Nova escavação (refaz a mina)"))
+        {
+            menu = false;
+            Lock(true);
+            NewMine();
+        }
+        GUI.enabled = true;
+        if (Button(x + 130, y + 492, 260, 36, "Apagar save")) Wipe();
+    }
+
+    void Wipe()
+    {
+        System.IO.File.Delete(SavePath);
+        Save = new SaveData();
+        foreach (var d in FindObjectsByType<Drone>(FindObjectsSortMode.None)) Destroy(d.gameObject);
+        drones = 0;
+        foreach (var m in FindObjectsByType<Machine>(FindObjectsSortMode.None)) Destroy(m.gameObject);
+        foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
+        if (Boss) Destroy(Boss.gameObject);
+        Boss = null;
+        World.Build();
+        Player.Respawn();
+    }
+}
