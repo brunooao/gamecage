@@ -91,6 +91,8 @@ public class Game : MonoBehaviour
         if (Controls.Bomb && bombCooldown <= 0) Bomb();
         if (Controls.PlaceDrill) Place(Machine.Drill);
         if (Controls.PlaceTurret) Place(Machine.Turret);
+        if (Controls.PlaceGenerator) Place(Machine.Generator);
+        if (Controls.Recall) Recall();
         comboTimer -= Time.deltaTime;
         if (comboTimer <= 0) combo = 0;
         scanTimer -= Time.deltaTime;
@@ -130,15 +132,35 @@ public class Game : MonoBehaviour
     void Place(int kind)
     {
         var view = Camera.main.transform;
-        bool drill = kind == Machine.Drill;
-        if (Save.ore < Machine.Costs[kind] || (drill ? Save.coal : Save.copper) < Machine.Materials[kind]) return;
+        bool usesCopper = kind == Machine.Turret;
+        if (Save.ore < Machine.Costs[kind] || (usesCopper ? Save.copper : Save.coal) < Machine.Materials[kind]) return;
         if (!Physics.Raycast(view.position, view.forward, out var hit, 6) || hit.normal.y < 0.5f) return;
         Save.ore -= Machine.Costs[kind];
-        if (drill) Save.coal -= Machine.Materials[kind];
-        else Save.copper -= Machine.Materials[kind];
+        if (usesCopper) Save.copper -= Machine.Materials[kind];
+        else Save.coal -= Machine.Materials[kind];
         var data = new MachineData { kind = kind, position = hit.point + Vector3.up * 0.2f };
         Save.machines.Add(data);
         Spawn(data);
+        Persist();
+    }
+
+    // Recolhe a máquina mais próxima e devolve o que ela custou.
+    void Recall()
+    {
+        Machine nearest = null;
+        float best = 4;
+        foreach (var machine in Machine.All)
+        {
+            float distance = Vector3.Distance(Player.transform.position, machine.transform.position);
+            if (distance < best) { best = distance; nearest = machine; }
+        }
+        if (!nearest) return;
+        int kind = nearest.Data.kind;
+        Save.ore += Machine.Costs[kind];
+        if (kind == Machine.Turret) Save.copper += Machine.Materials[kind];
+        else Save.coal += Machine.Materials[kind];
+        Save.machines.Remove(nearest.Data);
+        Destroy(nearest.gameObject);
         Persist();
     }
 
@@ -258,7 +280,7 @@ public class Game : MonoBehaviour
         GUI.Box(new Rect(w / 2 - 150, 38, 300, 25), $"Objetivo: {Sector.Current.Ore} {Mathf.Min(Save.quotaOre, Sector.Current.Quota)}/{Sector.Current.Quota}");
         if (!menu)
         {
-            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | R voltar ao topo | Tab upgrades");
+            GUI.Label(new Rect(10, h - 45, w - 20, 40), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | F carga | 1 perfuratriz (120 + 10 carvão) | 2 torre (200 + 10 cobre) | 3 gerador (150 + 20 carvão) | X recolher | R voltar ao topo | Tab upgrades");
             return;
         }
 

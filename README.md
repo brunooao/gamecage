@@ -19,6 +19,8 @@
 | Scanner de minérios | E |
 | Voltar ao topo (sem boss) | R |
 | Perfuratriz (120 + 10 carvão) / torre (200 + 10 cobre) | 1 / 2, mirando o chão |
+| Gerador (150 + 20 carvão): dobra o ritmo num raio de 14 m, gasta 1 carvão a cada 20 s | 3 |
+| Recolher máquina próxima (devolve o custo) | X |
 | Carga sísmica (recarrega em 10 s) | F |
 | Upgrades | Tab |
 | Invocar boss | B (carga 100%) |

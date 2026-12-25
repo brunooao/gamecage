@@ -18,13 +18,13 @@ Meta: 5 a 10 horas. Primeira pessoa, mineração como 70% do jogo.
 | 5. Núcleo | 7-9 | boss final em fases |
 
 ## Já no código (não testado)
-Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco setores (dureza, valor e inimigos), tela inicial, vitória, cota de minério por setor e salvamento automático, gráficos (shader de rocha, lanterna, bloom, ACES).
+Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco setores (dureza, valor e inimigos), tela inicial, vitória, cota de minério por setor e salvamento automático, gerador de energia, recolher máquinas, gráficos (shader de rocha, lanterna, bloom, ACES).
 
 ## Próximos passos, em ordem
 1. Abrir na Unity e corrigir o que aparecer. Compilado só contra uma imitação da API; nunca executado.
 2. Recursos separados para os demais minérios.
 3. Setores com mina, boss e inimigos próprios.
 4. Módulos de ferramenta.
-5. Energia, esteiras e refinaria.
+5. Refinaria e esteiras (energia já feita).
 6. Interface e áudio melhores, menu e pausa.
 7. Balanceamento para 5-10 horas com base nos testes.

@@ -3,25 +3,41 @@ using UnityEngine;
 [System.Serializable]
 public class MachineData
 {
-    public int kind; // 0 = perfuratriz, 1 = torre
+    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador
     public Vector3 position;
 }
 
+// O gerador queima carvão e dobra o ritmo das máquinas ao redor.
 // Perfuratriz cava para baixo; torre atira em inimigos. Ambas descem se o chão sumir.
 public class Machine : MonoBehaviour
 {
-    public const int Drill = 0, Turret = 1;
-    public static readonly int[] Costs = { 120, 200 };
-    public static readonly int[] Materials = { 10, 10 }; // carvão, cobre
+    public const int Drill = 0, Turret = 1, Generator = 2;
+    public const float PowerRange = 14;
+    public static readonly System.Collections.Generic.List<Machine> All = new System.Collections.Generic.List<Machine>();
+    public static readonly int[] Costs = { 120, 200, 150 };
+    public static readonly int[] Materials = { 10, 10, 20 }; // carvão, cobre, carvão
     public MachineData Data;
-    float timer, beamTime;
+    float timer, beamTime, fuel;
     LineRenderer beam;
     Transform head;
+
+    void OnEnable() => All.Add(this);
+    void OnDisable() => All.Remove(this);
+
+    bool Powered
+    {
+        get
+        {
+            foreach (var other in All)
+                if (other.Data.kind == Generator && other.fuel > 0 && Vector3.Distance(transform.position, other.transform.position) < PowerRange) return true;
+            return false;
+        }
+    }
 
     void Start()
     {
         bool drill = Data.kind == Drill;
-        var color = drill ? new Color(1f, 0.7f, 0.1f) : new Color(0.3f, 0.6f, 1f);
+        var color = drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : new Color(0.3f, 1f, 0.5f);
         Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.6f, 0.4f, 0.6f), color * 0.5f, 0);
         head = Part(drill ? PrimitiveType.Cylinder : PrimitiveType.Sphere, Vector3.up * 0.4f, Vector3.one * 0.35f, color, 0.6f);
         beam = gameObject.AddComponent<LineRenderer>();
@@ -43,7 +59,8 @@ public class Machine : MonoBehaviour
         float dt = Time.deltaTime;
         beamTime -= dt;
         if (beamTime <= 0) beam.enabled = false;
-        head.Rotate(0, 180 * dt, 0);
+        bool powered = Powered;
+        head.Rotate(0, (powered ? 540 : 180) * dt, 0);
 
         bool ground = Physics.Raycast(transform.position, Vector3.down, out var hit, World.Depth + 5);
         if (ground && !(hit.collider is CharacterController) && !hit.collider.GetComponent<Enemy>())
@@ -53,7 +70,13 @@ public class Machine : MonoBehaviour
             transform.position = Data.position = position;
         }
 
-        timer -= dt;
+        if (Data.kind == Generator)
+        {
+            fuel -= dt;
+            if (fuel <= 0 && Game.I.Save.coal > 0) { Game.I.Save.coal--; fuel = 20; }
+            return;
+        }
+        timer -= powered ? dt * 2 : dt;
         if (timer > 0) return;
         if (Data.kind == Drill)
         {
