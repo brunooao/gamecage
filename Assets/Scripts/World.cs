@@ -102,7 +102,7 @@ public class World : MonoBehaviour
             cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
         }
         // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).
-        for (int v = 0; v < 170; v++)
+        for (int v = 0; v < 240; v++)
         {
             var p = new Vector3Int(Random.Range(0, Size), Random.Range(0, Depth), Random.Range(0, Size));
             int layer = p.y / LayerHeight;

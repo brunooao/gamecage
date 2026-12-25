@@ -31,6 +31,7 @@
 - Quebrar um minério racha o veio inteiro (reação em cadeia).
 - Combo: quebras seguidas multiplicam o ganho, até x3.
 - O laser superaquece; solte o botão para esfriar.
+- Se o minério do setor acabar, use **Nova escavação** no menu (Tab).
 - Blocos verdes são bolsões de gás: explodem e machucam quem está perto.
 
 ## Módulos

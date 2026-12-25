@@ -13,6 +13,8 @@ public class SaveData
     public int coal, copper;
     public int modules;
     public bool choosing;
+    public float sectorStart;
+    public System.Collections.Generic.List<float> sectorMinutes = new System.Collections.Generic.List<float>();
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
 }
 
@@ -198,6 +200,8 @@ public class Game : MonoBehaviour
 
     public void BossDefeated()
     {
+        Save.sectorMinutes.Add((Save.playSeconds - Save.sectorStart) / 60);
+        Save.sectorStart = Save.playSeconds;
         Save.bossTier++;
         Save.choosing = true;
         offer = null;
@@ -207,13 +211,20 @@ public class Game : MonoBehaviour
         Sound.Boom();
         Boss = null;
         if (Save.bossTier == Sector.All.Length) { won = true; Lock(false); }
+        NewMine();
+    }
+
+    // Gera outra mina no setor atual; as máquinas voltam para a superfície.
+    void NewMine()
+    {
         World.Build();
-        foreach (var machine in FindObjectsByType<Machine>(FindObjectsSortMode.None))
+        foreach (var machine in Machine.All)
         {
             var position = machine.transform.position;
             position.y = Mathf.Max(position.y, 0.2f);
             machine.transform.position = machine.Data.position = position;
         }
+        foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
         Player.Respawn();
         Persist();
     }
@@ -366,7 +377,7 @@ public class Game : MonoBehaviour
             return;
         }
 
-        GUILayout.BeginArea(new Rect(w / 2 - 180, h / 2 - 120, 360, 260), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(w / 2 - 180, h / 2 - 180, 360, 380), GUI.skin.box);
         int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
         for (int i = 0; i < Names.Length; i++)
         {
@@ -376,6 +387,16 @@ public class Game : MonoBehaviour
         }
         GUI.enabled = true;
         GUILayout.Label($"Tempo de jogo: {(int)(Save.playSeconds / 60)} min");
+        for (int i = 0; i < Save.sectorMinutes.Count; i++)
+            GUILayout.Label($"Setor {i + 1} concluído em {Save.sectorMinutes[i]:0} min");
+        GUI.enabled = Boss == null;
+        if (GUILayout.Button("Nova escavação (refaz a mina)"))
+        {
+            menu = false;
+            Lock(true);
+            NewMine();
+        }
+        GUI.enabled = true;
         if (GUILayout.Button("Apagar save"))
         {
             File.Delete(SavePath);

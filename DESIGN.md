@@ -30,4 +30,4 @@ Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco seto
 4. Arenas e inimigos próprios por setor (módulos e ataques de boss já feitos).
 5. Refinaria e esteiras (energia já feita).
 6. Interface e áudio melhores, menu e pausa.
-7. Balanceamento para 5-10 horas com base nos testes.
+7. Balanceamento para 5-10 horas. O menu Tab mostra os minutos por setor: usar esses dados dos testes (meta: 1 a 2 h por setor).

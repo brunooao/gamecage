@@ -17,11 +17,11 @@ public class Sector
 
     public static readonly Sector[] All =
     {
-        new Sector("Crosta", new Color(0.03f, 0.05f, 0.08f), 1f, 1, "Carvão", 30),
-        new Sector("Basalto", new Color(0.07f, 0.05f, 0.04f), 2.2f, 2, "Cobre", 60),
-        new Sector("Geodo", new Color(0.02f, 0.08f, 0.09f), 4f, 4, "Ouro", 90),
-        new Sector("Manto", new Color(0.11f, 0.03f, 0.02f), 7f, 7, "Cristal neon", 120),
-        new Sector("Núcleo", new Color(0.07f, 0.02f, 0.11f), 11f, 12, "Núcleo cósmico", 150),
+        new Sector("Crosta", new Color(0.03f, 0.05f, 0.08f), 1f, 1, "Carvão", 80),
+        new Sector("Basalto", new Color(0.07f, 0.05f, 0.04f), 2.2f, 2, "Cobre", 140),
+        new Sector("Geodo", new Color(0.02f, 0.08f, 0.09f), 4f, 4, "Ouro", 200),
+        new Sector("Manto", new Color(0.11f, 0.03f, 0.02f), 7f, 7, "Cristal neon", 260),
+        new Sector("Núcleo", new Color(0.07f, 0.02f, 0.11f), 11f, 12, "Núcleo cósmico", 320),
     };
 
     public static int Index => Mathf.Min(Game.I.Save.bossTier, All.Length - 1);
