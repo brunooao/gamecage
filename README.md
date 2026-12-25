@@ -43,5 +43,11 @@ Cada guardião derrotado deixa escolher um módulo permanente entre três (laser
 ## Cofres
 No canto da arena há duas placas: uma no alto de um pilar e outra no chão. As duas precisam de peso ao mesmo tempo. A recompensa é um módulo extra, um por setor.
 
+## Para continuar cavando
+- **Contratos:** sempre há um ativo, com minério, carvão e cobre de recompensa.
+- **Arcas de cristal:** raras e escondidas; curam e rendem muito.
+- **Profundidade:** bônus na primeira vez em cada camada.
+- **Vermes explosivos:** aparecem abaixo de 16 m; acerte antes que encostem.
+
 ## Gerar o .exe
 **File > Build Profiles > Windows > Build**. Antes, salve a cena vazia e adicione-a à lista de cenas.

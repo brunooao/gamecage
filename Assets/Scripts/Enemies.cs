@@ -7,7 +7,7 @@ public class Enemy : MonoBehaviour
     public static readonly List<Enemy> All = new List<Enemy>();
     public float Health;
     public int Level;
-    public bool Spitter;
+    public bool Spitter, Bomber;
     float biteTimer, spitTimer = 3;
 
     void OnEnable() => All.Add(this);
@@ -29,9 +29,19 @@ public class Enemy : MonoBehaviour
         }
         float keep = Spitter ? 6 : 1;
         if (to.magnitude > keep) transform.position += to.normalized * (1.8f + Level * 0.4f) * Time.deltaTime;
+        else if (Bomber && to.magnitude <= 1.3f) { Explode(); return; }
         else if (to.magnitude <= 1f && biteTimer <= 0) { biteTimer = 1; Game.I.Player.Hurt(8 + Level * 4); }
         // De volta à superfície, os vermes desistem.
         if (Game.I.Player.transform.position.y > 0.5f) Destroy(gameObject);
+    }
+
+    void Explode()
+    {
+        Game.I.Player.Hurt(28);
+        Game.I.Sound.Boom();
+        Effects.Flash(transform.position, new Color(1f, 0.5f, 0.1f), 8);
+        Effects.Burst(transform.position, new Color(1f, 0.5f, 0.1f), 30, 7);
+        Destroy(gameObject);
     }
 
     public void Hurt(float damage)
@@ -42,6 +52,7 @@ public class Enemy : MonoBehaviour
         // Recuo: o impacto empurra o verme.
         transform.position += (transform.position - Game.I.Player.transform.position).normalized * 0.25f;
         if (Health > 0) return;
+        Game.I.Progress(Game.Kills, 1);
         Game.I.Save.ore += 10 * (Level + 1) * Sector.Current.ValueMultiplier;
         World.Burst(transform.position, new Color(1f, 0.3f, 0.5f), 12);
         Destroy(gameObject);
@@ -71,7 +82,9 @@ public class Spawner : MonoBehaviour
         // Do setor 2 em diante há blindados; do 3 em diante, cuspidores.
         bool armored = Sector.Index >= 1 && Random.value < 0.25f;
         bool spitter = !armored && Sector.Index >= 2 && Random.value < 0.3f;
-        var color = armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
+        // Abaixo de 16 m aparecem os explosivos: acerte antes que encostem.
+        bool bomber = !armored && !spitter && level >= 2 && Random.value < 0.2f;
+        var color = bomber ? new Color(1f, 0.55f, 0.05f) : armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
         var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, position, Vector3.one * (armored ? 1f : 0.7f), color, 0.8f);
         var enemy = body.AddComponent<Enemy>();
         body.AddComponent<Tail>().Build(color);
@@ -83,6 +96,7 @@ public class Spawner : MonoBehaviour
         }
         enemy.Level = level;
         enemy.Spitter = spitter;
+        enemy.Bomber = bomber;
         enemy.Health = 30 * (level + 1) * Sector.Current.Hardness * (armored ? 3 : 1);
     }
 }

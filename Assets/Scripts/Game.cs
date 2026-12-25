@@ -15,6 +15,7 @@ public class SaveData
     public bool choosing;
     public int vaultsOpened;
     public float charge;
+    public int contract, contractProgress, deepest;
     public float sectorStart;
     public System.Collections.Generic.List<float> sectorMinutes = new System.Collections.Generic.List<float>();
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
@@ -105,6 +106,7 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceTurret) Place(Machine.Turret);
         if (Controls.PlaceGenerator) Place(Machine.Generator);
         if (Controls.Recall) Recall();
+        CheckDepth();
         comboTimer -= Time.deltaTime;
         if (comboTimer <= 0) combo = 0;
         scanTimer -= Time.deltaTime;
@@ -206,7 +208,22 @@ public partial class Game : MonoBehaviour
     // Só o que o jogador quebra alimenta o combo; drones rendem o valor base.
     public void Reward(BlockType type, bool byPlayer, Vector3 position)
     {
-        if (byPlayer && !type.Gas) { combo++; comboTimer = 2.5f; }
+        if (byPlayer && !type.Gas)
+        {
+            combo++;
+            comboTimer = 2.5f;
+            Progress(Blocks, 1);
+            Progress(Combo, combo);
+        }
+        if (type.Treasure)
+        {
+            Save.coal += 5;
+            Save.copper += 4;
+            Player.Health = Player.MaxHealth;
+            Banner("ARCA DE CRISTAL!");
+            Effects.Flash(position, type.Color, 8);
+            Effects.Burst(position, type.Color, 50, 8);
+        }
         int gain = Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
         if (type.Ore && Modules.Has(Modules.Siphon)) Player.Health = Mathf.Min(Player.MaxHealth, Player.Health + 2);
         Save.ore += gain;

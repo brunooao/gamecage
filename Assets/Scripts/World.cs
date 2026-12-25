@@ -12,7 +12,7 @@ public class BlockType
     public Color Color;
     public float Health, Glow;
     public int Value;
-    public bool Ore, Gas, Lava;
+    public bool Ore, Gas, Lava, Treasure;
 
     public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
     {
@@ -48,6 +48,7 @@ public class World : MonoBehaviour
     static readonly BlockType Unstable = new BlockType("Cristal instável", new Color(1f, 0.3f, 0.8f), 60, 25, 1f, false, true);
     static readonly BlockType Lava = new BlockType("Lava", new Color(1f, 0.3f, 0.02f), 90, 0, 1.6f) { Lava = true };
     float lavaTimer;
+    static readonly BlockType Chest = new BlockType("Arca de cristal", new Color(1f, 0.95f, 0.7f), 160, 60, 1.4f, true) { Treasure = true };
     static readonly Vector3Int[] Sides =
     {
         Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down,
@@ -138,6 +139,12 @@ public class World : MonoBehaviour
                 if (Inside(p)) cells[p.x, p.y, p.z] = new Cell { Type = ore, Health = ore.Health * tier, MaxHealth = ore.Health * tier };
                 p += Sides[Random.Range(0, Sides.Length)];
             }
+        }
+        // Poucas arcas por mina, longe da superfície: valem a exploração (e o scanner).
+        for (int i = 0; i < 6; i++)
+        {
+            var p = new Vector3Int(Random.Range(0, Size), Random.Range(5, Depth), Random.Range(0, Size));
+            cells[p.x, p.y, p.z] = new Cell { Type = Chest, Health = Chest.Health * tier, MaxHealth = Chest.Health * tier };
         }
         for (int x = 0; x < Size; x++)
         for (int z = 0; z < Size; z++)
