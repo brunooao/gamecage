@@ -7,7 +7,8 @@ public class Enemy : MonoBehaviour
     public static readonly List<Enemy> All = new List<Enemy>();
     public float Health;
     public int Level;
-    float biteTimer;
+    public bool Spitter;
+    float biteTimer, spitTimer = 3;
 
     void OnEnable() => All.Add(this);
     void OnDisable() => All.Remove(this);
@@ -17,8 +18,17 @@ public class Enemy : MonoBehaviour
         if (Game.I.MenuOpen) return;
         Vector3 to = Game.I.Player.transform.position - transform.position;
         biteTimer -= Time.deltaTime;
-        if (to.magnitude > 1f) transform.position += to.normalized * (1.8f + Level * 0.4f) * Time.deltaTime;
-        else if (biteTimer <= 0) { biteTimer = 1; Game.I.Player.Hurt(8 + Level * 4); }
+        spitTimer -= Time.deltaTime;
+        if (Spitter && spitTimer <= 0 && to.magnitude < 12)
+        {
+            spitTimer = 3;
+            var shot = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * 0.3f, new Color(0.6f, 1f, 0.2f), 1f);
+            Destroy(shot.GetComponent<Collider>());
+            shot.AddComponent<Shot>().Velocity = to.normalized * 9;
+        }
+        float keep = Spitter ? 6 : 1;
+        if (to.magnitude > keep) transform.position += to.normalized * (1.8f + Level * 0.4f) * Time.deltaTime;
+        else if (to.magnitude <= 1f && biteTimer <= 0) { biteTimer = 1; Game.I.Player.Hurt(8 + Level * 4); }
         // De volta à superfície, os vermes desistem.
         if (Game.I.Player.transform.position.y > 0.5f) Destroy(gameObject);
     }
@@ -28,7 +38,7 @@ public class Enemy : MonoBehaviour
         if (Health <= 0) return;
         Health -= damage;
         if (Health > 0) return;
-        Game.I.Save.ore += 10 * (Level + 1);
+        Game.I.Save.ore += 10 * (Level + 1) * Sector.Current.ValueMultiplier;
         World.Burst(transform.position, new Color(1f, 0.3f, 0.5f), 12);
         Destroy(gameObject);
     }
@@ -54,9 +64,14 @@ public class Spawner : MonoBehaviour
         position.x = Mathf.Clamp(position.x, -limit, limit);
         position.z = Mathf.Clamp(position.z, -limit, limit);
         position.y = Mathf.Clamp(position.y, -World.Depth + 1, -1);
-        var body = Game.Shape(PrimitiveType.Sphere, position, Vector3.one * 0.7f, new Color(1f, 0.2f, 0.45f), 0.8f);
+        // Do setor 2 em diante há blindados; do 3 em diante, cuspidores.
+        bool armored = Sector.Index >= 1 && Random.value < 0.25f;
+        bool spitter = !armored && Sector.Index >= 2 && Random.value < 0.3f;
+        var color = armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
+        var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, position, Vector3.one * (armored ? 1f : 0.7f), color, 0.8f);
         var enemy = body.AddComponent<Enemy>();
         enemy.Level = level;
-        enemy.Health = 30 * (level + 1) * (1 + Game.I.Save.bossTier * 0.4f);
+        enemy.Spitter = spitter;
+        enemy.Health = 30 * (level + 1) * Sector.Current.Hardness * (armored ? 3 : 1);
     }
 }

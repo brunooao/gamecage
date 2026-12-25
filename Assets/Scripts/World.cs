@@ -90,7 +90,9 @@ public class World : MonoBehaviour
         foreach (var b in Blocks) if (b) Destroy(b.gameObject);
         Blocks.Clear();
         cells = new Cell[Size, Depth, Size];
-        float tier = 1 + Game.I.Save.bossTier * 0.5f;
+        float tier = Sector.Current.Hardness;
+        RenderSettings.fogColor = Sector.Current.Fog;
+        if (Camera.main) Camera.main.backgroundColor = Sector.Current.Fog;
         for (int x = 0; x < Size; x++)
         for (int y = 0; y < Depth; y++)
         for (int z = 0; z < Size; z++)

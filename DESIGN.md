@@ -17,11 +17,14 @@ Meta: 5 a 10 horas. Primeira pessoa, mineração como 70% do jogo.
 | 4. Manto | 5-7 | lava, refinaria, módulos de ferramenta |
 | 5. Núcleo | 7-9 | boss final em fases |
 
+## Já no código (não compilado)
+Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco setores (dureza, valor e inimigos), tela inicial e vitória.
+
 ## Próximos passos, em ordem
 1. Compilar e corrigir erros. Nada foi compilado nem testado ainda.
 2. Recursos separados por minério e receitas de máquinas.
 3. Setores com mina, boss e inimigos próprios.
-4. Segunda ferramenta: broca de carga para blocos duros.
+4. Módulos de ferramenta.
 5. Energia, esteiras e refinaria.
 6. Interface e áudio melhores, menu e pausa.
 7. Balanceamento para 5-10 horas com base nos testes.

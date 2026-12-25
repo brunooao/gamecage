@@ -8,6 +8,7 @@ public class SaveData
     public int ore;
     public int laser, radius, mobility, drones, health;
     public int bossTier;
+    public float playSeconds;
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
 }
 
@@ -19,7 +20,8 @@ public class Game : MonoBehaviour
     public Boss Boss;
     public World World;
     public float Charge;
-    bool menu;
+    bool menu, title = true, won;
+    float bombCooldown;
     int combo;
     float comboTimer, scanTimer, scanCooldown;
     System.Collections.Generic.List<(Vector3 position, BlockType type)> scan;
@@ -65,14 +67,18 @@ public class Game : MonoBehaviour
     {
         while (drones < Save.drones) AddDrone();
         foreach (var data in Save.machines) Spawn(data);
-        Lock(true);
+        Lock(false);
     }
 
     void Update()
     {
+        if (title || won) return;
         if (Controls.Menu) { menu = !menu; Lock(!menu); }
         if (Controls.Boss && Charge >= 1 && Boss == null) SummonBoss();
         if (menu) return;
+        Save.playSeconds += Time.deltaTime;
+        bombCooldown -= Time.deltaTime;
+        if (Controls.Bomb && bombCooldown <= 0) Bomb();
         if (Controls.PlaceDrill) Place(Machine.Drill);
         if (Controls.PlaceTurret) Place(Machine.Turret);
         comboTimer -= Time.deltaTime;
@@ -85,6 +91,22 @@ public class Game : MonoBehaviour
             scanTimer = 4;
             scanCooldown = 8;
         }
+    }
+
+    // Carga sísmica: abre uma cratera no ponto mirado.
+    void Bomb()
+    {
+        var view = Camera.main.transform;
+        if (!Physics.Raycast(view.position, view.forward, out var hit, 25)) return;
+        bombCooldown = 10;
+        float damage = 120 + Save.laser * 30;
+        var block = hit.collider.GetComponent<Block>();
+        if (block) World.Damage(block, damage, 2.5f);
+        var boss = hit.collider.GetComponentInParent<Boss>();
+        if (boss) boss.Hurt(damage);
+        foreach (var enemy in Enemy.All.ToArray())
+            if (Vector3.Distance(enemy.transform.position, hit.point) < 4) enemy.Hurt(damage);
+        World.Burst(hit.point, new Color(1f, 0.6f, 0.1f), 30);
     }
 
     void Spawn(MachineData data)
@@ -113,7 +135,7 @@ public class Game : MonoBehaviour
     public void Reward(BlockType type, bool byPlayer)
     {
         if (byPlayer && !type.Gas) { combo++; comboTimer = 2.5f; }
-        Save.ore += Mathf.RoundToInt(type.Value * (byPlayer ? Multiplier : 1));
+        Save.ore += Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1));
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
     }
 
@@ -128,6 +150,7 @@ public class Game : MonoBehaviour
         Save.bossTier++;
         Save.ore += 100 * Save.bossTier;
         Boss = null;
+        if (Save.bossTier == Sector.All.Length) { won = true; Lock(false); }
         World.Build();
         foreach (var machine in FindObjectsByType<Machine>(FindObjectsSortMode.None))
         {
@@ -151,7 +174,7 @@ public class Game : MonoBehaviour
         Cursor.visible = !locked;
     }
 
-    public bool MenuOpen => menu;
+    public bool MenuOpen => menu || title || won;
 
     public void PlayMine() => audioSource.PlayOneShot(mineSound, 0.3f);
     public void PlayHurt() => audioSource.PlayOneShot(hurtSound, 0.6f);
@@ -183,6 +206,13 @@ public class Game : MonoBehaviour
     void OnGUI()
     {
         float w = Screen.width, h = Screen.height;
+        if (title || won)
+        {
+            string text = won ? $"NÚCLEO PARTIDO\nTempo: {(int)(Save.playSeconds / 60)} min" : "CORE BREAKER";
+            GUI.Box(new Rect(w / 2 - 150, h / 2 - 80, 300, 60), text);
+            if (GUI.Button(new Rect(w / 2 - 80, h / 2, 160, 45), won ? "CONTINUAR" : "PLAY")) { title = won = false; Lock(true); }
+            return;
+        }
         GUI.Label(new Rect(w / 2 - 4, h / 2 - 10, 20, 20), "+");
         GUI.Label(new Rect(w / 2 + 20, h / 2 - 10, 220, 22), Player.Target);
         GUI.Box(new Rect(w / 2 - 100, h / 2 + 40, 200, 20), "");
@@ -190,7 +220,7 @@ public class Game : MonoBehaviour
         GUI.DrawTexture(new Rect(w / 2 - 98, h / 2 + 42, 196 * Player.Heat, 16), Texture2D.whiteTexture);
         GUI.color = Color.white;
         int depth = Mathf.Max(0, Mathf.RoundToInt(-Player.transform.position.y));
-        GUI.Box(new Rect(w - 210, 10, 200, 45), $"Profundidade {depth} m\n" + (combo > 1 ? $"Combo {combo}  x{Multiplier:0.0}" : "Sem combo"));
+        GUI.Box(new Rect(w - 210, 10, 200, 45), $"{Sector.Current.Name} | {depth} m\n" + (combo > 1 ? $"Combo {combo}  x{Multiplier:0.0}" : "Sem combo"));
         if (scanTimer > 0 && Camera.main)
             foreach (var (position, type) in scan)
             {
@@ -205,7 +235,7 @@ public class Game : MonoBehaviour
         GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);
         if (!menu)
         {
-            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | 1 perfuratriz (120) | 2 torre (200) | R voltar ao topo | Tab upgrades");
+            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | F carga | 1 perfuratriz (120) | 2 torre (200) | R voltar ao topo | Tab upgrades");
             return;
         }
 
@@ -218,6 +248,7 @@ public class Game : MonoBehaviour
             if (GUILayout.Button($"{Names[i]}  nv {levels[i]}  ({cost})", GUILayout.Height(32))) Buy(i, cost);
         }
         GUI.enabled = true;
+        GUILayout.Label($"Tempo de jogo: {(int)(Save.playSeconds / 60)} min");
         if (GUILayout.Button("Apagar save"))
         {
             File.Delete(SavePath);

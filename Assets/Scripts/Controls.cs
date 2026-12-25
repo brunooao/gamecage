@@ -25,6 +25,7 @@ public static class Controls
     public static bool Surface => K.rKey.wasPressedThisFrame;
     public static bool PlaceDrill => K.digit1Key.wasPressedThisFrame;
     public static bool PlaceTurret => K.digit2Key.wasPressedThisFrame;
+    public static bool Bomb => K.fKey.wasPressedThisFrame;
 #else
     public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
@@ -41,5 +42,6 @@ public static class Controls
     public static bool Surface => Input.GetKeyDown(KeyCode.R);
     public static bool PlaceDrill => Input.GetKeyDown(KeyCode.Alpha1);
     public static bool PlaceTurret => Input.GetKeyDown(KeyCode.Alpha2);
+    public static bool Bomb => Input.GetKeyDown(KeyCode.F);
 #endif
 }
