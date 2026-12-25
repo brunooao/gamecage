@@ -44,6 +44,7 @@ public class Player : MonoBehaviour
         lamp.shadows = LightShadows.Soft;
         headlamp = lamp;
         tool = Models.Tool(cam.transform);
+        cam.gameObject.AddComponent<Dust>();
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;

@@ -103,3 +103,66 @@ public static class Models
         return part.transform;
     }
 }
+
+// Poeira suspensa ao redor da câmera: dá volume à luz da lanterna.
+public class Dust : MonoBehaviour
+{
+    const float Range = 7;
+    readonly Transform[] motes = new Transform[70];
+
+    void Start()
+    {
+        for (int i = 0; i < motes.Length; i++)
+        {
+            var mote = Game.Shape(PrimitiveType.Cube, transform.position + Random.insideUnitSphere * Range, Vector3.one * 0.014f, new Color(0.75f, 0.65f, 0.5f), 0.4f);
+            Object.Destroy(mote.GetComponent<Collider>());
+            motes[i] = mote.transform;
+        }
+    }
+
+    void Update()
+    {
+        for (int i = 0; i < motes.Length; i++)
+        {
+            var mote = motes[i];
+            if (!mote) continue;
+            mote.position += new Vector3(Mathf.Sin(Time.time + i), -0.3f, Mathf.Cos(Time.time * 0.7f + i)) * 0.15f * Time.deltaTime;
+            if (Vector3.Distance(mote.position, transform.position) > Range)
+                mote.position = transform.position + Random.insideUnitSphere * Range;
+        }
+    }
+}
+
+// Cauda segmentada dos vermes: cada gomo persegue o anterior.
+public class Tail : MonoBehaviour
+{
+    readonly Transform[] parts = new Transform[5];
+
+    public void Build(Color color)
+    {
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var part = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * (0.55f - i * 0.08f), color * (1 - i * 0.1f), 0.4f);
+            Object.Destroy(part.GetComponent<Collider>());
+            parts[i] = part.transform;
+        }
+    }
+
+    void Update()
+    {
+        var leader = transform.position;
+        foreach (var part in parts)
+        {
+            if (!part) continue;
+            var away = part.position - leader;
+            if (away.magnitude > 0.3f) part.position = leader + away.normalized * 0.3f;
+            leader = part.position;
+        }
+    }
+
+    void OnDestroy()
+    {
+        foreach (var part in parts)
+            if (part) Object.Destroy(part.gameObject);
+    }
+}

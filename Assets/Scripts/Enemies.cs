@@ -19,6 +19,7 @@ public class Enemy : MonoBehaviour
         Vector3 to = Game.I.Player.transform.position - transform.position;
         biteTimer -= Time.deltaTime;
         spitTimer -= Time.deltaTime;
+        transform.LookAt(Game.I.Player.transform.position);
         if (Spitter && spitTimer <= 0 && to.magnitude < 12)
         {
             spitTimer = 3;
@@ -73,6 +74,13 @@ public class Spawner : MonoBehaviour
         var color = armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
         var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, position, Vector3.one * (armored ? 1f : 0.7f), color, 0.8f);
         var enemy = body.AddComponent<Enemy>();
+        body.AddComponent<Tail>().Build(color);
+        // Olhos, sempre voltados para onde o verme olha.
+        foreach (int s in new[] { -1, 1 })
+        {
+            var eye = Game.Shape(PrimitiveType.Sphere, new Vector3(0.18f * s, 0.12f, 0.45f), Vector3.one * 0.17f, new Color(1f, 0.95f, 0.5f), 1.6f, body.transform);
+            Destroy(eye.GetComponent<Collider>());
+        }
         enemy.Level = level;
         enemy.Spitter = spitter;
         enemy.Health = 30 * (level + 1) * Sector.Current.Hardness * (armored ? 3 : 1);

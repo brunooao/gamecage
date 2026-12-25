@@ -317,6 +317,15 @@ public class Game : MonoBehaviour
         return go;
     }
 
+    static void Bar(Rect area, float fill, Color color)
+    {
+        GUI.color = new Color(0, 0, 0, 0.6f);
+        GUI.DrawTexture(area, Texture2D.whiteTexture);
+        GUI.color = color;
+        GUI.DrawTexture(new Rect(area.x, area.y, area.width * Mathf.Clamp01(fill), area.height), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+    }
+
     void OnGUI()
     {
         float w = Screen.width, h = Screen.height;
@@ -399,6 +408,8 @@ public class Game : MonoBehaviour
                 GUI.Label(new Rect(screen.x - 8, h - screen.y - 10, 120, 22), type.Gas ? "! gás" : "◆");
                 GUI.color = Color.white;
             }
+        Bar(new Rect(10, 130, 260, 10), Player.Health / Player.MaxHealth, new Color(0.9f, 0.25f, 0.3f));
+        if (Boss != null) Bar(new Rect(w / 2 - 200, 95, 400, 12), Boss.Health / Boss.MaxHealth, new Color(0.8f, 0.2f, 0.9f));
         GUI.Box(new Rect(10, 10, 260, 90), $"Vida {Mathf.CeilToInt(Player.Health)}/{Player.MaxHealth}\nMinério {Save.ore}   Tier {Save.bossTier + 1}\nCarvão {Save.coal}   Cobre {Save.copper}\nTAB: upgrades");
         string boss = Boss != null ? $"GUARDIÃO {Mathf.CeilToInt(Boss.Health)}" : BossReady ? "Aperte B para invocar o boss" : $"Carga do boss {(int)(Charge * 100)}%";
         GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);

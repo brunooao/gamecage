@@ -5,9 +5,11 @@ public class Boss : MonoBehaviour
 {
     public float Health;
     public bool Exposed => exposed > 0;
+    public float MaxHealth => Mathf.Max(maxHealth, 1);
     float exposed;
     int volleys;
     Renderer core;
+    Transform shell, eye;
     Material normal, open;
     float maxHealth, shotTimer = 2, slamTimer = 5, ringTimer = 6;
     Transform[] rings = new Transform[3];
@@ -23,6 +25,23 @@ public class Boss : MonoBehaviour
         var sample = Game.Shape(PrimitiveType.Cube, Vector3.down * 100, Vector3.one, new Color(1f, 0.95f, 0.4f), 1.6f);
         open = sample.GetComponent<Renderer>().sharedMaterial;
         Destroy(sample);
+        // Espinhos girando e um olho que acompanha o jogador.
+        shell = new GameObject("Espinhos").transform;
+        shell.SetParent(transform, false);
+        var directions = new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back,
+            new Vector3(1, 1, 1), new Vector3(-1, 1, 1), new Vector3(1, -1, 1), new Vector3(1, 1, -1),
+            new Vector3(-1, -1, 1), new Vector3(-1, 1, -1), new Vector3(1, -1, -1), new Vector3(-1, -1, -1) };
+        foreach (var direction in directions)
+        {
+            var d = direction.normalized;
+            var spike = Game.Shape(PrimitiveType.Cube, d * 1.4f, new Vector3(0.22f, 0.8f, 0.22f), new Color(0.2f, 0.08f, 0.25f), 0.1f, shell);
+            spike.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d);
+            Destroy(spike.GetComponent<Collider>());
+        }
+        var iris = Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.6f, new Color(0.3f, 1f, 1f), 1.8f, transform);
+        Destroy(iris.GetComponent<Collider>());
+        eye = iris.transform;
+
         for (int i = 0; i < rings.Length; i++)
         {
             rings[i] = new GameObject("Anel").transform;
@@ -44,6 +63,8 @@ public class Boss : MonoBehaviour
             rings[i].Rotate(new Vector3(i == 0 ? 1 : 0, 1, i == 2 ? 1 : 0), (40 + 25 * i) * Time.deltaTime);
         transform.position = new Vector3(Mathf.Sin(Time.time * 0.5f) * 7, 6 + Mathf.Sin(Time.time) * 1.5f, Mathf.Cos(Time.time * 0.4f) * 7);
 
+        shell.Rotate(new Vector3(0.3f, 1, 0.2f), (Health < maxHealth / 2 ? 90 : 30) * Time.deltaTime);
+        eye.position = transform.position + (player - transform.position).normalized * 1.3f;
         bool enraged = Health < maxHealth / 2;
         exposed -= Time.deltaTime;
         core.sharedMaterial = Exposed ? open : normal;

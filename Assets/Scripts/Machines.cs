@@ -40,10 +40,28 @@ public class Machine : MonoBehaviour
         var color = drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : new Color(0.3f, 1f, 0.5f);
         Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.6f, 0.4f, 0.6f), color * 0.5f, 0);
         head = Part(drill ? PrimitiveType.Cylinder : PrimitiveType.Sphere, Vector3.up * 0.4f, Vector3.one * 0.35f, color, 0.6f);
+        var steel = new Color(0.2f, 0.23f, 0.3f);
+        // Quatro pés.
+        foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+                Part(PrimitiveType.Cube, new Vector3(x * 0.32f, -0.12f, z * 0.32f), new Vector3(0.14f, 0.14f, 0.14f), steel, 0);
+        if (Data.kind == Turret)
+            foreach (int s in new[] { -1, 1 })
+                Child(PrimitiveType.Cube, new Vector3(0.3f * s, 0, 0.8f), new Vector3(0.18f, 0.18f, 1.3f), steel);
+        else
+            for (int i = 0; i < 3; i++)
+                Child(drill ? PrimitiveType.Cube : PrimitiveType.Cylinder, new Vector3(0, 0.6f + i * 0.45f, 0),
+                    drill ? Vector3.one * (0.8f - i * 0.22f) : new Vector3(1.5f, 0.07f, 1.5f), drill ? steel : color);
         beam = gameObject.AddComponent<LineRenderer>();
         beam.material = new Material(Resources.Load<Shader>("Flat")) { color = color };
         beam.widthMultiplier = 0.05f;
         beam.enabled = false;
+    }
+
+    void Child(PrimitiveType type, Vector3 position, Vector3 scale, Color color)
+    {
+        var part = Game.Shape(type, position, scale, color, 0.2f, head);
+        Destroy(part.GetComponent<Collider>());
     }
 
     Transform Part(PrimitiveType type, Vector3 position, Vector3 scale, Color color, float glow)
@@ -60,7 +78,7 @@ public class Machine : MonoBehaviour
         beamTime -= dt;
         if (beamTime <= 0) beam.enabled = false;
         bool powered = Powered;
-        head.Rotate(0, (powered ? 540 : 180) * dt, 0);
+        if (Data.kind != Turret) head.Rotate(0, (powered ? 540 : 180) * dt, 0);
 
         bool ground = Physics.Raycast(transform.position, Vector3.down, out var hit, World.Depth + 5);
         if (ground && !(hit.collider is CharacterController) && !hit.collider.GetComponent<Enemy>())
@@ -108,6 +126,7 @@ public class Machine : MonoBehaviour
 
     void Fire(Vector3 target)
     {
+        if (Data.kind == Turret) head.LookAt(target);
         beam.enabled = true;
         beam.SetPosition(0, head.position);
         beam.SetPosition(1, target);
