@@ -19,6 +19,9 @@ Sci-fi escuro e geométrico. Rochas foscas e frias; minérios emissivos; luz que
 - Puzzles espaciais e físicos, ligados a movimento e máquinas.
 - História só pelo ambiente.
 
+## Situação
+O autor só terá PC em 5 de janeiro de 2027. Até lá o código não é executado: manter mudanças compiláveis e de baixo risco. Migração para URP e pacotes de modelos ficam para depois do primeiro teste.
+
 ## Arco planejado
 | Setor | Horas | Novidade |
 | --- | --- | --- |

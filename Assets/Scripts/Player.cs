@@ -9,6 +9,8 @@ public class Player : MonoBehaviour
     CharacterController body;
     Camera cam;
     Light headlamp;
+    Transform tool;
+    float kick;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
     public float Sensitivity = 1;
@@ -41,6 +43,7 @@ public class Player : MonoBehaviour
         lamp.color = new Color(1f, 0.85f, 0.65f);
         lamp.shadows = LightShadows.Soft;
         headlamp = lamp;
+        tool = Models.Tool(cam.transform);
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;
@@ -99,6 +102,7 @@ public class Player : MonoBehaviour
     {
         beam.enabled = false;
         rope.enabled = false;
+        tool.gameObject.SetActive(!Game.I.Title);
         if (Game.I.Title)
         {
             // Câmera do título: gira devagar ao redor da mina.
@@ -122,6 +126,11 @@ public class Player : MonoBehaviour
         if (Game.I.Save.bossTier == 0) Cannon = false;
         if (Cannon) Blast(dt);
         else Shoot(dt);
+        kick = Mathf.Lerp(kick, Controls.Fire && !Overheated ? (Cannon ? 0.02f : 0.012f) : 0, 14 * dt);
+        if (Cannon && fireTimer > 0.55f) kick = 0.09f;
+        float speed = body.isGrounded ? Mathf.Min(new Vector2(velocity.x, velocity.z).magnitude, 11) : 0;
+        float bob = Mathf.Sin(Time.time * 11) * speed * 0.0012f;
+        tool.localPosition = new Vector3(0.24f, -0.2f + bob, 0.48f - kick);
         if (Controls.Surface && !Game.I.Boss) Return();
         Health = Mathf.Min(MaxHealth, Health + dt * 2);
         if (transform.position.y < -World.Depth - 10) Respawn();
@@ -282,7 +291,7 @@ public class Player : MonoBehaviour
     void Draw(LineRenderer line, Vector3 end, float side)
     {
         line.enabled = true;
-        line.SetPosition(0, cam.transform.TransformPoint(side, -0.2f, 0.4f));
+        line.SetPosition(0, side > 0 ? tool.TransformPoint(0, 0, 0.3f) : cam.transform.TransformPoint(side, -0.2f, 0.4f));
         line.SetPosition(1, end);
     }
 }

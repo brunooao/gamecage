@@ -166,6 +166,9 @@ public class World : MonoBehaviour
         go.transform.localPosition = Position(p);
         go.transform.localScale = Vector3.one * 0.96f;
         go.GetComponent<Renderer>().sharedMaterial = material;
+        // A colisão continua sendo a caixa; só o desenho vira pedra.
+        go.GetComponent<MeshFilter>().sharedMesh = Models.Rock(p.x * 7 + p.y * 13 + p.z * 3);
+        if (cell.Type.Ore) Models.Crystals(go.transform, cell.Type.Color, cell.Type.Glow);
         cell.View = go.AddComponent<Block>();
         cell.View.Cell = p;
         Blocks.Add(cell.View);
