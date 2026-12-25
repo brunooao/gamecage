@@ -9,6 +9,7 @@ public class SaveData
     public int laser, radius, mobility, drones, health;
     public int bossTier;
     public float playSeconds;
+    public int quotaOre;
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
 }
 
@@ -21,7 +22,8 @@ public class Game : MonoBehaviour
     public World World;
     public float Charge;
     bool menu, title = true, won;
-    float bombCooldown;
+    bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota;
+    float bombCooldown, saveTimer = 30;
     int combo;
     float comboTimer, scanTimer, scanCooldown;
     System.Collections.Generic.List<(Vector3 position, BlockType type)> scan;
@@ -74,9 +76,11 @@ public class Game : MonoBehaviour
     {
         if (title || won) return;
         if (Controls.Menu) { menu = !menu; Lock(!menu); }
-        if (Controls.Boss && Charge >= 1 && Boss == null) SummonBoss();
+        if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         if (menu) return;
         Save.playSeconds += Time.deltaTime;
+        saveTimer -= Time.deltaTime;
+        if (saveTimer <= 0) { saveTimer = 30; Persist(); }
         bombCooldown -= Time.deltaTime;
         if (Controls.Bomb && bombCooldown <= 0) Bomb();
         if (Controls.PlaceDrill) Place(Machine.Drill);
@@ -136,6 +140,7 @@ public class Game : MonoBehaviour
     {
         if (byPlayer && !type.Gas) { combo++; comboTimer = 2.5f; }
         Save.ore += Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1));
+        if (type.Name == Sector.Current.Ore) Save.quotaOre++;
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
     }
 
@@ -148,6 +153,7 @@ public class Game : MonoBehaviour
     public void BossDefeated()
     {
         Save.bossTier++;
+        Save.quotaOre = 0;
         Save.ore += 100 * Save.bossTier;
         Boss = null;
         if (Save.bossTier == Sector.All.Length) { won = true; Lock(false); }
@@ -190,16 +196,21 @@ public class Game : MonoBehaviour
         return clip;
     }
 
+    static readonly System.Collections.Generic.Dictionary<(Color, float), Material> materials = new System.Collections.Generic.Dictionary<(Color, float), Material>();
+
     public static GameObject Shape(PrimitiveType type, Vector3 pos, Vector3 scale, Color color, float glow = 0, Transform parent = null)
     {
         var go = GameObject.CreatePrimitive(type);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
-        var mat = new Material(Resources.Load<Shader>("Flat"));
-        mat.color = color;
-        mat.SetFloat("_Glow", glow);
-        go.GetComponent<Renderer>().material = mat;
+        if (!materials.TryGetValue((color, glow), out var mat) || !mat)
+        {
+            mat = new Material(Resources.Load<Shader>("Flat")) { color = color };
+            mat.SetFloat("_Glow", glow);
+            materials[(color, glow)] = mat;
+        }
+        go.GetComponent<Renderer>().sharedMaterial = mat;
         return go;
     }
 
@@ -231,8 +242,9 @@ public class Game : MonoBehaviour
                 GUI.color = Color.white;
             }
         GUI.Box(new Rect(10, 10, 260, 70), $"Vida {Mathf.CeilToInt(Player.Health)}/{Player.MaxHealth}\nMinério {Save.ore}   Tier {Save.bossTier + 1}\nTAB: upgrades");
-        string boss = Boss != null ? $"GUARDIÃO {Mathf.CeilToInt(Boss.Health)}" : Charge >= 1 ? "Aperte B para invocar o boss" : $"Carga do boss {(int)(Charge * 100)}%";
+        string boss = Boss != null ? $"GUARDIÃO {Mathf.CeilToInt(Boss.Health)}" : BossReady ? "Aperte B para invocar o boss" : $"Carga do boss {(int)(Charge * 100)}%";
         GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);
+        GUI.Box(new Rect(w / 2 - 150, 38, 300, 25), $"Objetivo: {Sector.Current.Ore} {Mathf.Min(Save.quotaOre, Sector.Current.Quota)}/{Sector.Current.Quota}");
         if (!menu)
         {
             GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | E scanner | F carga | 1 perfuratriz (120) | 2 torre (200) | R voltar ao topo | Tab upgrades");

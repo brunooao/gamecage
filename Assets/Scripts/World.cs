@@ -234,7 +234,6 @@ public class World : MonoBehaviour
             Destroy(p.GetComponent<Collider>());
             var body = p.AddComponent<Rigidbody>();
             body.linearVelocity = Random.insideUnitSphere * 5 + Vector3.up * 3;
-            Destroy(p.GetComponent<Renderer>().material, 1f);
             Destroy(p, 1f);
         }
     }
