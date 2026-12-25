@@ -10,7 +10,7 @@ public class Player : MonoBehaviour
     Camera cam;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
-    float pitch, roll, dashTime, dashCooldown, invulnerable, fireTimer;
+    float coyote, shake, pitch, roll, dashTime, dashCooldown, invulnerable, fireTimer;
     int jumps;
     bool hooked, sliding, wallRunning;
 
@@ -26,6 +26,7 @@ public class Player : MonoBehaviour
         cam.nearClipPlane = 0.05f;
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
+        cam.transform.localPosition = Vector3.up * 0.6f;
         beam = Line("Laser", new Color(1f, 0.2f, 0.4f), 0.04f);
         rope = Line("Gancho", new Color(0.2f, 0.9f, 1f), 0.025f);
     }
@@ -57,6 +58,7 @@ public class Player : MonoBehaviour
         if (invulnerable > 0) return;
         Health -= damage;
         invulnerable = 0.4f;
+        shake = 0.25f;
         Game.I.PlayHurt();
         if (Health > 0) return;
         if (Game.I.Boss) { Destroy(Game.I.Boss.gameObject); Game.I.Boss = null; Game.I.Charge = 1; }
@@ -84,6 +86,8 @@ public class Player : MonoBehaviour
         transform.Rotate(0, look.x, 0);
         pitch = Mathf.Clamp(pitch - look.y, -89, 89);
         cam.transform.localRotation = Quaternion.Euler(pitch, 0, roll);
+        shake = Mathf.Max(0, shake - Time.deltaTime);
+        cam.transform.localPosition = Vector3.up * 0.6f + Random.insideUnitSphere * shake * 0.3f;
     }
 
     void Move(float dt)
@@ -91,7 +95,8 @@ public class Player : MonoBehaviour
         Vector2 input = Vector2.ClampMagnitude(Controls.Move, 1);
         Vector3 wish = transform.right * input.x + transform.forward * input.y;
         bool grounded = body.isGrounded;
-        if (grounded) { jumps = 1; if (velocity.y < 0) velocity.y = -2; }
+        coyote = grounded ? 0.12f : coyote - dt;
+        if (grounded) { jumps = 1; if (velocity.y < 0 && !hooked) velocity.y = -2; }
 
         Vector3 flat = new Vector3(velocity.x, 0, velocity.z);
 
@@ -104,7 +109,7 @@ public class Player : MonoBehaviour
         float control = sliding ? 0.7f : grounded ? 12 : 2.5f;
         Vector3 target = sliding ? Vector3.zero : wish * speed;
         // No ar, sem comando, o embalo é mantido.
-        if (grounded || wish.sqrMagnitude > 0) flat = Vector3.Lerp(flat, target, control * dt);
+        if (dashTime <= 0 && (grounded || wish.sqrMagnitude > 0)) flat = Vector3.Lerp(flat, target, control * dt);
         velocity.x = flat.x;
         velocity.z = flat.z;
 
@@ -125,7 +130,7 @@ public class Player : MonoBehaviour
         if (Controls.Jump)
         {
             if (wallRunning) velocity = wallNormal * 8 + transform.forward * 9 + Vector3.up * 8;
-            else if (grounded) velocity.y = 8;
+            else if (coyote > 0) { velocity.y = 8; coyote = 0; }
             else if (jumps > 0) { velocity.y = 8; jumps--; }
         }
 
@@ -141,10 +146,17 @@ public class Player : MonoBehaviour
             invulnerable = 0.35f;
             dashCooldown = 1.2f / mobility;
         }
-        if (dashTime > 0) { dashTime -= dt; velocity.y = 0; }
+        if (dashTime > 0)
+        {
+            dashTime -= dt;
+            velocity.y = 0;
+            if (dashTime <= 0) velocity = Vector3.ClampMagnitude(velocity, 12);
+        }
 
         Hook(dt, mobility);
-        body.Move(velocity * dt);
+        var flags = body.Move(velocity * dt);
+        if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0;
+        if ((flags & CollisionFlags.Sides) != 0) { velocity.x = body.velocity.x; velocity.z = body.velocity.z; }
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 75 + Mathf.Min(velocity.magnitude, 30) * 0.6f, 6 * dt);
     }
 
@@ -154,6 +166,7 @@ public class Player : MonoBehaviour
         {
             hooked = true;
             hookPoint = hit.point;
+            if (body.isGrounded) velocity.y = 6;
         }
         if (!Controls.HookHeld) hooked = false;
         if (!hooked) return;

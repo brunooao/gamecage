@@ -132,7 +132,11 @@ public class Game : MonoBehaviour
         GUI.Box(new Rect(10, 10, 260, 70), $"Vida {Mathf.CeilToInt(Player.Health)}/{Player.MaxHealth}\nMinério {Save.ore}   Tier {Save.bossTier + 1}\nTAB: upgrades");
         string boss = Boss != null ? $"GUARDIÃO {Mathf.CeilToInt(Boss.Health)}" : Charge >= 1 ? "Aperte B para invocar o boss" : $"Carga do boss {(int)(Charge * 100)}%";
         GUI.Box(new Rect(w / 2 - 150, 10, 300, 25), boss);
-        if (!menu) return;
+        if (!menu)
+        {
+            GUI.Label(new Rect(10, h - 30, w - 20, 25), "WASD andar | Shift correr | Espaço pular | Ctrl deslizar | Q dash | Botão direito gancho | Tab upgrades");
+            return;
+        }
 
         GUILayout.BeginArea(new Rect(w / 2 - 180, h / 2 - 120, 360, 260), GUI.skin.box);
         int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
@@ -149,6 +153,9 @@ public class Game : MonoBehaviour
             Save = new SaveData();
             foreach (var d in FindObjectsByType<Drone>(FindObjectsSortMode.None)) Destroy(d.gameObject);
             drones = 0;
+            if (Boss) Destroy(Boss.gameObject);
+            Boss = null;
+            Charge = 0;
             World.Build();
             Player.Respawn();
         }
