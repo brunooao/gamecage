@@ -17,6 +17,7 @@ public class Player : MonoBehaviour
     public string Target = "";
     float coyote, shake, pitch, roll, dashTime, dashCooldown, invulnerable, fireTimer;
     int jumps;
+    int AirJumps => Modules.Has(Modules.Jump) ? 2 : 1;
     bool hooked, sliding, wallRunning;
 
     void Awake()
@@ -138,7 +139,7 @@ public class Player : MonoBehaviour
         Vector3 wish = transform.right * input.x + transform.forward * input.y;
         bool grounded = body.isGrounded;
         coyote = grounded ? 0.12f : coyote - dt;
-        if (grounded) { jumps = 1; if (velocity.y < 0 && !hooked) velocity.y = -2; }
+        if (grounded) { jumps = AirJumps; if (velocity.y < 0 && !hooked) velocity.y = -2; }
 
         Vector3 flat = new Vector3(velocity.x, 0, velocity.z);
 
@@ -165,7 +166,7 @@ public class Player : MonoBehaviour
                     wallRunning = true;
                     wallNormal = hit.normal;
                     side = s;
-                    jumps = 1;
+                    jumps = AirJumps;
                 }
         roll = Mathf.Lerp(roll, side * 12, 8 * dt);
 
@@ -223,7 +224,7 @@ public class Player : MonoBehaviour
     {
         fireTimer -= dt;
         bool firing = Controls.Fire && !Overheated;
-        Heat = Mathf.Clamp01(Heat + (firing ? 0.22f : -0.6f) * dt);
+        Heat = Mathf.Clamp01(Heat + (firing ? Modules.Has(Modules.Cooling) ? 0.132f : 0.22f : -0.6f) * dt);
         if (Heat >= 1) Overheated = true;
         if (Heat < 0.3f) Overheated = false;
 
@@ -236,7 +237,14 @@ public class Player : MonoBehaviour
         if (!found || fireTimer > 0) return;
         fireTimer = 0.12f;
         float damage = 10 + Game.I.Save.laser * 6;
-        if (block) Game.I.World.Damage(block, damage, Game.I.Save.radius * 0.6f);
+        if (block)
+        {
+            var cell = block.Cell;
+            // Na grade, o eixo y cresce para baixo.
+            var behind = cell + new Vector3Int(-Mathf.RoundToInt(hit.normal.x), Mathf.RoundToInt(hit.normal.y), -Mathf.RoundToInt(hit.normal.z));
+            Game.I.World.Damage(block, damage, Game.I.Save.radius * 0.6f);
+            if (Modules.Has(Modules.Pierce)) Game.I.World.DamageAt(behind, damage, 0, true);
+        }
         var boss = hit.collider.GetComponentInParent<Boss>();
         if (boss) boss.Hurt(damage);
         var enemy = hit.collider.GetComponent<Enemy>();

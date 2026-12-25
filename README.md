@@ -33,5 +33,8 @@
 - O laser superaquece; solte o botão para esfriar.
 - Blocos verdes são bolsões de gás: explodem e machucam quem está perto.
 
+## Módulos
+Cada guardião derrotado deixa escolher um módulo permanente entre três (laser perfurante, dissipador, sifão, veio instável, propulsor ou fortuna).
+
 ## Gerar o .exe
 **File > Build Profiles > Windows > Build**. Antes, salve a cena vazia e adicione-a à lista de cenas.

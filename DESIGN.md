@@ -27,7 +27,7 @@ Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco seto
 1. Abrir na Unity e corrigir o que aparecer. Compilado só contra uma imitação da API; nunca executado.
 2. Recursos separados para os demais minérios.
 3. Setores com mina, boss e inimigos próprios.
-4. Módulos de ferramenta.
+4. Arenas e inimigos próprios por setor (módulos e ataques de boss já feitos).
 5. Refinaria e esteiras (energia já feita).
 6. Interface e áudio melhores, menu e pausa.
 7. Balanceamento para 5-10 horas com base nos testes.

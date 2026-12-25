@@ -11,6 +11,8 @@ public class SaveData
     public float playSeconds;
     public int quotaOre;
     public int coal, copper;
+    public int modules;
+    public bool choosing;
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
 }
 
@@ -33,6 +35,7 @@ public class Game : MonoBehaviour
     bool paused;
     float bannerTime;
     string banner;
+    System.Collections.Generic.List<int> offer;
     readonly System.Collections.Generic.List<(Vector3 position, string text, Color color, float born)> popups = new System.Collections.Generic.List<(Vector3, string, Color, float)>();
     static readonly string[] Names = { "Dano do laser", "Raio de explosão", "Mobilidade (dash/gancho)", "Mini-drone", "Vida máxima" };
 
@@ -81,6 +84,7 @@ public class Game : MonoBehaviour
     void Update()
     {
         if (title || won) return;
+        if (Save.choosing) { Lock(false); return; }
         if (Controls.Pause) { SetPaused(!paused); return; }
         if (paused) return;
         if (Controls.Menu) { menu = !menu; Lock(!menu); }
@@ -174,7 +178,8 @@ public class Game : MonoBehaviour
     public void Reward(BlockType type, bool byPlayer, Vector3 position)
     {
         if (byPlayer && !type.Gas) { combo++; comboTimer = 2.5f; }
-        int gain = Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1));
+        int gain = Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
+        if (type.Ore && Modules.Has(Modules.Siphon)) Player.Health = Mathf.Min(Player.MaxHealth, Player.Health + 2);
         Save.ore += gain;
         if (type.Ore) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
         Sound.Break(type.Ore);
@@ -194,6 +199,8 @@ public class Game : MonoBehaviour
     public void BossDefeated()
     {
         Save.bossTier++;
+        Save.choosing = true;
+        offer = null;
         Save.quotaOre = 0;
         Save.ore += 100 * Save.bossTier;
         Banner("GUARDIÃO DESTRUÍDO");
@@ -228,7 +235,7 @@ public class Game : MonoBehaviour
         Cursor.visible = !locked;
     }
 
-    public bool MenuOpen => menu || title || won || paused;
+    public bool MenuOpen => menu || title || won || paused || Save.choosing;
     public bool Title => title;
 
     void SetPaused(bool value)
@@ -298,6 +305,25 @@ public class Game : MonoBehaviour
                 Persist();
             }
             GUILayout.EndArea();
+            return;
+        }
+        if (Save.choosing)
+        {
+            if (offer == null) offer = Modules.Offer();
+            GUILayout.BeginArea(new Rect(w / 2 - 220, h / 2 - 90, 440, 180), GUI.skin.box);
+            GUILayout.Label("ESCOLHA UM MÓDULO PERMANENTE");
+            int chosen = -1;
+            foreach (int module in offer)
+                if (GUILayout.Button(Modules.Names[module], GUILayout.Height(38))) chosen = module;
+            GUILayout.EndArea();
+            if (chosen >= 0 || offer.Count == 0)
+            {
+                if (chosen >= 0) Save.modules |= 1 << chosen;
+                Save.choosing = false;
+                Sound.Sting();
+                Lock(true);
+                Persist();
+            }
             return;
         }
         if (Camera.main)

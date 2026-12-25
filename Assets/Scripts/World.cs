@@ -153,10 +153,11 @@ public class World : MonoBehaviour
         return cell == null ? "" : $"{cell.Type.Name}  {Mathf.CeilToInt(100 * cell.Health / cell.MaxHealth)}%";
     }
 
-    public void Damage(Block block, float amount, float radius, bool byPlayer = true)
+    public void Damage(Block block, float amount, float radius, bool byPlayer = true) => DamageAt(block.Cell, amount, radius, byPlayer);
+
+    public void DamageAt(Vector3Int center, float amount, float radius, bool byPlayer)
     {
         var broken = new Queue<Vector3Int>();
-        Vector3Int center = block.Cell;
         int r = Mathf.CeilToInt(radius);
         for (int x = -r; x <= r; x++)
         for (int y = -r; y <= r; y++)
@@ -198,7 +199,7 @@ public class World : MonoBehaviour
                 foreach (var side in Sides)
                 {
                     var next = Get(p + side);
-                    if (next != null && next.Type == cell.Type) Hit(p + side, next.MaxHealth * 0.6f, broken);
+                    if (next != null && next.Type == cell.Type) Hit(p + side, next.MaxHealth * (Modules.Has(Modules.Unstable) ? 1.1f : 0.6f), broken);
                 }
         }
     }

@@ -4,14 +4,14 @@ using UnityEngine;
 public class Boss : MonoBehaviour
 {
     public float Health;
-    float maxHealth, shotTimer = 2, slamTimer = 5;
+    float maxHealth, shotTimer = 2, slamTimer = 5, ringTimer = 6;
     Transform[] rings = new Transform[3];
     GameObject warning;
     Vector3 slamPoint;
 
     void Start()
     {
-        maxHealth = Health = 800 * (1 + Game.I.Save.bossTier * 0.6f);
+        maxHealth = Health = 800 * (1 + Game.I.Save.bossTier * 1.5f);
         transform.position = new Vector3(0, 6, 0);
         Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, new Color(1f, 0.15f, 0.3f), 0.8f, transform);
         for (int i = 0; i < rings.Length; i++)
@@ -40,9 +40,24 @@ public class Boss : MonoBehaviour
         if (shotTimer <= 0)
         {
             shotTimer = enraged ? 0.7f : 1.3f;
-            var shot = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * 0.7f, new Color(1f, 0.5f, 0.1f), 1f);
-            Destroy(shot.GetComponent<Collider>());
-            shot.AddComponent<Shot>().Velocity = (player - transform.position).normalized * 14;
+            var aim = (player - transform.position).normalized;
+            Fire(aim * 14);
+            // Do terceiro guardião em diante, tiro triplo.
+            if (Game.I.Save.bossTier >= 2)
+                foreach (int s in new[] { -1, 1 })
+                    Fire((aim + Vector3.Cross(Vector3.up, aim) * (0.3f * s)).normalized * 14);
+        }
+
+        // Do segundo em diante, um anel de projéteis lentos: passe entre eles ou use o dash.
+        ringTimer -= Time.deltaTime;
+        if (Game.I.Save.bossTier >= 1 && ringTimer <= 0)
+        {
+            ringTimer = 6;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6;
+                Fire(new Vector3(Mathf.Cos(a), (player.y - transform.position.y) / 10, Mathf.Sin(a)).normalized * 8);
+            }
         }
 
         if (!enraged) return;
@@ -54,11 +69,18 @@ public class Boss : MonoBehaviour
             Destroy(warning.GetComponent<Collider>());
         }
         if (slamTimer > 0) return;
-        slamTimer = 4;
+        slamTimer = Game.I.Save.bossTier >= 3 ? 2.5f : 4;
         if (Vector3.Distance(player, slamPoint) < 4) Game.I.Player.Hurt(35);
         World.Burst(slamPoint, Color.red, 25);
         Destroy(warning);
         warning = null;
+    }
+
+    void Fire(Vector3 velocity)
+    {
+        var shot = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * 0.7f, new Color(1f, 0.5f, 0.1f), 1f);
+        Destroy(shot.GetComponent<Collider>());
+        shot.AddComponent<Shot>().Velocity = velocity;
     }
 
     public void Hurt(float damage)
