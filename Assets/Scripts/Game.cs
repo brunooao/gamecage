@@ -14,6 +14,7 @@ public class SaveData
     public int modules;
     public bool choosing;
     public int vaultsOpened;
+    public float charge;
     public float sectorStart;
     public System.Collections.Generic.List<float> sectorMinutes = new System.Collections.Generic.List<float>();
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
@@ -26,7 +27,7 @@ public class Game : MonoBehaviour
     public Player Player;
     public Boss Boss;
     public World World;
-    public float Charge;
+    public float Charge { get => Save.charge; set => Save.charge = value; }
     bool menu, title = true, won;
     bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota;
     float bombCooldown, saveTimer = 30, kitCooldown, hitTime;
@@ -221,6 +222,7 @@ public class Game : MonoBehaviour
     {
         Charge = 0;
         Boss = new GameObject("Boss").AddComponent<Boss>();
+        Player.Respawn();
         Banner("O GUARDIÃO DESPERTOU");
     }
 
