@@ -124,7 +124,7 @@ public class World : MonoBehaviour
             var type = y > 3 && Random.value < 0.025f ? Gas : Rocks[layer];
             // Basalto: obsidiana. Geodo: cristais que explodem. Manto e Núcleo: lava.
             var special = Sector.Index == 1 ? Obsidian : Sector.Index == 2 ? Unstable : Sector.Index >= 3 ? Lava : null;
-            if (special != null && y > 2 && Random.value < 0.04f) type = special;
+            if (special != null && y > 2 && Random.value < (special == Unstable ? 0.025f : 0.04f)) type = special;
             cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
         }
         // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).
@@ -146,7 +146,7 @@ public class World : MonoBehaviour
         int have = 0;
         foreach (var cell in cells)
             if (cell.Type == goal) have++;
-        while (have < Sector.Current.Quota * 3 / 2)
+        while (have < Sector.Current.Quota * 13 / 10)
         {
             var p = new Vector3Int(Random.Range(0, Size), Sector.Index * LayerHeight + Random.Range(0, LayerHeight), Random.Range(0, Size));
             for (int n = Random.Range(3, 9); n > 0; n--)
@@ -215,9 +215,10 @@ public class World : MonoBehaviour
         return cell != null && cell.Type.Gas;
     }
 
-    public void Damage(Block block, float amount, float radius, bool byPlayer = true) => DamageAt(block.Cell, amount, radius, byPlayer);
+    public void Damage(Block block, float amount, float radius, bool byPlayer = true, float splash = 1) => DamageAt(block.Cell, amount, radius, byPlayer, splash);
 
-    public void DamageAt(Vector3Int center, float amount, float radius, bool byPlayer)
+    // splash: fração do dano que chega aos blocos em volta do centro.
+    public void DamageAt(Vector3Int center, float amount, float radius, bool byPlayer, float splash = 1)
     {
         var broken = new Queue<Vector3Int>();
         int r = Mathf.CeilToInt(radius);
@@ -227,7 +228,7 @@ public class World : MonoBehaviour
         {
             var offset = new Vector3Int(x, y, z);
             if (offset != Vector3Int.zero && offset.magnitude > radius) continue;
-            Hit(center + offset, amount, broken);
+            Hit(center + offset, offset == Vector3Int.zero ? amount : amount * splash, broken);
         }
 
         while (broken.Count > 0)
@@ -248,10 +249,11 @@ public class World : MonoBehaviour
 
             if (cell.Type.Gas)
             {
-                for (int x = -2; x <= 2; x++)
-                for (int y = -2; y <= 2; y++)
-                for (int z = -2; z <= 2; z++)
-                    Hit(p + new Vector3Int(x, y, z), 150, broken);
+                // Só os 26 vizinhos: com um raio maior, um gás acendia outro e a mina inteira ia junto.
+                for (int x = -1; x <= 1; x++)
+                for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++)
+                    Hit(p + new Vector3Int(x, y, z), 100 * Sector.Current.Hardness, broken);
                 Burst(Position(p), cell.Type.Color, 30);
                 Game.I.Sound.Boom();
                 Effects.Flash(Position(p), cell.Type.Color, 6);

@@ -49,3 +49,9 @@ Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco seto
 5. Refinaria e esteiras (energia já feita).
 6. Interface e áudio melhores, menu e pausa.
 7. Balanceamento para 5-10 horas. O menu Tab mostra os minutos por setor: usar esses dados dos testes (meta: 1 a 2 h por setor).
+
+## Medições do simulador (26/12)
+Robô perfeito minera os cinco setores em cerca de 12 min; um jogador real deve levar de
+2 a 3 vezes isso, mais bosses e cofres. **A meta de 5-10 h não foi atingida.** Só aumentar
+cotas viraria repetição: a duração precisa vir de conteúdo novo, calibrado depois do
+primeiro teste.

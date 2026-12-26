@@ -7,7 +7,9 @@ public class Player : MonoBehaviour
     public float MaxHealth => 100 + Game.I.Save.health * 25;
 
     // Raio da explosão por nível: vizinhos, arestas, cantos e depois a segunda camada.
-    static readonly float[] BlastRadius = { 0, 1f, 1.42f, 1.75f, 2f, 2.25f };
+    public static readonly float[] BlastRadius = { 0, 1f, 1.42f, 1.75f, 2f };
+    // Os vizinhos levam só parte do dano: o raio ajuda, mas não varre a mina.
+    public const float Splash = 0.35f;
 
     CharacterController body;
     Camera cam;
@@ -310,7 +312,7 @@ public class Player : MonoBehaviour
             var cell = block.Cell;
             // Na grade, o eixo y cresce para baixo.
             var behind = cell + new Vector3Int(-Mathf.RoundToInt(hit.normal.x), Mathf.RoundToInt(hit.normal.y), -Mathf.RoundToInt(hit.normal.z));
-            Game.I.World.Damage(block, damage, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)]);
+            Game.I.World.Damage(block, damage, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)], true, Splash);
             if (Modules.Has(Modules.Pierce)) Game.I.World.DamageAt(behind, damage, 0, true);
         }
         var boss = hit.collider.GetComponentInParent<Boss>();

@@ -6,3 +6,7 @@ UserSettings/
 Build/
 *.csproj
 *.sln
+
+!Tools/**/*.csproj
+Tools/**/bin/
+Tools/**/obj/

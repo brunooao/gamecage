@@ -31,7 +31,7 @@ public class Boss : MonoBehaviour
 
     void Start()
     {
-        maxHealth = Health = 5000 + 7000 * Game.I.Save.bossTier;
+        maxHealth = Health = 7000 + 9000 * Game.I.Save.bossTier;
         transform.position = new Vector3(0, 6, 0);
         arena = Arena.Build(Game.I.Save.bossTier);
         core = Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, new Color(1f, 0.15f, 0.3f), 0.8f, transform).GetComponent<Renderer>();

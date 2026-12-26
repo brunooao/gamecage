@@ -1,0 +1,31 @@
+using System;
+using System.IO;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+class P
+{
+    static void Main(string[] args)
+    {
+        foreach (var input in new[] { "ENABLE_INPUT_SYSTEM", "LEGACY" })
+        {
+            var opt = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: new[] { input, "UNITY_6000_0_OR_NEWER", "UNITY_2023_1_OR_NEWER", "UNITY_2022_3_OR_NEWER", "ENABLE_MONO", "UNITY_STANDALONE", "UNITY_STANDALONE_WIN" });
+            SyntaxTree Parse(string f) => CSharpSyntaxTree.ParseText(File.ReadAllText(f), opt, f);
+            var unity = new[] { args[0] + "/Runtime", args[0] + "/Modules", args[1] + "/Packages/com.unity.inputsystem/InputSystem" }
+                .SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories))
+                .Where(f => !f.Contains("Editor")).Select(Parse).ToList();
+            var game = Directory.GetFiles(Path.Combine(args[2], "Assets/Scripts"), "*.cs").Select(Parse).ToList();
+            var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(':')
+                .Where(p => !p.Contains("CodeAnalysis")).Select(p => MetadataReference.CreateFromFile(p));
+            var comp = CSharpCompilation.Create("check", unity.Concat(game), refs,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+            var errors = game.SelectMany(t => comp.GetSemanticModel(t).GetDiagnostics())
+                .Where(d => d.Severity == DiagnosticSeverity.Error || d.Id == "CS0618").ToList();
+            // Confirma que os tipos vêm mesmo das fontes do Unity.
+            var probe = comp.GetTypeByMetadataName("UnityEngine.CharacterController");
+            Console.WriteLine($"{input}: {unity.Count} arquivos do Unity, CharacterController {(probe == null ? "AUSENTE" : "ok")}, {errors.Count} problemas no jogo");
+            foreach (var e in errors.Take(40)) Console.WriteLine("  " + e);
+        }
+    }
+}

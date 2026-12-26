@@ -7,8 +7,13 @@ public partial class Game
     static readonly string[] Hints = { "Quebra e fere mais", "Atinge blocos vizinhos", "Dash e gancho melhores", "Minera sozinho ao seu lado", "+25 de vida" };
 
     // Raio, mobilidade, drones e vida têm teto; o dano do laser não.
-    static readonly int[] Caps = { int.MaxValue, 5, 5, 6, 20 };
-    static readonly int[] BaseCost = { 20, 150, 60, 100, 25 };
+    public static readonly int[] Caps = { int.MaxValue, 4, 5, 6, 20 };
+    static readonly int[] BaseCost = { 40, 400, 100, 200, 40 };
+
+    // O laser, sem teto, encarece em progressão geométrica; o resto, pelo quadrado do nível.
+    public static int Price(int upgrade, int level) => upgrade == 0
+        ? (int)Mathf.Min(BaseCost[0] * Mathf.Pow(1.35f, level), 1e9f)
+        : BaseCost[upgrade] * (level + 1) * (level + 1);
 
     static readonly Color Panel = new Color(0.04f, 0.05f, 0.09f, 0.82f);
     static readonly Color Accent = new Color(1f, 0.55f, 0.15f);
@@ -292,7 +297,7 @@ public partial class Game
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
         for (int i = 0; i < Names.Length; i++)
         {
-            int cost = BaseCost[i] * (levels[i] + 1) * (levels[i] + 1);
+            int cost = Price(i, levels[i]);
             bool maxed = levels[i] >= Caps[i];
             GUI.enabled = !maxed && Save.ore >= cost;
             string price = maxed ? "MÁXIMO" : cost.ToString();
