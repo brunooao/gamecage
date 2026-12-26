@@ -26,11 +26,12 @@ O autor só terá PC em 5 de janeiro de 2027. Até lá o código não é executa
 O autor pede rodadas longas a cada "continua": várias entregas, cada uma compilada (contra stubs da API) e enviada antes da próxima.
 
 ## Fila das próximas rodadas
-1. Variedade de cofres por setor (um puzzle diferente em cada).
-2. Arenas de boss distintas e um boss final em fases.
-3. Melhorias de máquinas (níveis de perfuratriz e torre) e refinaria.
-4. Música ambiente por setor.
-5. Revisão de lógica do código inteiro.
+Feitos: cofres por setor, arenas e boss final em fases, níveis de máquina, refinaria, música.
+1. Perigos e inimigos exclusivos por setor (mais variedade nas horas finais).
+2. Habilidades de movimento desbloqueadas por boss.
+3. Lista de conquistas e estatísticas.
+4. Tela de controles/ajuda no menu de pausa.
+5. Nova revisão de lógica.
 
 ## Arco planejado
 | Setor | Horas | Novidade |

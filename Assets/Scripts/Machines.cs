@@ -5,6 +5,7 @@ public class MachineData
 {
     public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria
     public int level; // melhorias compradas (0 a 2)
+    public int spent; // minério gasto em melhorias, devolvido ao recolher
     public Vector3 position;
 }
 

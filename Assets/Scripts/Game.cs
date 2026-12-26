@@ -211,6 +211,7 @@ public partial class Game : MonoBehaviour
         if (Save.ore < cost || Save.copper < 5) return;
         Save.ore -= cost;
         Save.copper -= 5;
+        machine.Data.spent += cost;
         machine.Upgrade();
         Sound.Sting();
         Persist();
@@ -225,11 +226,8 @@ public partial class Game : MonoBehaviour
         Save.ore += Machine.Costs[kind];
         if (Machine.UsesCopper(kind)) Save.copper += Machine.Materials[kind];
         else Save.coal += Machine.Materials[kind];
-        for (int level = 0; level < nearest.Data.level; level++)
-        {
-            Save.ore += Machine.UpgradeCost(level);
-            Save.copper += 5;
-        }
+        Save.ore += nearest.Data.spent;
+        Save.copper += 5 * nearest.Data.level;
         Save.machines.Remove(nearest.Data);
         Destroy(nearest.gameObject);
         Persist();
