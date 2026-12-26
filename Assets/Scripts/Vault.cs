@@ -1,26 +1,97 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// Cofre: duas placas precisam de peso ao mesmo tempo. Uma fica no alto de um pilar
-// (só o jogador chega) e a outra no chão (deixe uma máquina nela). Um cofre por setor.
+// Alvo que fica aceso por alguns segundos depois de levar um tiro.
+public class Switch : MonoBehaviour
+{
+    public float Duration, Lit;
+
+    public void Activate()
+    {
+        if (Lit <= 0) Game.I.Sound.Click();
+        Lit = Duration;
+    }
+}
+
+// Cofre: um puzzle diferente em cada setor. Todas as placas pesadas e todos os alvos
+// acesos ao mesmo tempo abrem o cofre (um módulo extra por setor).
 public class Vault : MonoBehaviour
 {
-    static readonly Vector3 High = new Vector3(16, 6, 16), Low = new Vector3(12, 0, 13);
-    Renderer highPlate, lowPlate, core;
-    Material off, on;
+    readonly List<(Vector3 position, Renderer view)> plates = new List<(Vector3, Renderer)>();
+    readonly List<(Switch target, Renderer view)> switches = new List<(Switch, Renderer)>();
+    Transform root, core;
+    int built = -1;
 
-    void Start()
+    static readonly string[] Hints =
     {
-        var stone = new Color(0.14f, 0.16f, 0.24f);
-        Game.Shape(PrimitiveType.Cube, new Vector3(High.x, High.y / 2, High.z), new Vector3(2.4f, High.y, 2.4f), stone, 0, transform);
-        highPlate = Plate(High);
-        lowPlate = Plate(Low);
-        core = Game.Shape(PrimitiveType.Sphere, new Vector3(16, 1, 10), Vector3.one, new Color(1f, 0.8f, 0.2f), 1.2f, transform).GetComponent<Renderer>();
-        off = highPlate.sharedMaterial;
-        on = Game.Shape(PrimitiveType.Cube, Vector3.down * 100, Vector3.one, new Color(0.2f, 1f, 0.5f), 1f, transform).GetComponent<Renderer>().sharedMaterial;
+        "Duas placas, um peso em cada",
+        "Duas torres de pedra: de cima de uma, alcance a outra",
+        "Três placas: máquinas são peso",
+        "Três alvos: acenda todos antes que apaguem",
+        "O último selo: placas e alvos juntos",
+    };
+
+    public string Hint => Game.I.Save.vaultsOpened <= Sector.Index ? "COFRE: " + Hints[Sector.Index] : "";
+
+    void Build()
+    {
+        if (root) Destroy(root.gameObject);
+        plates.Clear();
+        switches.Clear();
+        built = Sector.Index;
+        root = new GameObject("Peças do cofre").transform;
+        root.SetParent(transform, false);
+        core = Game.Shape(PrimitiveType.Sphere, new Vector3(16, 1.2f, 10), Vector3.one, new Color(1f, 0.8f, 0.2f), 1.2f, root).transform;
+
+        switch (built)
+        {
+            case 0:
+                Tower(16, 16, 6);
+                Plate(new Vector3(12, 0, 13));
+                break;
+            case 1:
+                Tower(16, 16, 7);
+                Tower(16, 11.5f, 5);
+                break;
+            case 2:
+                Tower(16, 16, 8);
+                Plate(new Vector3(12, 0, 13));
+                Plate(new Vector3(-15, 0, 14));
+                break;
+            case 3:
+                Target(new Vector3(17, 7, 17), 4);
+                Target(new Vector3(-17, 4, -17), 4);
+                Target(new Vector3(-17, 9, 17), 4);
+                break;
+            default:
+                Tower(16, 16, 9);
+                Plate(new Vector3(12, 0, 13));
+                Target(new Vector3(-17, 9, 17), 5);
+                Target(new Vector3(17, 5, -17), 5);
+                break;
+        }
     }
 
-    Renderer Plate(Vector3 position) =>
-        Game.Shape(PrimitiveType.Cube, position + Vector3.up * 0.05f, new Vector3(1.8f, 0.1f, 1.8f), new Color(0.8f, 0.2f, 0.2f), 0.5f, transform).GetComponent<Renderer>();
+    // Pilar com uma placa no topo.
+    void Tower(float x, float z, float height)
+    {
+        Game.Shape(PrimitiveType.Cube, new Vector3(x, height / 2, z), new Vector3(2.4f, height, 2.4f), new Color(0.14f, 0.16f, 0.24f), 0, root);
+        Plate(new Vector3(x, height, z));
+    }
+
+    void Plate(Vector3 position)
+    {
+        var view = Game.Shape(PrimitiveType.Cube, position + Vector3.up * 0.05f, new Vector3(1.8f, 0.1f, 1.8f), Color.red, 0.5f, root);
+        plates.Add((position, view.GetComponent<Renderer>()));
+    }
+
+    void Target(Vector3 position, float duration)
+    {
+        var view = Game.Shape(PrimitiveType.Sphere, position, Vector3.one * 1.1f, Color.red, 0.5f, root);
+        var target = view.AddComponent<Switch>();
+        target.Duration = duration;
+        switches.Add((target, view.GetComponent<Renderer>()));
+    }
 
     static bool Near(Vector3 thing, Vector3 plate) =>
         Vector2.Distance(new Vector2(thing.x, thing.z), new Vector2(plate.x, plate.z)) < 1.2f && thing.y > plate.y - 0.2f && thing.y < plate.y + 2;
@@ -35,12 +106,26 @@ public class Vault : MonoBehaviour
 
     void Update()
     {
+        if (built != Sector.Index) Build();
         bool available = Game.I.Save.vaultsOpened <= Sector.Index;
-        core.enabled = available;
-        core.transform.Rotate(0, 60 * Time.deltaTime, 0);
-        bool high = Weighted(High), low = Weighted(Low);
-        highPlate.sharedMaterial = high ? on : off;
-        lowPlate.sharedMaterial = low ? on : off;
-        if (available && high && low && !Game.I.MenuOpen) Game.I.OpenVault();
+        core.gameObject.SetActive(available);
+        core.Rotate(0, 60 * Time.deltaTime, 0);
+
+        bool solved = true;
+        foreach (var (position, view) in plates)
+        {
+            bool on = Weighted(position);
+            view.sharedMaterial = State(on);
+            solved &= on;
+        }
+        foreach (var (target, view) in switches)
+        {
+            if (!Game.I.MenuOpen) target.Lit -= Time.deltaTime;
+            view.sharedMaterial = State(target.Lit > 0);
+            solved &= target.Lit > 0;
+        }
+        if (available && solved && !Game.I.MenuOpen) Game.I.OpenVault();
     }
+
+    static Material State(bool on) => Game.Paint(on ? new Color(0.2f, 1f, 0.5f) : Color.red, on ? 1f : 0.5f);
 }

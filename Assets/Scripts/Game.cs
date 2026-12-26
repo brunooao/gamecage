@@ -37,6 +37,7 @@ public partial class Game : MonoBehaviour
     System.Collections.Generic.List<(Vector3 position, BlockType type)> scan;
     int drones;
     public Sound Sound;
+    Vault vault;
     bool paused;
     float bannerTime;
     string banner;
@@ -76,7 +77,7 @@ public partial class Game : MonoBehaviour
         World = new GameObject("World").AddComponent<World>();
         Player = new GameObject("Player").AddComponent<Player>();
         gameObject.AddComponent<Spawner>();
-        new GameObject("Cofre").AddComponent<Vault>();
+        vault = new GameObject("Cofre").AddComponent<Vault>();
     }
 
     void Start()

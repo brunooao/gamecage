@@ -182,6 +182,8 @@ public partial class Game
         Write(new Rect(28, 136, 230, 22), "CONTRATO", small, Accent);
         Write(new Rect(28, 156, 230, 22), ContractText, small, Color.white);
 
+        if (vault.Hint.Length > 0) Write(new Rect(16, 188, 420, 22), vault.Hint, small, Soft);
+
         // Setor, profundidade e combo.
         int depth = Mathf.Max(0, Mathf.RoundToInt(-Player.transform.position.y));
         Box(new Rect(W - 236, 16, 220, 82), Panel);

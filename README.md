@@ -41,7 +41,7 @@
 Cada guardião derrotado deixa escolher um módulo permanente entre três (laser perfurante, dissipador, sifão, veio instável, propulsor ou fortuna).
 
 ## Cofres
-No canto da arena há duas placas: uma no alto de um pilar e outra no chão. As duas precisam de peso ao mesmo tempo. A recompensa é um módulo extra, um por setor.
+Cada setor tem um puzzle na arena: placas que precisam de peso (você ou máquinas) e alvos que apagam depois de alguns segundos. Resolva para ganhar um módulo extra.
 
 ## Para continuar cavando
 - **Contratos:** sempre há um ativo, com minério, carvão e cobre de recompensa.
