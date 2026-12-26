@@ -4,7 +4,20 @@ using UnityEngine;
 public class Boss : MonoBehaviour
 {
     public float Health;
-    public bool Exposed => exposed > 0;
+    public bool Exposed => exposed > 0 && !Shielded;
+    Transform arena;
+    Pylon[] pylons;
+    int phase;
+    public bool Shielded
+    {
+        get
+        {
+            if (pylons != null)
+                foreach (var pylon in pylons)
+                    if (pylon && pylon.gameObject.activeSelf) return true;
+            return false;
+        }
+    }
     public float MaxHealth => Mathf.Max(maxHealth, 1);
     float exposed;
     int volleys;
@@ -20,6 +33,7 @@ public class Boss : MonoBehaviour
     {
         maxHealth = Health = 1500 * (1 + Game.I.Save.bossTier * 1.5f);
         transform.position = new Vector3(0, 6, 0);
+        arena = Arena.Build(Game.I.Save.bossTier);
         core = Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, new Color(1f, 0.15f, 0.3f), 0.8f, transform).GetComponent<Renderer>();
         normal = core.sharedMaterial;
         var sample = Game.Shape(PrimitiveType.Cube, Vector3.down * 100, Vector3.one, new Color(1f, 0.95f, 0.4f), 1.6f);
@@ -119,7 +133,15 @@ public class Boss : MonoBehaviour
     public void Hurt(float damage)
     {
         if (Health <= 0) return;
+        if (Shielded) return;
         Health -= Exposed ? damage * 3 : damage;
+        bool final = Game.I.Save.bossTier >= Sector.All.Length - 1;
+        if (final && Health > 0 && phase < 2 && Health < maxHealth * (2 - phase) / 3)
+        {
+            phase++;
+            pylons = Arena.Pylons(arena, 600);
+            Game.I.Announce("ESCUDO! DESTRUA OS CRISTAIS");
+        }
         Game.I.HitMarker();
         if (Health > 0) return;
         World.Burst(transform.position, Color.magenta, 60);
@@ -127,7 +149,11 @@ public class Boss : MonoBehaviour
         Game.I.BossDefeated();
     }
 
-    void OnDestroy() { if (warning) Destroy(warning); }
+    void OnDestroy()
+    {
+        if (warning) Destroy(warning);
+        if (arena) Destroy(arena.gameObject);
+    }
 }
 
 public class Shot : MonoBehaviour
@@ -138,8 +164,16 @@ public class Shot : MonoBehaviour
     void Update()
     {
         if (Game.I.MenuOpen) return;
-        transform.position += Velocity * Time.deltaTime;
+        var step = Velocity * Time.deltaTime;
         life -= Time.deltaTime;
+        if (Physics.Raycast(transform.position, step.normalized, out var wall, step.magnitude)
+            && !(wall.collider is CharacterController) && !wall.collider.GetComponentInParent<Boss>() && !wall.collider.GetComponent<Enemy>())
+        {
+            Effects.Burst(wall.point, new Color(1f, 0.5f, 0.1f), 3, 3, 0.08f);
+            Destroy(gameObject);
+            return;
+        }
+        transform.position += step;
         if (Vector3.Distance(transform.position, Game.I.Player.transform.position) < 0.9f)
         {
             Game.I.Player.Hurt(15);

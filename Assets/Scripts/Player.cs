@@ -267,6 +267,8 @@ public class Player : MonoBehaviour
         if (enemy) enemy.Hurt(damage);
         var target = hit.collider.GetComponent<Switch>();
         if (target) target.Activate();
+        var pylon = hit.collider.GetComponent<Pylon>();
+        if (pylon) pylon.Hurt(damage);
     }
 
     // Canhão de pulso: rajada curta e forte para combate; não minera.
@@ -293,6 +295,8 @@ public class Player : MonoBehaviour
             if (enemy) enemy.Hurt(damage);
             var target = hit.collider.GetComponent<Switch>();
             if (target) target.Activate();
+            var pylon = hit.collider.GetComponent<Pylon>();
+            if (pylon) pylon.Hurt(damage);
         }
     }
 

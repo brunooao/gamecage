@@ -196,7 +196,7 @@ public partial class Game
         Box(new Rect(W / 2 - 200, 12, 400, 62), Panel);
         if (Boss != null)
         {
-            Write(new Rect(W / 2 - 200, 16, 400, 26), "GUARDIÃO", center, Color.white);
+            Write(new Rect(W / 2 - 200, 16, 400, 26), Boss.Shielded ? "GUARDIÃO (ESCUDO)" : "GUARDIÃO", center, Color.white);
             Bar(new Rect(W / 2 - 188, 46, 376, 18), Boss.Health / Boss.MaxHealth, new Color(0.8f, 0.2f, 0.9f));
             if (Boss.Exposed) Write(new Rect(W / 2 - 200, 80, 400, 30), "NÚCLEO EXPOSTO: DANO x3", big, new Color(1f, 0.95f, 0.4f));
         }
