@@ -6,6 +6,8 @@
 3. No Hub: Add > Add project from disk. Abra e aperte **Play** numa cena vazia.
 4. Se perguntar sobre o novo Input System, aceite (o editor reinicia).
 
+5. Na primeira abertura o Unity importa as texturas e muda para cor linear (pode levar um minuto).
+
 ## Se não rodar
 - Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
 - Tela rosa: erro de shader. Mande a mensagem do Console.
@@ -18,3 +20,4 @@
 5. Quanto tempo levou para invocar o primeiro boss?
 6. Monte uma perfuratriz, uma esteira (segure 5) e uma refinaria: o minério chega? A esteira aponta para o lado esperado?
 7. O que foi chato?
+8. Gráficos: algo rosa, piscando ou com manchas pretas? O FPS (janela Game > Stats) fica acima de 60?

@@ -1,5 +1,9 @@
 # Core Breaker (Unity, primeira pessoa)
 
+## Gráficos
+Texturas geradas por script (`Tools/gerar_texturas.py`), relevo triplanar, oclusão de ambiente, bloom,
+céu do setor, minérios que iluminam a caverna e cor linear (ajustada sozinha ao abrir no editor).
+
 ## Como rodar
 1. Instale o Unity 6 pelo Unity Hub.
 2. No Hub: **Add > Add project from disk** e escolha a pasta do repositório. Se pedir outra versão do editor, aceite.

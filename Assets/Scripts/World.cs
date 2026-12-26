@@ -69,6 +69,7 @@ public class World : MonoBehaviour
     {
         BuildArena();
         Build();
+        gameObject.AddComponent<OreGlow>();
     }
 
     // Encostar em lava queima.
@@ -90,23 +91,28 @@ public class World : MonoBehaviour
 
     void BuildArena()
     {
-        var floor = new Color(0.09f, 0.11f, 0.17f);
+        var floor = new Color(0.16f, 0.19f, 0.27f);
         float half = Size / 2f;
         foreach (int s in new[] { -1, 1 })
         {
             // Borda, muralhas e painéis para wall run.
-            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 6), -0.5f, 0), new Vector3(12, 1, Size + 24), floor, 0, transform);
-            Game.Shape(PrimitiveType.Cube, new Vector3(0, -0.5f, s * (half + 6)), new Vector3(Size, 1, 12), floor, 0, transform);
-            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 12), 4, 0), new Vector3(1, 10, Size + 25), floor * 1.5f, 0, transform);
-            Game.Shape(PrimitiveType.Cube, new Vector3(0, 4, s * (half + 12)), new Vector3(Size + 25, 10, 1), floor * 1.5f, 0, transform);
+            Slab(new Vector3(s * (half + 6), -0.5f, 0), new Vector3(12, 1, Size + 24), floor);
+            Slab(new Vector3(0, -0.5f, s * (half + 6)), new Vector3(Size, 1, 12), floor);
+            Slab(new Vector3(s * (half + 12), 4, 0), new Vector3(1, 10, Size + 25), floor * 1.3f);
+            Slab(new Vector3(0, 4, s * (half + 12)), new Vector3(Size + 25, 10, 1), floor * 1.3f);
             Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, 0), new Vector3(0.5f, 4, 10), new Color(0.1f, 0.5f, 0.8f), 0.4f, transform);
             // Paredes do poço.
             var wallY = -(Depth + 1) / 2f;
-            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 0.5f), wallY, 0), new Vector3(1, Depth - 1, Size + 2), floor, 0, transform);
-            Game.Shape(PrimitiveType.Cube, new Vector3(0, wallY, s * (half + 0.5f)), new Vector3(Size, Depth - 1, 1), floor, 0, transform);
+            var deep = new Color(0.14f, 0.13f, 0.16f);
+            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 0.5f), wallY, 0), new Vector3(1, Depth - 1, Size + 2), deep, 0, transform, Skin.Rock);
+            Game.Shape(PrimitiveType.Cube, new Vector3(0, wallY, s * (half + 0.5f)), new Vector3(Size, Depth - 1, 1), deep, 0, transform, Skin.Rock);
         }
-        Game.Shape(PrimitiveType.Cube, new Vector3(0, -Depth - 0.5f, 0), new Vector3(Size + 2, 1, Size + 2), floor, 0, transform);
+        Game.Shape(PrimitiveType.Cube, new Vector3(0, -Depth - 0.5f, 0), new Vector3(Size + 2, 1, Size + 2), floor, 0, transform, Skin.Rock);
+        Scenery.Build(transform, half);
     }
+
+    void Slab(Vector3 position, Vector3 size, Color color) =>
+        Game.Shape(PrimitiveType.Cube, position, size, color, 0, transform, Skin.Floor);
 
     public void Build()
     {
@@ -116,6 +122,7 @@ public class World : MonoBehaviour
         float tier = Sector.Current.Hardness;
         RenderSettings.fogColor = Sector.Current.Fog;
         if (Camera.main) Camera.main.backgroundColor = Sector.Current.Fog;
+        Scenery.Tint(Sector.Current.Fog);
         for (int x = 0; x < Size; x++)
         for (int y = 0; y < Depth; y++)
         for (int z = 0; z < Size; z++)
@@ -182,10 +189,9 @@ public class World : MonoBehaviour
         if (cell == null || cell.View) return;
         if (!materials.TryGetValue(cell.Type, out var material))
         {
-            material = new Material(Resources.Load<Shader>("Flat")) { color = cell.Type.Color };
-            material.SetFloat("_Glow", cell.Type.Glow);
+            material = Models.Surface(cell.Type.Color, cell.Type.Glow, Skin.Rock);
             material.SetFloat("_Edge", 1);
-            material.enableInstancing = true;
+            material.SetFloat("_Local", 0);
             materials[cell.Type] = material;
         }
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -206,6 +212,14 @@ public class World : MonoBehaviour
     {
         var cell = Get(block.Cell);
         return cell == null ? "" : $"{cell.Type.Name}  {Mathf.CeilToInt(100 * cell.Health / cell.MaxHealth)}%";
+    }
+
+    // Blocos que emitem luz (minérios, gás, lava).
+    public bool Glows(Block block, out Color color)
+    {
+        var cell = block ? Get(block.Cell) : null;
+        color = cell != null ? cell.Type.Color : Color.white;
+        return cell != null && cell.Type.Glow >= 0.3f;
     }
 
     // Gás e cristal instável: explodem ao quebrar.

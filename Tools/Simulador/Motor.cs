@@ -380,24 +380,26 @@ namespace UnityEngine
     public class Material : Object { public bool enableInstancing; public Color color; public Material(Shader s) { } public void SetFloat(string n, float v) { } public void SetTexture(string n, Texture t) { } }
     public enum RenderTextureFormat { Default }
     public class Texture : Object { }
-    public class RenderTexture : Texture { public int width, height; public RenderTextureFormat format; public static RenderTexture GetTemporary(int w, int h, int d, RenderTextureFormat f) => new RenderTexture(); public static void ReleaseTemporary(RenderTexture r) { } }
+    public class RenderTexture : Texture { public int width, height; public RenderTextureFormat format; public static RenderTexture GetTemporary(int w, int h, int d, RenderTextureFormat f) => new RenderTexture(); public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(); public static void ReleaseTemporary(RenderTexture r) { } }
     public class Texture2D : Texture { public Texture2D() { } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } public static Texture2D whiteTexture = new Texture2D(); }
     public static class Graphics { public static void Blit(Texture s, RenderTexture d, Material m, int pass) { } }
     public enum ShadowQuality { All }
-    public static class QualitySettings { public static ShadowQuality shadows; public static float shadowDistance; }
+    public static class QualitySettings { public static ShadowQuality shadows; public static int pixelLightCount, antiAliasing; public static AnisotropicFiltering anisotropicFiltering; public static float shadowDistance; }
     public static class Resources { public static T Load<T>(string p) where T : Object => (T)Activator.CreateInstance(typeof(T)); }
     public class Camera : Behaviour
     {
         internal static readonly List<Camera> all = new List<Camera>();
         public static Camera main => all.Find(c => !c.dead && c.tag == "MainCamera");
-        public CameraClearFlags clearFlags; public Color backgroundColor; public float nearClipPlane, fieldOfView = 75; public bool allowHDR;
+        public CameraClearFlags clearFlags; public Color backgroundColor; public float farClipPlane; public bool allowMSAA; public DepthTextureMode depthTextureMode; public float nearClipPlane, fieldOfView = 75; public bool allowHDR;
         public Vector3 WorldToScreenPoint(Vector3 p) { var v = Quaternion.Inverse(transform.rotation) * (p - transform.position); return new Vector3(640, 360, v.z); }
     }
-    public enum CameraClearFlags { SolidColor }
+    public enum CameraClearFlags { SolidColor, Skybox }
+    public enum DepthTextureMode { None, DepthNormals }
+    public enum AnisotropicFiltering { ForceEnable }
     public class Light : Behaviour { public LightType type; public LightShadows shadows; public float intensity, range, spotAngle; public Color color; }
     public enum LightType { Directional, Spot, Point }
     public enum LightShadows { Soft }
-    public static class RenderSettings { public static Rendering.AmbientMode ambientMode; public static Color ambientLight, fogColor; public static bool fog; public static FogMode fogMode; public static float fogDensity; }
+    public static class RenderSettings { public static Rendering.AmbientMode ambientMode; public static Color ambientLight, fogColor; public static bool fog; public static Material skybox; public static FogMode fogMode; public static float fogDensity; }
     public enum FogMode { Exponential }
     public class AudioListener : Behaviour { public static float volume = 1; }
     public static class PlayerPrefs

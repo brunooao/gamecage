@@ -50,6 +50,8 @@ public class Boss : MonoBehaviour
             var d = direction.normalized;
             var spike = Game.Shape(PrimitiveType.Cube, d * 1.4f, new Vector3(0.22f, 0.8f, 0.22f), new Color(0.2f, 0.08f, 0.25f), 0.1f, shell);
             spike.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d);
+            spike.transform.localScale = new Vector3(0.4f, 1.3f, 0.4f);
+            spike.GetComponent<MeshFilter>().sharedMesh = Models.Shard();
             Destroy(spike.GetComponent<Collider>());
         }
         var iris = Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.6f, new Color(0.3f, 1f, 1f), 1.8f, transform);

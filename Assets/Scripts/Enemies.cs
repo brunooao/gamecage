@@ -112,8 +112,21 @@ public class Spawner : MonoBehaviour
         bool splitter = !armored && !spitter && !bomber && Sector.Index >= 2 && Random.value < 0.25f;
         bool phantom = !armored && !spitter && !bomber && !splitter && Sector.Index >= 4 && Random.value < 0.4f;
         var color = splitter ? new Color(0.3f, 0.9f, 1f) : phantom ? new Color(0.7f, 0.4f, 1f) : bomber ? new Color(1f, 0.55f, 0.05f) : armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
-        var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, position, Vector3.one * (armored ? 1f : 0.7f), color, 0.8f);
+        var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, position, Vector3.one * (armored ? 1f : 0.7f), color, armored ? 0.15f : 0.5f, null, armored ? Skin.Metal : Skin.Rock);
         var enemy = body.AddComponent<Enemy>();
+        if (!armored)
+        {
+            body.GetComponent<MeshFilter>().sharedMesh = Models.Rock(Random.Range(0, 6));
+            // Espinhos nas costas.
+            for (int i = 0; i < 5; i++)
+            {
+                var out_ = new Vector3(Random.Range(-0.7f, 0.7f), Random.Range(0.3f, 1f), Random.Range(-1f, 0.2f)).normalized;
+                var spine = Game.Shape(PrimitiveType.Cube, out_ * 0.45f, new Vector3(0.12f, 0.36f, 0.12f), color * 0.6f, 0.3f, body.transform);
+                spine.transform.localRotation = Quaternion.FromToRotation(Vector3.up, out_);
+                spine.GetComponent<MeshFilter>().sharedMesh = Models.Shard();
+                Destroy(spine.GetComponent<Collider>());
+            }
+        }
         body.AddComponent<Tail>().Build(color);
         // Olhos, sempre voltados para onde o verme olha.
         foreach (int s in new[] { -1, 1 })

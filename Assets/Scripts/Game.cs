@@ -85,11 +85,14 @@ public partial class Game : MonoBehaviour
         QualitySettings.shadowDistance = 60;
         sun.transform.rotation = Quaternion.Euler(55, -30, 0);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.3f, 0.35f, 0.5f);
+        RenderSettings.ambientLight = new Color(0.42f, 0.48f, 0.66f);
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.03f, 0.05f, 0.08f);
         RenderSettings.fogMode = FogMode.Exponential;
         RenderSettings.fogDensity = 0.015f;
+        QualitySettings.pixelLightCount = 12;
+        QualitySettings.antiAliasing = 4;
+        QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
 
         Sound = gameObject.AddComponent<Sound>();
         gameObject.AddComponent<Music>();
@@ -433,27 +436,28 @@ public partial class Game : MonoBehaviour
         Sound.Sting();
     }
 
-    static readonly System.Collections.Generic.Dictionary<(Color, float), Material> materials = new System.Collections.Generic.Dictionary<(Color, float), Material>();
+    static readonly System.Collections.Generic.Dictionary<(Color, float, Skin), Material> materials = new System.Collections.Generic.Dictionary<(Color, float, Skin), Material>();
 
-    public static GameObject Shape(PrimitiveType type, Vector3 pos, Vector3 scale, Color color, float glow = 0, Transform parent = null)
+    public static GameObject Shape(PrimitiveType type, Vector3 pos, Vector3 scale, Color color, float glow = 0, Transform parent = null, Skin skin = Skin.Metal)
     {
         var go = GameObject.CreatePrimitive(type);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
-        go.GetComponent<Renderer>().sharedMaterial = Paint(color, glow);
+        go.GetComponent<Renderer>().sharedMaterial = Paint(color, glow, skin);
+        // Caixas pequenas ganham quinas chanfradas, que pegam a luz.
+        if (type == PrimitiveType.Cube && Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z)) <= 4)
+            go.GetComponent<MeshFilter>().sharedMesh = Models.Chamfered(scale);
         return go;
     }
 
-    // Um material por combinação de cor e brilho.
-    public static Material Paint(Color color, float glow)
+    // Um material por combinação de cor, brilho e textura.
+    public static Material Paint(Color color, float glow, Skin skin = Skin.Metal)
     {
-        if (!materials.TryGetValue((color, glow), out var mat) || !mat)
+        if (!materials.TryGetValue((color, glow, skin), out var mat) || !mat)
         {
-            mat = new Material(Resources.Load<Shader>("Flat")) { color = color };
-            mat.SetFloat("_Glow", glow);
-            mat.enableInstancing = true;
-            materials[(color, glow)] = mat;
+            mat = Models.Surface(color, glow, skin);
+            materials[(color, glow, skin)] = mat;
         }
         return mat;
     }

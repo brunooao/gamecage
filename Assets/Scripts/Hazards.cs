@@ -37,7 +37,7 @@ public class Danger : MonoBehaviour
         {
             if (!rock)
             {
-                var go = Game.Shape(PrimitiveType.Cube, transform.position, Vector3.one * 1.3f, new Color(0.25f, 0.2f, 0.18f), 0);
+                var go = Game.Shape(PrimitiveType.Cube, transform.position, Vector3.one * 1.3f, new Color(0.25f, 0.2f, 0.18f), 0, null, Skin.Rock);
                 Destroy(go.GetComponent<Collider>());
                 go.GetComponent<MeshFilter>().sharedMesh = Models.Rock(Random.Range(0, 6));
                 rock = go.transform;

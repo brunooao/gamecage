@@ -41,7 +41,9 @@ public class Player : MonoBehaviour
         body.radius = 0.35f;
         cam = new GameObject("Camera").AddComponent<Camera>();
         cam.tag = "MainCamera";
-        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.clearFlags = CameraClearFlags.Skybox;
+        cam.farClipPlane = 120;
+        cam.allowMSAA = true;
         cam.backgroundColor = new Color(0.03f, 0.05f, 0.08f);
         cam.nearClipPlane = 0.05f;
         cam.allowHDR = true;
@@ -138,7 +140,7 @@ public class Player : MonoBehaviour
         // Quanto mais fundo, mais escuro, com mais poeira e mais lanterna.
         float deep = Mathf.Clamp01(-transform.position.y / 12);
         headlamp.intensity = Mathf.Lerp(0.3f, 2.2f, deep);
-        RenderSettings.ambientLight = Color.Lerp(new Color(0.3f, 0.35f, 0.5f), new Color(0.07f, 0.07f, 0.11f), deep);
+        RenderSettings.ambientLight = Color.Lerp(new Color(0.42f, 0.48f, 0.66f), new Color(0.16f, 0.16f, 0.23f), deep);
         RenderSettings.fogDensity = Mathf.Lerp(0.012f, 0.045f, deep);
         if (Controls.Swap && Game.I.Save.bossTier >= 1) { Cannon = !Cannon; Game.I.Sound.Click(); }
         if (Game.I.Save.bossTier == 0) Cannon = false;

@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Qual conjunto de texturas um material usa.
+public enum Skin { Metal, Rock, Floor }
+
 // Modelos gerados por código: pedras irregulares, cristais e a ferramenta na mão.
 public static class Models
 {
@@ -13,39 +16,50 @@ public static class Models
         return rocks[variant];
     }
 
-    // Cubo subdividido com vértices deslocados e faces chapadas (visual facetado).
+    // Cubo subdividido, arredondado e amassado por ruído, com sombreamento suave.
     static Mesh BuildRock(int seed)
     {
-        const int cuts = 3;
+        const int cuts = 6;
         var vertices = new List<Vector3>();
         var uvs = new List<Vector2>();
         var triangles = new List<int>();
-        var normals = new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
-        foreach (var n in normals)
+        foreach (var n in Faces)
         {
             var u = new Vector3(n.y, n.z, n.x);
             var v = Vector3.Cross(n, u);
+            int first = vertices.Count;
+            for (int i = 0; i <= cuts; i++)
+            for (int j = 0; j <= cuts; j++)
+            {
+                float a = i / (float)cuts, b = j / (float)cuts;
+                vertices.Add(Displace(n * 0.5f + u * (a - 0.5f) + v * (b - 0.5f), seed));
+                uvs.Add(new Vector2(a, b));
+            }
             for (int i = 0; i < cuts; i++)
             for (int j = 0; j < cuts; j++)
             {
-                Vector2 a = new Vector2(i, j) / cuts, b = new Vector2(i + 1, j) / cuts;
-                Vector2 c = new Vector2(i + 1, j + 1) / cuts, d = new Vector2(i, j + 1) / cuts;
-                foreach (var triangle in new[] { new[] { a, b, c }, new[] { a, c, d } })
-                {
-                    var p = new Vector3[3];
-                    for (int k = 0; k < 3; k++)
-                        p[k] = Displace(n * 0.5f + u * (triangle[k].x - 0.5f) + v * (triangle[k].y - 0.5f), seed);
-                    bool flip = Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), n) < 0;
-                    foreach (int k in flip ? new[] { 0, 2, 1 } : new[] { 0, 1, 2 })
-                    {
-                        triangles.Add(vertices.Count);
-                        vertices.Add(p[k]);
-                        uvs.Add(triangle[k]);
-                    }
-                }
+                int p = first + i * (cuts + 1) + j, q = p + cuts + 1;
+                Triangle(vertices, triangles, p, q, q + 1, n);
+                Triangle(vertices, triangles, p, q + 1, p + 1, n);
             }
         }
-        var mesh = new Mesh { name = "Pedra" + seed };
+        return Finish("Pedra" + seed, vertices, uvs, triangles);
+    }
+
+    static readonly Vector3[] Faces = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+
+    // O Unity considera de frente o triângulo cuja normal (b-a)x(c-a) aponta para fora.
+    static void Triangle(List<Vector3> vertices, List<int> triangles, int a, int b, int c, Vector3 outward)
+    {
+        bool flip = Vector3.Dot(Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]), outward) < 0;
+        triangles.Add(a);
+        triangles.Add(flip ? c : b);
+        triangles.Add(flip ? b : c);
+    }
+
+    static Mesh Finish(string name, List<Vector3> vertices, List<Vector2> uvs, List<int> triangles)
+    {
+        var mesh = new Mesh { name = name };
         mesh.vertices = vertices.ToArray();
         mesh.uv = uvs.ToArray();
         mesh.triangles = triangles.ToArray();
@@ -55,44 +69,190 @@ public static class Models
         return mesh;
     }
 
-    // Depende só da posição, então arestas vizinhas continuam fechadas.
+    static float Hash(int x, int y, int z, int seed)
+    {
+        float h = Mathf.Sin(x * 12.9898f + y * 78.233f + z * 37.719f + seed * 4.71f) * 43758.5453f;
+        return h - Mathf.Floor(h);
+    }
+
+    static float Noise(Vector3 p, int seed)
+    {
+        int x = (int)Mathf.Floor(p.x), y = (int)Mathf.Floor(p.y), z = (int)Mathf.Floor(p.z);
+        float fx = p.x - x, fy = p.y - y, fz = p.z - z;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        fz = fz * fz * (3 - 2 * fz);
+        float a = Mathf.Lerp(Mathf.Lerp(Hash(x, y, z, seed), Hash(x + 1, y, z, seed), fx), Mathf.Lerp(Hash(x, y + 1, z, seed), Hash(x + 1, y + 1, z, seed), fx), fy);
+        float b = Mathf.Lerp(Mathf.Lerp(Hash(x, y, z + 1, seed), Hash(x + 1, y, z + 1, seed), fx), Mathf.Lerp(Hash(x, y + 1, z + 1, seed), Hash(x + 1, y + 1, z + 1, seed), fx), fy);
+        return Mathf.Lerp(a, b, fz);
+    }
+
+    // Depende só da posição, então arestas vizinhas continuam fechadas. Nunca passa da caixa.
     static Vector3 Displace(Vector3 p, int seed)
     {
-        int x = Mathf.RoundToInt(p.x * 6), y = Mathf.RoundToInt(p.y * 6), z = Mathf.RoundToInt(p.z * 6);
-        float h = Mathf.Sin(x * 12.9898f + y * 78.233f + z * 37.719f + seed * 4.71f) * 43758.5453f;
-        h -= Mathf.Floor(h);
-        int edges = (Mathf.Abs(x) == 3 ? 1 : 0) + (Mathf.Abs(y) == 3 ? 1 : 0) + (Mathf.Abs(z) == 3 ? 1 : 0);
-        float bevel = edges == 3 ? 0.86f : edges == 2 ? 0.93f : 1f;
-        return p * (bevel - h * 0.09f);
+        var round = Vector3.Lerp(p, p.normalized * 0.64f, 0.22f);
+        float dent = Noise(p * 3.1f + Vector3.one * 7, seed) * 0.16f + Noise(p * 7.3f + Vector3.one * 3, seed) * 0.06f;
+        var q = round * (1.04f - dent);
+        return new Vector3(Mathf.Clamp(q.x, -0.5f, 0.5f), Mathf.Clamp(q.y, -0.5f, 0.5f), Mathf.Clamp(q.z, -0.5f, 0.5f));
+    }
+
+    static readonly Dictionary<Vector3, Mesh> boxes = new Dictionary<Vector3, Mesh>();
+
+    // Caixa com quinas chanfradas. O chanfro é medido em metros, por isso depende da escala.
+    public static Mesh Chamfered(Vector3 size)
+    {
+        if (boxes.TryGetValue(size, out var cached) && cached) return cached;
+        float bevel = Mathf.Min(0.06f, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * 0.18f);
+        var vertices = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var triangles = new List<int>();
+        float ix = 0.5f - bevel / size.x, iy = 0.5f - bevel / size.y, iz = 0.5f - bevel / size.z;
+
+        // Ponto do canto (sx,sy,sz) recuado em todos os eixos menos um.
+        Vector3 Corner(int axis, int sx, int sy, int sz) => new Vector3(
+            sx * (axis == 0 ? 0.5f : ix), sy * (axis == 1 ? 0.5f : iy), sz * (axis == 2 ? 0.5f : iz));
+
+        void Polygon(Vector3 outward, params Vector3[] points)
+        {
+            int first = vertices.Count;
+            foreach (var p in points)
+            {
+                vertices.Add(p);
+                uvs.Add(Mathf.Abs(outward.x) > 0.5f ? new Vector2(p.z, p.y) : Mathf.Abs(outward.y) > 0.5f ? new Vector2(p.x, p.z) : new Vector2(p.x, p.y));
+            }
+            for (int i = 1; i < points.Length - 1; i++) Triangle(vertices, triangles, first, first + i, first + i + 1, outward);
+        }
+
+        int[] signs = { -1, 1 };
+        foreach (int s in signs)
+        {
+            Polygon(Vector3.right * s, Corner(0, s, -1, -1), Corner(0, s, 1, -1), Corner(0, s, 1, 1), Corner(0, s, -1, 1));
+            Polygon(Vector3.up * s, Corner(1, -1, s, -1), Corner(1, 1, s, -1), Corner(1, 1, s, 1), Corner(1, -1, s, 1));
+            Polygon(Vector3.forward * s, Corner(2, -1, -1, s), Corner(2, 1, -1, s), Corner(2, 1, 1, s), Corner(2, -1, 1, s));
+        }
+        foreach (int a in signs)
+        foreach (int b in signs)
+        {
+            // Chanfros das 12 arestas.
+            Polygon(new Vector3(a, b, 0).normalized, Corner(0, a, b, -1), Corner(0, a, b, 1), Corner(1, a, b, 1), Corner(1, a, b, -1));
+            Polygon(new Vector3(a, 0, b).normalized, Corner(0, a, -1, b), Corner(0, a, 1, b), Corner(2, a, 1, b), Corner(2, a, -1, b));
+            Polygon(new Vector3(0, a, b).normalized, Corner(1, -1, a, b), Corner(1, 1, a, b), Corner(2, 1, a, b), Corner(2, -1, a, b));
+            foreach (int c in signs)
+                Polygon(new Vector3(a, b, c).normalized, Corner(0, a, b, c), Corner(1, a, b, c), Corner(2, a, b, c));
+        }
+        var mesh = Finish("Caixa", vertices, uvs, triangles);
+        boxes[size] = mesh;
+        return mesh;
+    }
+
+    static Mesh shard;
+
+    // Cristal: prisma de seis lados com ponta, em faces chapadas. Ocupa de -0,5 a 0,5.
+    public static Mesh Shard()
+    {
+        if (shard) return shard;
+        var vertices = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var triangles = new List<int>();
+        void Face(params Vector3[] points)
+        {
+            int first = vertices.Count;
+            var middle = Vector3.zero;
+            foreach (var p in points)
+            {
+                vertices.Add(p);
+                uvs.Add(new Vector2(p.x + p.z, p.y));
+                middle += p;
+            }
+            var outward = middle / points.Length;
+            for (int i = 1; i < points.Length - 1; i++) Triangle(vertices, triangles, first, first + i, first + i + 1, outward);
+        }
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.PI / 3, b = (i + 1) * Mathf.PI / 3;
+            Vector3 p = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.5f, q = new Vector3(Mathf.Cos(b), 0, Mathf.Sin(b)) * 0.5f;
+            Vector3 lowP = p * 0.7f + Vector3.down * 0.5f, lowQ = q * 0.7f + Vector3.down * 0.5f;
+            Vector3 highP = p + Vector3.up * 0.2f, highQ = q + Vector3.up * 0.2f;
+            Face(lowP, lowQ, highQ, highP);
+            Face(highP, highQ, Vector3.up * 0.5f);
+        }
+        shard = Finish("Cristal", vertices, uvs, triangles);
+        return shard;
+    }
+
+    static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
+
+    static Texture2D Load(string name)
+    {
+        if (!textures.TryGetValue(name, out var texture))
+            textures[name] = texture = Resources.Load<Texture2D>("Tex/" + name);
+        return texture;
+    }
+
+    public static Material Surface(Color color, float glow, Skin skin)
+    {
+        var material = new Material(Resources.Load<Shader>("Flat")) { color = color };
+        string name = skin == Skin.Rock ? "Rocha" : skin == Skin.Floor ? "Piso" : "Metal";
+        material.SetTexture("_MainTex", Load(name + "_A"));
+        material.SetTexture("_DetailTex", Load(name + "_N"));
+        material.SetFloat("_Tiling", skin == Skin.Rock ? 0.55f : skin == Skin.Floor ? 0.25f : 1.3f);
+        material.SetFloat("_Metal", skin == Skin.Metal ? 0.65f : skin == Skin.Floor ? 0.25f : 0);
+        material.SetFloat("_Glow", glow);
+        material.enableInstancing = true;
+        return material;
     }
 
     public static void Crystals(Transform block, Color color, float glow)
     {
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 4; i++)
         {
             var direction = Random.onUnitSphere;
-            // Empurra o cristal até a face do bloco.
+            // Cada ponto de cristal é um cacho: um grande e dois menores.
             float largest = Mathf.Max(Mathf.Abs(direction.x), Mathf.Max(Mathf.Abs(direction.y), Mathf.Abs(direction.z)));
-            var shard = Game.Shape(PrimitiveType.Cube, direction * (0.48f / largest), new Vector3(0.1f, 0.26f, 0.1f), color, glow + 0.3f, block);
-            shard.transform.localRotation = Quaternion.FromToRotation(Vector3.up, direction);
-            Object.Destroy(shard.GetComponent<Collider>());
+            var root = direction * (0.43f / largest);
+            for (int j = 0; j < 3; j++)
+            {
+                var lean = (direction + Random.insideUnitSphere * (j == 0 ? 0.2f : 0.9f)).normalized;
+                float size = j == 0 ? 1f : 0.6f;
+                var crystal = Game.Shape(PrimitiveType.Cube, root + Random.insideUnitSphere * 0.06f, new Vector3(0.11f, 0.3f, 0.11f) * size, color, glow + 0.25f, block);
+                crystal.transform.localRotation = Quaternion.FromToRotation(Vector3.up, lean);
+                crystal.GetComponent<MeshFilter>().sharedMesh = Shard();
+                Object.Destroy(crystal.GetComponent<Collider>());
+            }
         }
     }
 
-    // Ferramenta presa à câmera: corpo, empunhadura, cano e luzes.
+    // Ferramenta presa à câmera: corpo, empunhadura, cano, bobinas, tanque e luzes.
     public static Transform Tool(Transform camera)
     {
         var root = new GameObject("Ferramenta").transform;
         root.SetParent(camera, false);
-        var metal = new Color(0.22f, 0.25f, 0.32f);
+        var metal = new Color(0.30f, 0.34f, 0.42f);
+        var dark = new Color(0.11f, 0.12f, 0.15f);
         var accent = new Color(1f, 0.5f, 0.15f);
-        Part(root, PrimitiveType.Cube, new Vector3(0, 0, 0), new Vector3(0.11f, 0.1f, 0.3f), metal, 0);
-        Part(root, PrimitiveType.Cube, new Vector3(0, -0.1f, -0.08f), new Vector3(0.06f, 0.14f, 0.07f), metal * 0.6f, 0);
-        Part(root, PrimitiveType.Cube, new Vector3(0, 0.06f, -0.02f), new Vector3(0.05f, 0.03f, 0.22f), accent, 0.2f);
-        var barrel = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.21f), new Vector3(0.07f, 0.08f, 0.07f), metal * 1.4f, 0);
+        Part(root, PrimitiveType.Cube, new Vector3(0, 0, -0.02f), new Vector3(0.11f, 0.1f, 0.24f), metal, 0);
+        Part(root, PrimitiveType.Cube, new Vector3(0, -0.012f, 0.12f), new Vector3(0.085f, 0.075f, 0.1f), dark, 0);
+        var grip = Part(root, PrimitiveType.Cube, new Vector3(0, -0.11f, -0.09f), new Vector3(0.055f, 0.15f, 0.07f), dark, 0);
+        grip.localRotation = Quaternion.Euler(15, 0, 0);
+        Part(root, PrimitiveType.Cube, new Vector3(0, -0.075f, -0.02f), new Vector3(0.015f, 0.015f, 0.1f), dark, 0);
+        Part(root, PrimitiveType.Cube, new Vector3(0, 0.062f, -0.03f), new Vector3(0.045f, 0.028f, 0.19f), accent, 0.05f);
+        foreach (int s in new[] { -1, 1 })
+        {
+            Part(root, PrimitiveType.Cube, new Vector3(s * 0.062f, 0, -0.03f), new Vector3(0.016f, 0.06f, 0.17f), dark, 0);
+            Part(root, PrimitiveType.Cube, new Vector3(s * 0.072f, 0.005f, -0.03f), new Vector3(0.004f, 0.012f, 0.12f), new Color(0.2f, 0.9f, 1f), 1.2f);
+            var rail = Part(root, PrimitiveType.Cube, new Vector3(s * 0.045f, 0.035f, 0.22f), new Vector3(0.014f, 0.018f, 0.2f), metal, 0);
+            rail.localRotation = Quaternion.Euler(0, -s * 6, 0);
+        }
+        var barrel = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.23f), new Vector3(0.045f, 0.09f, 0.045f), metal * 1.3f, 0);
         barrel.localRotation = Quaternion.Euler(90, 0, 0);
         for (int i = 0; i < 3; i++)
-            Part(root, PrimitiveType.Cube, new Vector3(0, 0, 0.17f + i * 0.045f), new Vector3(0.095f, 0.095f, 0.012f), accent, 0.8f);
+        {
+            var coil = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.19f + i * 0.042f), new Vector3(0.076f, 0.007f, 0.076f), accent, 0.9f);
+            coil.localRotation = Quaternion.Euler(90, 0, 0);
+        }
+        var tank = Part(root, PrimitiveType.Cylinder, new Vector3(0, -0.055f, 0.06f), new Vector3(0.05f, 0.05f, 0.05f), accent * 0.7f, 0);
+        tank.localRotation = Quaternion.Euler(90, 0, 0);
+        Part(root, PrimitiveType.Cube, new Vector3(0, 0.083f, -0.1f), new Vector3(0.035f, 0.022f, 0.004f), new Color(0.3f, 1f, 0.6f), 1f);
         return root;
     }
 
@@ -142,7 +302,7 @@ public class Tail : MonoBehaviour
     {
         for (int i = 0; i < parts.Length; i++)
         {
-            var part = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * (0.55f - i * 0.08f), color * (1 - i * 0.1f), 0.4f);
+            var part = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * (0.55f - i * 0.08f), color * (1 - i * 0.1f), 0.3f, null, Skin.Rock);
             Object.Destroy(part.GetComponent<Collider>());
             parts[i] = part.transform;
         }

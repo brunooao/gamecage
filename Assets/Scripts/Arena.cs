@@ -32,7 +32,7 @@ public static class Arena
             // Nada em cima do ponto onde o jogador reaparece.
             if (Vector3.Distance(position, new Vector3(0, 0, -10)) < 4) continue;
             float height = tier % 2 == 0 ? 3 : 2 + (i % 3) * 2;
-            Game.Shape(PrimitiveType.Cube, position + Vector3.up * height / 2, new Vector3(2, height, 2), stone, 0, root);
+            Game.Shape(PrimitiveType.Cube, position + Vector3.up * height / 2, new Vector3(2, height, 2), stone, 0, root, Skin.Floor);
             Game.Shape(PrimitiveType.Cube, position + Vector3.up * (height + 0.1f), new Vector3(2.1f, 0.2f, 2.1f), new Color(0.8f, 0.2f, 0.5f), 0.7f, root);
         }
         return root;

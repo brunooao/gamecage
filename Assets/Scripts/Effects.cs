@@ -52,6 +52,7 @@ public class Effects : MonoBehaviour
         {
             var go = Game.Shape(PrimitiveType.Cube, position, Vector3.one, color, 0.6f, transform);
             Destroy(go.GetComponent<Collider>());
+            go.GetComponent<MeshFilter>().sharedMesh = Models.Shard();
             chunk = new Chunk { View = go.transform };
             chunks.Add(chunk);
         }
