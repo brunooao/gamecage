@@ -1,0 +1,19 @@
+# Primeiro teste (5 de janeiro)
+
+## Abrir
+1. Instale o Unity Hub e o Unity 6.
+2. Baixe a branch `unity-fps` (Code > Download ZIP) e extraia.
+3. No Hub: Add > Add project from disk. Abra e aperte **Play** numa cena vazia.
+4. Se perguntar sobre o novo Input System, aceite (o editor reinicia).
+
+## Se não rodar
+- Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
+- Tela rosa: erro de shader. Mande a mensagem do Console.
+
+## Se rodar, me diga (10 a 20 minutos de jogo)
+1. Um print da superfície e um de dentro da mina.
+2. Andar, pular, gancho e dash: o que parece estranho?
+3. Minerar está gostoso? O laser superaquece cedo demais?
+4. Está escuro ou claro demais? A interface dá para ler?
+5. Quanto tempo levou para invocar o primeiro boss?
+6. O que foi chato?
