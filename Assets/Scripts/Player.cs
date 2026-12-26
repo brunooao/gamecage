@@ -20,6 +20,12 @@ public class Player : MonoBehaviour
     public string Target = "";
     float coyote, shake, pitch, roll, dashTime, dashCooldown, invulnerable, fireTimer;
     int jumps;
+    bool slamming;
+    int dashes = 1;
+    // Habilidades ganhas dos guardiões.
+    public bool CanSlam => Game.I.Save.bossTier >= 2;
+    public bool CanGlide => Game.I.Save.bossTier >= 3;
+    int MaxDashes => Game.I.Save.bossTier >= 4 ? 2 : 1;
     int AirJumps => Modules.Has(Modules.Jump) ? 2 : 1;
     bool hooked, sliding, wallRunning;
 
@@ -79,6 +85,7 @@ public class Player : MonoBehaviour
         body.enabled = true;
         velocity = Vector3.zero;
         hooked = false;
+        slamming = false;
         Heat = 0;
         Overheated = false;
         Health = MaxHealth;
@@ -195,13 +202,19 @@ public class Player : MonoBehaviour
         if (wallRunning) velocity.y = Mathf.Max(velocity.y, -1.5f);
 
         float mobility = 1 + Game.I.Save.mobility * 0.15f;
-        if (Controls.Dash && dashCooldown <= 0)
+        if (dashCooldown <= 0 && dashes < MaxDashes)
+        {
+            dashes++;
+            if (dashes < MaxDashes) dashCooldown = 1.2f / mobility;
+        }
+        if (Controls.Dash && dashes > 0 && dashTime <= 0)
         {
             Vector3 dir = wish.sqrMagnitude > 0 ? wish.normalized : transform.forward;
             velocity = dir * 24 * mobility;
             dashTime = 0.18f;
             invulnerable = 0.35f;
-            dashCooldown = 1.2f / mobility;
+            if (dashes == MaxDashes) dashCooldown = 1.2f / mobility;
+            dashes--;
         }
         if (dashTime > 0)
         {
@@ -211,10 +224,38 @@ public class Player : MonoBehaviour
         }
 
         Hook(dt, mobility);
+        // Planar: segure o pulo durante a queda.
+        if (CanGlide && !grounded && !hooked && Controls.JumpHeld && velocity.y < -3) velocity.y = -3;
+        // Impacto: agache no ar para descer como um martelo e abrir o chão.
+        if (CanSlam && !grounded && Controls.SlidePressed && !slamming)
+        {
+            slamming = true;
+            hooked = false;
+        }
+        if (slamming) velocity = new Vector3(0, -34, 0);
         var flags = body.Move(velocity * dt);
+        if (slamming && (flags & CollisionFlags.Below) != 0) Slam();
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0;
         if ((flags & CollisionFlags.Sides) != 0) { velocity.x = body.velocity.x; velocity.z = body.velocity.z; }
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 75 + Mathf.Min(velocity.magnitude, 30) * 0.6f, 6 * dt);
+    }
+
+    void Slam()
+    {
+        slamming = false;
+        velocity = Vector3.zero;
+        invulnerable = 0.3f;
+        Shake(0.45f);
+        Game.I.Sound.Boom();
+        float damage = 80 + Game.I.Save.laser * 20;
+        Effects.Burst(transform.position + Vector3.down * 0.8f, new Color(1f, 0.7f, 0.3f), 25, 7);
+        if (Physics.Raycast(transform.position, Vector3.down, out var hit, 2))
+        {
+            var block = hit.collider.GetComponent<Block>();
+            if (block) Game.I.World.Damage(block, damage, 1.6f);
+        }
+        foreach (var enemy in Enemy.All.ToArray())
+            if (Vector3.Distance(enemy.transform.position, transform.position) < 3.5f) enemy.Hurt(damage);
     }
 
     void Hook(float dt, float mobility)

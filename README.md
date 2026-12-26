@@ -51,5 +51,11 @@ Cada setor tem um puzzle na arena: placas que precisam de peso (você ou máquin
 - **Profundidade:** bônus na primeira vez em cada camada.
 - **Vermes explosivos:** aparecem abaixo de 16 m; acerte antes que encostem.
 
+## Recompensas dos guardiões
+1. Canhão de pulso (V).
+2. Impacto: Ctrl ou C no ar.
+3. Planador: segure Espaço na queda.
+4. Dash duplo.
+
 ## Gerar o .exe
 **File > Build Profiles > Windows > Build**. Antes, salve a cena vazia e adicione-a à lista de cenas.

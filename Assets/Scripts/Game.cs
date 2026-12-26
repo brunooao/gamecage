@@ -283,7 +283,8 @@ public partial class Game : MonoBehaviour
         offer = null;
         Save.quotaOre = 0;
         Save.ore += 100 * Save.bossTier;
-        Banner(Save.bossTier == 1 ? "CANHÃO DE PULSO OBTIDO (tecla V)" : "GUARDIÃO DESTRUÍDO");
+        string[] rewards = { "CANHÃO DE PULSO OBTIDO (tecla V)", "IMPACTO OBTIDO (Ctrl no ar)", "PLANADOR OBTIDO (segure Espaço)", "DASH DUPLO OBTIDO", "GUARDIÃO DESTRUÍDO" };
+        Banner(rewards[Mathf.Min(Save.bossTier, rewards.Length) - 1]);
         Sound.Boom();
         Boss = null;
         if (Save.bossTier == Sector.All.Length) { won = true; Lock(false); }

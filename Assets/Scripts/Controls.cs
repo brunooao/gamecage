@@ -13,6 +13,8 @@ public static class Controls
     public static Vector2 Move => new Vector2(Axis(K.dKey.isPressed, K.aKey.isPressed), Axis(K.wKey.isPressed, K.sKey.isPressed));
     public static Vector2 Look => M.delta.ReadValue() * 0.08f;
     public static bool Jump => K.spaceKey.wasPressedThisFrame;
+    public static bool JumpHeld => K.spaceKey.isPressed;
+    public static bool SlidePressed => K.leftCtrlKey.wasPressedThisFrame || K.cKey.wasPressedThisFrame;
     public static bool Sprint => K.leftShiftKey.isPressed;
     public static bool Slide => K.leftCtrlKey.isPressed || K.cKey.isPressed;
     public static bool Dash => K.qKey.wasPressedThisFrame;
@@ -37,6 +39,8 @@ public static class Controls
     public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
     public static bool Jump => Input.GetKeyDown(KeyCode.Space);
+    public static bool JumpHeld => Input.GetKey(KeyCode.Space);
+    public static bool SlidePressed => Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.C);
     public static bool Sprint => Input.GetKey(KeyCode.LeftShift);
     public static bool Slide => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
     public static bool Dash => Input.GetKeyDown(KeyCode.Q);
