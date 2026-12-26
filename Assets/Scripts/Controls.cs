@@ -36,6 +36,7 @@ public static class Controls
     public static bool PlaceRefinery => K.digit4Key.wasPressedThisFrame;
     public static bool Improve => K.uKey.wasPressedThisFrame;
     public static bool PlaceBelt => K.digit5Key.wasPressedThisFrame;
+    public static bool BeltHeld => K.digit5Key.isPressed;
 #else
     public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
@@ -63,5 +64,6 @@ public static class Controls
     public static bool PlaceRefinery => Input.GetKeyDown(KeyCode.Alpha4);
     public static bool Improve => Input.GetKeyDown(KeyCode.U);
     public static bool PlaceBelt => Input.GetKeyDown(KeyCode.Alpha5);
+    public static bool BeltHeld => Input.GetKey(KeyCode.Alpha5);
 #endif
 }

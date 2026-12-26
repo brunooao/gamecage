@@ -55,7 +55,7 @@ public class BeltItem : MonoBehaviour
     public int Value;
     Machine belt;
     Vector3 goal, start;
-    float throwTime = 1;
+    float throwTime = 1, age;
 
     void OnEnable() => All.Add(this);
     void OnDisable() => All.Remove(this);
@@ -70,7 +70,9 @@ public class BeltItem : MonoBehaviour
     void Update()
     {
         if (Game.I.MenuOpen) return;
-        if (!belt) { Deliver(1); return; }
+        // Em circuito fechado o item seria eterno: entrega depois de um tempo.
+        age += Time.deltaTime;
+        if (!belt || age > 60) { Deliver(1); return; }
         var top = belt.transform.position + Vector3.up * 0.12f;
         if (throwTime < 1)
         {

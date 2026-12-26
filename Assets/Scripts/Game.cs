@@ -16,6 +16,7 @@ public class SaveData
     public int vaultsOpened;
     public float charge;
     public int contract, contractProgress, deepest;
+    public int tips;
     public int blocksMined, kills, bestCombo, chests, deaths, feats;
     public float sectorStart;
     public System.Collections.Generic.List<float> sectorMinutes = new System.Collections.Generic.List<float>();
@@ -114,8 +115,10 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceRefinery) Place(Machine.Refinery);
         if (Controls.Improve) Improve();
         if (Controls.PlaceBelt) Place(Machine.Belt);
+        else if (Controls.BeltHeld) Place(Machine.Belt, true);
         CheckDepth();
         CheckFeats();
+        CheckTips();
         comboTimer -= Time.deltaTime;
         if (comboTimer <= 0) combo = 0;
         scanTimer -= Time.deltaTime;
@@ -181,7 +184,7 @@ public partial class Game : MonoBehaviour
     }
 
     // Instala no chão que o jogador está mirando.
-    void Place(int kind)
+    void Place(int kind, bool dragging = false)
     {
         var view = Camera.main.transform;
         bool usesCopper = Machine.UsesCopper(kind);
@@ -198,6 +201,8 @@ public partial class Game : MonoBehaviour
             var existing = Belts.At(point, 0.3f);
             if (existing)
             {
+                // Arrastando, não troca a direção do que já existe.
+                if (dragging) return;
                 Save.ore += Machine.Costs[kind];
                 Save.machines.Remove(existing.Data);
                 Destroy(existing.gameObject);
@@ -206,7 +211,7 @@ public partial class Game : MonoBehaviour
         var data = new MachineData { kind = kind, position = point + Vector3.up * 0.2f, direction = Belts.Facing(view.forward) };
         Save.machines.Add(data);
         Spawn(data);
-        Persist();
+        if (!dragging) Persist();
     }
 
     Machine NearestMachine()

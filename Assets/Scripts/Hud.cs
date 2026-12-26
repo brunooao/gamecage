@@ -247,6 +247,12 @@ public partial class Game
             Write(new Rect(W / 2 - 280, H * 0.22f + 7, 560, 34), banner, big, Accent);
         }
 
+        if (tip >= 0 && Time.time < tipTime)
+        {
+            Box(new Rect(W / 2 - 320, H - 122, 640, 34), Panel);
+            Write(new Rect(W / 2 - 320, H - 122, 640, 34), TipTexts[tip], center, Color.white);
+        }
+
         // Mira, alvo e calor.
         bool hit = Time.time < hitTime;
         Write(new Rect(W / 2 - 20, H / 2 - 20, 40, 40), hit ? "✕" : "+", big, hit ? Color.red : Color.white);
@@ -254,7 +260,7 @@ public partial class Game
         if (Player.Heat > 0.01f) Bar(new Rect(W / 2 - 80, H / 2 + 34, 160, 10), Player.Heat, Player.Overheated ? Color.red : Accent);
 
         var nearby = NearestMachine();
-        if (nearby && nearby.Data.level >= Machine.MaxLevel) nearby = null;
+        if (nearby && (nearby.Data.level >= Machine.MaxLevel || nearby.Data.kind == Machine.Belt)) nearby = null;
 
         // Barra de ferramentas.
         string[] slots =
