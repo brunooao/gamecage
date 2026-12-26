@@ -73,6 +73,7 @@ public partial class Game : MonoBehaviour
         RenderSettings.fogDensity = 0.015f;
 
         Sound = gameObject.AddComponent<Sound>();
+        gameObject.AddComponent<Music>();
 
         World = new GameObject("World").AddComponent<World>();
         Player = new GameObject("Player").AddComponent<Player>();
