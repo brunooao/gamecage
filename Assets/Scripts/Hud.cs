@@ -6,6 +6,10 @@ public partial class Game
     static readonly string[] Names = { "Dano do laser", "Raio de explosão", "Mobilidade", "Mini-drone", "Vida máxima" };
     static readonly string[] Hints = { "Quebra e fere mais", "Atinge blocos vizinhos", "Dash e gancho melhores", "Minera sozinho ao seu lado", "+25 de vida" };
 
+    // Raio, mobilidade, drones e vida têm teto; o dano do laser não.
+    static readonly int[] Caps = { int.MaxValue, 5, 5, 6, 20 };
+    static readonly int[] BaseCost = { 20, 150, 60, 100, 25 };
+
     static readonly Color Panel = new Color(0.04f, 0.05f, 0.09f, 0.82f);
     static readonly Color Accent = new Color(1f, 0.55f, 0.15f);
     static readonly Color Soft = new Color(0.65f, 0.72f, 0.85f);
@@ -288,9 +292,11 @@ public partial class Game
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
         for (int i = 0; i < Names.Length; i++)
         {
-            int cost = 20 * (levels[i] + 1) * (levels[i] + 1);
-            GUI.enabled = Save.ore >= cost;
-            if (Button(x + 30, y + 86 + i * 58, 460, 50, $"{Names[i]}  nv {levels[i]}  ·  {cost}\n{Hints[i]}")) Buy(i, cost);
+            int cost = BaseCost[i] * (levels[i] + 1) * (levels[i] + 1);
+            bool maxed = levels[i] >= Caps[i];
+            GUI.enabled = !maxed && Save.ore >= cost;
+            string price = maxed ? "MÁXIMO" : cost.ToString();
+            if (Button(x + 30, y + 86 + i * 58, 460, 50, $"{Names[i]}  nv {levels[i]}  ·  {price}\n{Hints[i]}")) Buy(i, cost);
         }
         GUI.enabled = true;
         string times = $"Tempo de jogo: {(int)(Save.playSeconds / 60)} min";
