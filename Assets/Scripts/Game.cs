@@ -38,6 +38,7 @@ public partial class Game : MonoBehaviour
     System.Collections.Generic.List<(Vector3 position, BlockType type)> scan;
     int drones;
     public Sound Sound;
+    public Machine Feeding; // perfuratriz que está quebrando agora
     Vault vault;
     bool paused;
     float bannerTime;
@@ -112,6 +113,7 @@ public partial class Game : MonoBehaviour
         if (Controls.Recall) Recall();
         if (Controls.PlaceRefinery) Place(Machine.Refinery);
         if (Controls.Improve) Improve();
+        if (Controls.PlaceBelt) Place(Machine.Belt);
         CheckDepth();
         CheckFeats();
         comboTimer -= Time.deltaTime;
@@ -188,7 +190,20 @@ public partial class Game : MonoBehaviour
         Save.ore -= Machine.Costs[kind];
         if (usesCopper) Save.copper -= Machine.Materials[kind];
         else Save.coal -= Machine.Materials[kind];
-        var data = new MachineData { kind = kind, position = hit.point + Vector3.up * 0.2f };
+        var point = hit.point;
+        if (kind == Machine.Belt)
+        {
+            point = Belts.Snap(point);
+            // Instalar sobre uma esteira só muda a direção dela, sem custo.
+            var existing = Belts.At(point, 0.3f);
+            if (existing)
+            {
+                Save.ore += Machine.Costs[kind];
+                Save.machines.Remove(existing.Data);
+                Destroy(existing.gameObject);
+            }
+        }
+        var data = new MachineData { kind = kind, position = point + Vector3.up * 0.2f, direction = Belts.Facing(view.forward) };
         Save.machines.Add(data);
         Spawn(data);
         Persist();
@@ -209,7 +224,7 @@ public partial class Game : MonoBehaviour
     void Improve()
     {
         var machine = NearestMachine();
-        if (!machine || machine.Data.level >= Machine.MaxLevel) return;
+        if (!machine || machine.Data.kind == Machine.Belt || machine.Data.level >= Machine.MaxLevel) return;
         int cost = Machine.UpgradeCost(machine.Data.level);
         if (Save.ore < cost || Save.copper < 5) return;
         Save.ore -= cost;
@@ -262,8 +277,17 @@ public partial class Game : MonoBehaviour
         }
         int gain = Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
         if (type.Ore && Modules.Has(Modules.Siphon)) Player.Health = Mathf.Min(Player.MaxHealth, Player.Health + 2);
-        Save.ore += gain;
-        if (type.Ore) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
+        var belt = Feeding && type.Ore && BeltItem.All.Count < 80 ? Belts.Intake(Feeding.transform.position) : null;
+        if (belt)
+        {
+            var cube = Shape(PrimitiveType.Cube, Feeding.transform.position, Vector3.one * 0.28f, type.Color, type.Glow + 0.3f);
+            Destroy(cube.GetComponent<Collider>());
+            var item = cube.AddComponent<BeltItem>();
+            item.Value = gain;
+            item.Launch(Feeding.transform.position + Vector3.up, belt);
+        }
+        else Save.ore += gain;
+        if (type.Ore && !belt) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
         Sound.Break(type.Ore);
         if (type.Name == Sector.Current.Ore && ++Save.quotaOre == Sector.Current.Quota) Banner("OBJETIVO COMPLETO");
         if (type.Name == "Carvão") Save.coal++;
@@ -307,6 +331,7 @@ public partial class Game : MonoBehaviour
             machine.transform.position = machine.Data.position = position;
         }
         foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
+        foreach (var item in BeltItem.All.ToArray()) Destroy(item.gameObject);
         Player.Respawn();
         Persist();
     }
@@ -341,7 +366,7 @@ public partial class Game : MonoBehaviour
         Sound.Click();
     }
 
-    void Popup(Vector3 position, string text, Color color)
+    public void Popup(Vector3 position, string text, Color color)
     {
         if (popups.Count > 30) popups.RemoveAt(0);
         popups.Add((position, text, color, Time.time));

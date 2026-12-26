@@ -119,7 +119,7 @@ public partial class Game
     {
         "WASD andar · Shift correr · Espaço pular (duas vezes)", "Ctrl ou C deslizar · Q dash · corra junto à parede",
         "Botão esquerdo atirar · direito gancho", "V trocar arma · F carga sísmica · E scanner · H kit",
-        "1 perfuratriz · 2 torre · 3 gerador · 4 refinaria", "U melhorar máquina · X recolher",
+        "1 perfuratriz · 2 torre · 3 gerador · 4 refinaria · 5 esteira", "U melhorar máquina · X recolher",
         "B invocar boss · R voltar ao topo · Tab upgrades",
     };
 
@@ -259,7 +259,7 @@ public partial class Game
         // Barra de ferramentas.
         string[] slots =
         {
-            "1 Perfuratriz\n120 + 10 carvão", "2 Torre\n200 + 10 cobre", "3 Gerador\n150 + 20 carvão", "4 Refinaria\n300 + 15 cobre",
+            "1 Perfuratriz\n120 + 10 carvão", "2 Torre\n200 + 10 cobre", "3 Gerador\n150 + 20 carvão", "4 Refinaria\n300 + 15 cobre", "5 Esteira\n10",
             "F Carga\n" + (bombCooldown > 0 ? $"{bombCooldown:0} s" : "pronta"), "E Scanner\n" + (scanCooldown > 0 ? $"{scanCooldown:0} s" : "pronto"),
             "H Kit\n40 + 3 carvão", Save.bossTier > 0 ? "V Arma\n" + (Player.Cannon ? "canhão" : "laser") : "V Arma\n1º guardião",
         };

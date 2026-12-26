@@ -3,7 +3,8 @@ using UnityEngine;
 [System.Serializable]
 public class MachineData
 {
-    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria
+    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria, 4 = esteira
+    public int direction; // para onde a esteira leva (0 a 3)
     public int level; // melhorias compradas (0 a 2)
     public int spent; // minério gasto em melhorias, devolvido ao recolher
     public Vector3 position;
@@ -13,15 +14,16 @@ public class MachineData
 // Perfuratriz cava para baixo; torre atira em inimigos. Ambas descem se o chão sumir.
 public class Machine : MonoBehaviour
 {
-    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3;
+    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4;
+    readonly Transform[] arrows = new Transform[3];
     public const int MaxLevel = 2;
     public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery;
     public static int UpgradeCost(int level) => 200 * (level + 1) * Sector.Current.ValueMultiplier;
     float Power => 1 + Data.level;
     public const float PowerRange = 14;
     public static readonly System.Collections.Generic.List<Machine> All = new System.Collections.Generic.List<Machine>();
-    public static readonly int[] Costs = { 120, 200, 150, 300 };
-    public static readonly int[] Materials = { 10, 10, 20, 15 }; // carvão, cobre, carvão, cobre
+    public static readonly int[] Costs = { 120, 200, 150, 300, 10 };
+    public static readonly int[] Materials = { 10, 10, 20, 15, 0 }; // carvão, cobre, carvão, cobre, nada
     public MachineData Data;
     float timer, beamTime, fuel;
     LineRenderer beam;
@@ -30,7 +32,7 @@ public class Machine : MonoBehaviour
     void OnEnable() => All.Add(this);
     void OnDisable() => All.Remove(this);
 
-    bool Powered
+    public bool Powered
     {
         get
         {
@@ -42,6 +44,7 @@ public class Machine : MonoBehaviour
 
     void Start()
     {
+        if (Data.kind == Belt) { BuildBelt(); return; }
         bool drill = Data.kind == Drill;
         var color = drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : Data.kind == Refinery ? new Color(1f, 0.35f, 0.7f) : new Color(0.3f, 1f, 0.5f);
         Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.6f, 0.4f, 0.6f), color * 0.5f, 0);
@@ -63,6 +66,16 @@ public class Machine : MonoBehaviour
         beam.material = new Material(Resources.Load<Shader>("Flat")) { color = color };
         beam.widthMultiplier = 0.05f;
         beam.enabled = false;
+    }
+
+    void BuildBelt()
+    {
+        transform.rotation = Quaternion.Euler(0, Data.direction * 90, 0);
+        Part(PrimitiveType.Cube, Vector3.down * 0.13f, new Vector3(0.96f, 0.14f, 1f), new Color(0.12f, 0.13f, 0.17f), 0);
+        foreach (int s in new[] { -1, 1 })
+            Part(PrimitiveType.Cube, new Vector3(s * 0.46f, -0.04f, 0), new Vector3(0.08f, 0.1f, 1f), new Color(0.45f, 0.5f, 0.6f), 0);
+        for (int i = 0; i < arrows.Length; i++)
+            arrows[i] = Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.5f, 0.02f, 0.07f), new Color(1f, 0.6f, 0.15f), 0.7f);
     }
 
     public void Upgrade()
@@ -96,18 +109,20 @@ public class Machine : MonoBehaviour
     {
         if (Game.I.MenuOpen) return;
         float dt = Time.deltaTime;
+        if (Data.kind == Belt)
+        {
+            Settle(dt);
+            float speed = Powered ? 4 : 2;
+            for (int i = 0; i < arrows.Length; i++)
+                arrows[i].localPosition = new Vector3(0, -0.05f, Mathf.Repeat(Time.time * speed + i / 3f, 1) - 0.5f);
+            return;
+        }
         beamTime -= dt;
         if (beamTime <= 0) beam.enabled = false;
         bool powered = Powered;
         if (Data.kind != Turret) head.Rotate(0, (powered ? 540 : 180) * dt, 0);
 
-        bool ground = Physics.Raycast(transform.position, Vector3.down, out var hit, World.Depth + 5);
-        if (ground && !(hit.collider is CharacterController) && !hit.collider.GetComponent<Enemy>())
-        {
-            var position = transform.position;
-            position.y = Mathf.MoveTowards(position.y, hit.point.y + 0.2f, 6 * dt);
-            transform.position = Data.position = position;
-        }
+        bool ground = Settle(dt, out var hit);
 
         if (Data.kind == Generator)
         {
@@ -133,7 +148,9 @@ public class Machine : MonoBehaviour
             var block = ground ? hit.collider.GetComponent<Block>() : null;
             if (!block) return;
             Fire(block.transform.position);
+            Game.I.Feeding = this;
             Game.I.World.Damage(block, (15 + Game.I.Save.laser * 4) * Power, 0, false);
+            Game.I.Feeding = null;
         }
         else
         {
@@ -153,6 +170,21 @@ public class Machine : MonoBehaviour
                 Game.I.Boss.Hurt(damage);
             }
         }
+    }
+
+    void Settle(float dt) => Settle(dt, out _);
+
+    // Desce até encontrar chão.
+    bool Settle(float dt, out RaycastHit hit)
+    {
+        bool ground = Physics.Raycast(transform.position, Vector3.down, out hit, World.Depth + 5);
+        if (ground && !(hit.collider is CharacterController) && !hit.collider.GetComponent<Enemy>())
+        {
+            var position = transform.position;
+            position.y = Mathf.MoveTowards(position.y, hit.point.y + 0.2f, 6 * dt);
+            transform.position = Data.position = position;
+        }
+        return ground;
     }
 
     void Fire(Vector3 target)

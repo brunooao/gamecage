@@ -235,6 +235,8 @@ public class Player : MonoBehaviour
             hooked = false;
         }
         if (slamming) velocity = new Vector3(0, -34, 0);
+        var carrier = grounded ? Belts.At(transform.position + Vector3.down * 0.7f) : null;
+        if (carrier) body.Move(Belts.Directions[carrier.Data.direction] * (carrier.Powered ? 6 : 3) * dt);
         var flags = body.Move(velocity * dt);
         if (slamming && (flags & CollisionFlags.Below) != 0) Slam();
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0;

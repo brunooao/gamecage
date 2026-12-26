@@ -21,6 +21,7 @@
 | Perfuratriz (120 + 10 carvão) / torre (200 + 10 cobre) | 1 / 2, mirando o chão |
 | Gerador (150 + 20 carvão): dobra o ritmo num raio de 14 m, gasta 1 carvão a cada 20 s | 3 |
 | Refinaria (300 + 15 cobre): transforma carvão em minério | 4 |
+| Esteira (10): leva o minério da perfuratriz; aponta para onde você olha. Na refinaria vale o dobro | 5 |
 | Melhorar máquina próxima (até 2 vezes) | U |
 | Recolher máquina próxima (devolve o custo) | X |
 | Carga sísmica (recarrega em 10 s) | F |

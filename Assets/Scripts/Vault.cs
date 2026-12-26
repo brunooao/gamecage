@@ -100,7 +100,7 @@ public class Vault : MonoBehaviour
     {
         if (Near(Game.I.Player.transform.position, plate)) return true;
         foreach (var machine in Machine.All)
-            if (Near(machine.transform.position, plate)) return true;
+            if (machine.Data.kind != Machine.Belt && Near(machine.transform.position, plate)) return true;
         return false;
     }
 

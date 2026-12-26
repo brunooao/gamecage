@@ -16,7 +16,7 @@ public partial class Game
         ("Caçador de arcas: abra 10", 10, 1000),
     };
 
-    int FeatValue(int i) => i <= 2 ? Save.blocksMined : i <= 4 ? Save.kills : i <= 6 ? Save.bestCombo : i == 7 ? Save.machines.Count : Save.chests;
+    int FeatValue(int i) => i <= 2 ? Save.blocksMined : i <= 4 ? Save.kills : i <= 6 ? Save.bestCombo : i == 7 ? Save.machines.FindAll(m => m.kind != Machine.Belt).Count : Save.chests;
 
     void CheckFeats()
     {
