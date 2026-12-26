@@ -16,4 +16,5 @@
 3. Minerar está gostoso? O laser superaquece cedo demais?
 4. Está escuro ou claro demais? A interface dá para ler?
 5. Quanto tempo levou para invocar o primeiro boss?
-6. O que foi chato?
+6. Monte uma perfuratriz, uma esteira (segure 5) e uma refinaria: o minério chega? A esteira aponta para o lado esperado?
+7. O que foi chato?

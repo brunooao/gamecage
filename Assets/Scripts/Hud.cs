@@ -311,6 +311,9 @@ public partial class Game
         Save = new SaveData();
         foreach (var d in FindObjectsByType<Drone>(FindObjectsSortMode.None)) Destroy(d.gameObject);
         drones = 0;
+        foreach (var item in BeltItem.All.ToArray()) Destroy(item.gameObject);
+        combo = 0;
+        tip = -1;
         foreach (var m in FindObjectsByType<Machine>(FindObjectsSortMode.None)) Destroy(m.gameObject);
         foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
         if (Boss) Destroy(Boss.gameObject);
