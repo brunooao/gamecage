@@ -78,6 +78,7 @@ public partial class Game : MonoBehaviour
         World = new GameObject("World").AddComponent<World>();
         Player = new GameObject("Player").AddComponent<Player>();
         gameObject.AddComponent<Spawner>();
+        gameObject.AddComponent<Hazards>();
         vault = new GameObject("Cofre").AddComponent<Vault>();
     }
 

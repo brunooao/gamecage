@@ -7,7 +7,8 @@ public class Enemy : MonoBehaviour
     public static readonly List<Enemy> All = new List<Enemy>();
     public float Health;
     public int Level;
-    public bool Spitter, Bomber;
+    public bool Spitter, Bomber, Splitter, Phantom;
+    float blink = 4;
     float biteTimer, spitTimer = 3;
 
     void OnEnable() => All.Add(this);
@@ -20,6 +21,15 @@ public class Enemy : MonoBehaviour
         biteTimer -= Time.deltaTime;
         spitTimer -= Time.deltaTime;
         transform.LookAt(Game.I.Player.transform.position);
+        // Espectros do Núcleo saltam para perto de tempos em tempos.
+        blink -= Time.deltaTime;
+        if (Phantom && blink <= 0 && to.magnitude > 4)
+        {
+            blink = 4;
+            Effects.Burst(transform.position, new Color(0.7f, 0.4f, 1f), 10);
+            transform.position += to * 0.6f;
+            Effects.Burst(transform.position, new Color(0.7f, 0.4f, 1f), 10);
+        }
         if (Spitter && spitTimer <= 0 && to.magnitude < 12)
         {
             spitTimer = 3;
@@ -55,7 +65,20 @@ public class Enemy : MonoBehaviour
         Game.I.Progress(Game.Kills, 1);
         Game.I.Save.ore += 10 * (Level + 1) * Sector.Current.ValueMultiplier;
         World.Burst(transform.position, new Color(1f, 0.3f, 0.5f), 12);
+        if (Splitter) Split();
         Destroy(gameObject);
+    }
+
+    // Vermes de cristal viram dois pequenos e rápidos.
+    void Split()
+    {
+        foreach (int s in new[] { -1, 1 })
+        {
+            var body = Game.Shape(PrimitiveType.Sphere, transform.position + Vector3.right * s * 0.6f, Vector3.one * 0.45f, new Color(0.3f, 0.9f, 1f), 0.9f);
+            var small = body.AddComponent<Enemy>();
+            small.Level = Level + 1;
+            small.Health = 15 * (Level + 1) * Sector.Current.Hardness;
+        }
     }
 }
 
@@ -84,7 +107,10 @@ public class Spawner : MonoBehaviour
         bool spitter = !armored && Sector.Index >= 2 && Random.value < 0.3f;
         // Abaixo de 16 m aparecem os explosivos: acerte antes que encostem.
         bool bomber = !armored && !spitter && level >= 2 && Random.value < 0.2f;
-        var color = bomber ? new Color(1f, 0.55f, 0.05f) : armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
+        // Geodo tem vermes que se dividem; o Núcleo, espectros.
+        bool splitter = !armored && !spitter && !bomber && Sector.Index >= 2 && Random.value < 0.25f;
+        bool phantom = !armored && !spitter && !bomber && !splitter && Sector.Index >= 4 && Random.value < 0.4f;
+        var color = splitter ? new Color(0.3f, 0.9f, 1f) : phantom ? new Color(0.7f, 0.4f, 1f) : bomber ? new Color(1f, 0.55f, 0.05f) : armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
         var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, position, Vector3.one * (armored ? 1f : 0.7f), color, 0.8f);
         var enemy = body.AddComponent<Enemy>();
         body.AddComponent<Tail>().Build(color);
@@ -97,6 +123,8 @@ public class Spawner : MonoBehaviour
         enemy.Level = level;
         enemy.Spitter = spitter;
         enemy.Bomber = bomber;
+        enemy.Splitter = splitter;
+        enemy.Phantom = phantom;
         enemy.Health = 30 * (level + 1) * Sector.Current.Hardness * (armored ? 3 : 1);
     }
 }
