@@ -219,20 +219,24 @@ public partial class Game
         Write(new Rect(W / 2 + 22, H / 2 - 12, 240, 24), Player.Target, small, Soft);
         if (Player.Heat > 0.01f) Bar(new Rect(W / 2 - 80, H / 2 + 34, 160, 10), Player.Heat, Player.Overheated ? Color.red : Accent);
 
+        var nearby = NearestMachine();
+        if (nearby && nearby.Data.level >= Machine.MaxLevel) nearby = null;
+
         // Barra de ferramentas.
         string[] slots =
         {
-            "1 Perfuratriz\n120 + 10 carvão", "2 Torre\n200 + 10 cobre", "3 Gerador\n150 + 20 carvão",
+            "1 Perfuratriz\n120 + 10 carvão", "2 Torre\n200 + 10 cobre", "3 Gerador\n150 + 20 carvão", "4 Refinaria\n300 + 15 cobre",
             "F Carga\n" + (bombCooldown > 0 ? $"{bombCooldown:0} s" : "pronta"), "E Scanner\n" + (scanCooldown > 0 ? $"{scanCooldown:0} s" : "pronto"),
             "H Kit\n40 + 3 carvão", Save.bossTier > 0 ? "V Arma\n" + (Player.Cannon ? "canhão" : "laser") : "V Arma\n1º guardião",
         };
-        float x = W / 2 - slots.Length * 62;
+        float step = Mathf.Min(124, (W - 16) / slots.Length);
+        float x = W / 2 - slots.Length * step / 2;
         for (int i = 0; i < slots.Length; i++)
         {
-            Box(new Rect(x + i * 124, H - 58, 118, 46), Panel);
-            Write(new Rect(x + i * 124, H - 58, 118, 46), slots[i], center, Soft);
+            Box(new Rect(x + i * step, H - 58, step - 6, 46), Panel);
+            Write(new Rect(x + i * step, H - 58, step - 6, 46), slots[i], small, Soft);
         }
-        Write(new Rect(16, H - 82, 600, 22), "Tab upgrades · Esc pausa · X recolher · R topo", small, Soft);
+        Write(new Rect(16, H - 82, 600, 22), nearby ? $"U melhorar ({Machine.UpgradeCost(nearby.Data.level)} + 5 cobre) · X recolher" : "Tab upgrades · Esc pausa · X recolher · R topo", small, Soft);
     }
 
     void UpgradeScreen()

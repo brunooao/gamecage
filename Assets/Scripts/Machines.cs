@@ -3,7 +3,8 @@ using UnityEngine;
 [System.Serializable]
 public class MachineData
 {
-    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador
+    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria
+    public int level; // melhorias compradas (0 a 2)
     public Vector3 position;
 }
 
@@ -11,11 +12,15 @@ public class MachineData
 // Perfuratriz cava para baixo; torre atira em inimigos. Ambas descem se o chão sumir.
 public class Machine : MonoBehaviour
 {
-    public const int Drill = 0, Turret = 1, Generator = 2;
+    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3;
+    public const int MaxLevel = 2;
+    public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery;
+    public static int UpgradeCost(int level) => 200 * (level + 1) * Sector.Current.ValueMultiplier;
+    float Power => 1 + Data.level;
     public const float PowerRange = 14;
     public static readonly System.Collections.Generic.List<Machine> All = new System.Collections.Generic.List<Machine>();
-    public static readonly int[] Costs = { 120, 200, 150 };
-    public static readonly int[] Materials = { 10, 10, 20 }; // carvão, cobre, carvão
+    public static readonly int[] Costs = { 120, 200, 150, 300 };
+    public static readonly int[] Materials = { 10, 10, 20, 15 }; // carvão, cobre, carvão, cobre
     public MachineData Data;
     float timer, beamTime, fuel;
     LineRenderer beam;
@@ -37,7 +42,7 @@ public class Machine : MonoBehaviour
     void Start()
     {
         bool drill = Data.kind == Drill;
-        var color = drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : new Color(0.3f, 1f, 0.5f);
+        var color = drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : Data.kind == Refinery ? new Color(1f, 0.35f, 0.7f) : new Color(0.3f, 1f, 0.5f);
         Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.6f, 0.4f, 0.6f), color * 0.5f, 0);
         head = Part(drill ? PrimitiveType.Cylinder : PrimitiveType.Sphere, Vector3.up * 0.4f, Vector3.one * 0.35f, color, 0.6f);
         var steel = new Color(0.2f, 0.23f, 0.3f);
@@ -52,10 +57,25 @@ public class Machine : MonoBehaviour
             for (int i = 0; i < 3; i++)
                 Child(drill ? PrimitiveType.Cube : PrimitiveType.Cylinder, new Vector3(0, 0.6f + i * 0.45f, 0),
                     drill ? Vector3.one * (0.8f - i * 0.22f) : new Vector3(1.5f, 0.07f, 1.5f), drill ? steel : color);
+        ShowLevel();
         beam = gameObject.AddComponent<LineRenderer>();
         beam.material = new Material(Resources.Load<Shader>("Flat")) { color = color };
         beam.widthMultiplier = 0.05f;
         beam.enabled = false;
+    }
+
+    public void Upgrade()
+    {
+        Data.level++;
+        ShowLevel();
+        Effects.Burst(transform.position + Vector3.up, Color.yellow, 20);
+    }
+
+    // Uma luz na base para cada melhoria.
+    void ShowLevel()
+    {
+        for (int i = 0; i < Data.level; i++)
+            Part(PrimitiveType.Cube, new Vector3(-0.15f + i * 0.3f, 0.05f, 0.34f), Vector3.one * 0.1f, new Color(1f, 0.95f, 0.3f), 1.6f);
     }
 
     void Child(PrimitiveType type, Vector3 position, Vector3 scale, Color color)
@@ -91,18 +111,28 @@ public class Machine : MonoBehaviour
         if (Data.kind == Generator)
         {
             fuel -= dt;
-            if (fuel <= 0 && Game.I.Save.coal > 0) { Game.I.Save.coal--; fuel = 20; }
+            if (fuel <= 0 && Game.I.Save.coal > 0) { Game.I.Save.coal--; fuel = 20 * Power; }
             return;
         }
-        timer -= powered ? dt * 2 : dt;
+        timer -= (powered ? dt * 2 : dt) * (1 + Data.level * 0.5f);
         if (timer > 0) return;
+        if (Data.kind == Refinery)
+        {
+            // Transforma carvão em minério: renda passiva.
+            timer = 8;
+            if (Game.I.Save.coal <= 0) return;
+            Game.I.Save.coal--;
+            Game.I.Save.ore += Mathf.RoundToInt(15 * Power * Sector.Current.ValueMultiplier);
+            Fire(transform.position + Vector3.up * 2.5f);
+            return;
+        }
         if (Data.kind == Drill)
         {
             timer = 1.5f;
             var block = ground ? hit.collider.GetComponent<Block>() : null;
             if (!block) return;
             Fire(block.transform.position);
-            Game.I.World.Damage(block, 15 + Game.I.Save.laser * 4, 0, false);
+            Game.I.World.Damage(block, (15 + Game.I.Save.laser * 4) * Power, 0, false);
         }
         else
         {
@@ -114,7 +144,7 @@ public class Machine : MonoBehaviour
                 float distance = Vector3.Distance(transform.position, enemy.transform.position);
                 if (distance < best) { best = distance; target = enemy; }
             }
-            float damage = 8 + Game.I.Save.laser * 2;
+            float damage = (8 + Game.I.Save.laser * 2) * Power;
             if (target) { Fire(target.transform.position); target.Hurt(damage); }
             else if (Game.I.Boss && Vector3.Distance(transform.position, Game.I.Boss.transform.position) < 20)
             {

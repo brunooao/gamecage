@@ -107,6 +107,8 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceTurret) Place(Machine.Turret);
         if (Controls.PlaceGenerator) Place(Machine.Generator);
         if (Controls.Recall) Recall();
+        if (Controls.PlaceRefinery) Place(Machine.Refinery);
+        if (Controls.Improve) Improve();
         CheckDepth();
         comboTimer -= Time.deltaTime;
         if (comboTimer <= 0) combo = 0;
@@ -176,7 +178,7 @@ public partial class Game : MonoBehaviour
     void Place(int kind)
     {
         var view = Camera.main.transform;
-        bool usesCopper = kind == Machine.Turret;
+        bool usesCopper = Machine.UsesCopper(kind);
         if (Save.ore < Machine.Costs[kind] || (usesCopper ? Save.copper : Save.coal) < Machine.Materials[kind]) return;
         if (!Physics.Raycast(view.position, view.forward, out var hit, 6) || hit.normal.y < 0.5f) return;
         Save.ore -= Machine.Costs[kind];
@@ -188,8 +190,7 @@ public partial class Game : MonoBehaviour
         Persist();
     }
 
-    // Recolhe a máquina mais próxima e devolve o que ela custou.
-    void Recall()
+    Machine NearestMachine()
     {
         Machine nearest = null;
         float best = 4;
@@ -198,11 +199,36 @@ public partial class Game : MonoBehaviour
             float distance = Vector3.Distance(Player.transform.position, machine.transform.position);
             if (distance < best) { best = distance; nearest = machine; }
         }
+        return nearest;
+    }
+
+    void Improve()
+    {
+        var machine = NearestMachine();
+        if (!machine || machine.Data.level >= Machine.MaxLevel) return;
+        int cost = Machine.UpgradeCost(machine.Data.level);
+        if (Save.ore < cost || Save.copper < 5) return;
+        Save.ore -= cost;
+        Save.copper -= 5;
+        machine.Upgrade();
+        Sound.Sting();
+        Persist();
+    }
+
+    // Recolhe a máquina mais próxima e devolve o que ela custou (melhorias voltam em cobre).
+    void Recall()
+    {
+        var nearest = NearestMachine();
         if (!nearest) return;
         int kind = nearest.Data.kind;
         Save.ore += Machine.Costs[kind];
-        if (kind == Machine.Turret) Save.copper += Machine.Materials[kind];
+        if (Machine.UsesCopper(kind)) Save.copper += Machine.Materials[kind];
         else Save.coal += Machine.Materials[kind];
+        for (int level = 0; level < nearest.Data.level; level++)
+        {
+            Save.ore += Machine.UpgradeCost(level);
+            Save.copper += 5;
+        }
         Save.machines.Remove(nearest.Data);
         Destroy(nearest.gameObject);
         Persist();

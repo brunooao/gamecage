@@ -31,6 +31,8 @@ public static class Controls
     public static bool Pause => K.escapeKey.wasPressedThisFrame;
     public static bool Swap => K.vKey.wasPressedThisFrame;
     public static bool Kit => K.hKey.wasPressedThisFrame;
+    public static bool PlaceRefinery => K.digit4Key.wasPressedThisFrame;
+    public static bool Improve => K.uKey.wasPressedThisFrame;
 #else
     public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
@@ -53,5 +55,7 @@ public static class Controls
     public static bool Pause => Input.GetKeyDown(KeyCode.Escape);
     public static bool Swap => Input.GetKeyDown(KeyCode.V);
     public static bool Kit => Input.GetKeyDown(KeyCode.H);
+    public static bool PlaceRefinery => Input.GetKeyDown(KeyCode.Alpha4);
+    public static bool Improve => Input.GetKeyDown(KeyCode.U);
 #endif
 }
