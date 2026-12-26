@@ -140,6 +140,25 @@ public class World : MonoBehaviour
                 p += Sides[Random.Range(0, Sides.Length)];
             }
         }
+        // Garante, com folga, o minério do objetivo na camada do setor. Sem isso,
+        // a cota dos setores fundos não cabia numa mina só.
+        var goal = Ores[Sector.Index];
+        int have = 0;
+        foreach (var cell in cells)
+            if (cell.Type == goal) have++;
+        while (have < Sector.Current.Quota * 3 / 2)
+        {
+            var p = new Vector3Int(Random.Range(0, Size), Sector.Index * LayerHeight + Random.Range(0, LayerHeight), Random.Range(0, Size));
+            for (int n = Random.Range(3, 9); n > 0; n--)
+            {
+                if (Inside(p) && cells[p.x, p.y, p.z].Type != goal)
+                {
+                    cells[p.x, p.y, p.z] = new Cell { Type = goal, Health = goal.Health * tier, MaxHealth = goal.Health * tier };
+                    have++;
+                }
+                p += Sides[Random.Range(0, Sides.Length)];
+            }
+        }
         // Poucas arcas por mina, longe da superfície: valem a exploração (e o scanner).
         for (int i = 0; i < 6; i++)
         {
@@ -186,6 +205,13 @@ public class World : MonoBehaviour
     {
         var cell = Get(block.Cell);
         return cell == null ? "" : $"{cell.Type.Name}  {Mathf.CeilToInt(100 * cell.Health / cell.MaxHealth)}%";
+    }
+
+    // Gás e cristal instável: explodem ao quebrar.
+    public bool Explosive(Block block)
+    {
+        var cell = Get(block.Cell);
+        return cell != null && cell.Type.Gas;
     }
 
     public void Damage(Block block, float amount, float radius, bool byPlayer = true) => DamageAt(block.Cell, amount, radius, byPlayer);

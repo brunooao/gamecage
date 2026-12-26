@@ -161,6 +161,12 @@ public class Shot : MonoBehaviour
     public Vector3 Velocity;
     float life = 4;
 
+    // Projéteis no ar não sobrevivem à queda do jogador nem à troca de mina.
+    public static void Clear()
+    {
+        foreach (var shot in FindObjectsByType<Shot>(FindObjectsSortMode.None)) Destroy(shot.gameObject);
+    }
+
     void Update()
     {
         if (Game.I.MenuOpen) return;

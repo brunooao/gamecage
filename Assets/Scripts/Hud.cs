@@ -259,8 +259,8 @@ public partial class Game
         Write(new Rect(W / 2 + 22, H / 2 - 12, 240, 24), Player.Target, small, Soft);
         if (Player.Heat > 0.01f) Bar(new Rect(W / 2 - 80, H / 2 + 34, 160, 10), Player.Heat, Player.Overheated ? Color.red : Accent);
 
-        var nearby = NearestMachine();
-        if (nearby && (nearby.Data.level >= Machine.MaxLevel || nearby.Data.kind == Machine.Belt)) nearby = null;
+        var nearby = NearestMachine(false);
+        if (nearby && nearby.Data.level >= Machine.MaxLevel) nearby = null;
 
         // Barra de ferramentas.
         string[] slots =
@@ -278,6 +278,8 @@ public partial class Game
         }
         Write(new Rect(16, H - 82, 600, 22), nearby ? $"U melhorar ({Machine.UpgradeCost(nearby.Data.level)} + 5 cobre) · X recolher" : "Tab upgrades · Esc pausa · X recolher · R topo", small, Soft);
     }
+
+    float wipeArmed;
 
     void UpgradeScreen()
     {
@@ -302,12 +304,22 @@ public partial class Game
             NewMine();
         }
         GUI.enabled = true;
-        if (Button(x + 130, y + 492, 260, 36, "Apagar save")) Wipe();
+        // Dois cliques: um só, sem querer, apagaria horas de jogo.
+        bool armed = Time.unscaledTime < wipeArmed;
+        if (Button(x + 80, y + 492, 360, 36, armed ? "Clique de novo para apagar TUDO" : "Apagar save"))
+        {
+            if (armed) Wipe();
+            wipeArmed = armed ? 0 : Time.unscaledTime + 3;
+        }
     }
 
     void Wipe()
     {
         System.IO.File.Delete(SavePath);
+        System.IO.File.Delete(SavePath + ".bak");
+        Shot.Clear();
+        popups.Clear();
+        scanTimer = 0;
         Save = new SaveData();
         foreach (var d in FindObjectsByType<Drone>(FindObjectsSortMode.None)) Destroy(d.gameObject);
         drones = 0;

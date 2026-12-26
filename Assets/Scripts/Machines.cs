@@ -63,7 +63,7 @@ public class Machine : MonoBehaviour
                     drill ? Vector3.one * (0.8f - i * 0.22f) : new Vector3(1.5f, 0.07f, 1.5f), drill ? steel : color);
         ShowLevel();
         beam = gameObject.AddComponent<LineRenderer>();
-        beam.material = new Material(Resources.Load<Shader>("Flat")) { color = color };
+        beam.material = new Material(Resources.Load<Shader>("Beam")) { color = color };
         beam.widthMultiplier = 0.05f;
         beam.enabled = false;
     }

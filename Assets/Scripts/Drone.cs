@@ -12,7 +12,7 @@ public class Drone : MonoBehaviour
         Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.25f, new Color(0.3f, 1f, 0.6f), 0.8f, transform);
         Destroy(GetComponentInChildren<Collider>());
         beam = gameObject.AddComponent<LineRenderer>();
-        beam.material = new Material(Resources.Load<Shader>("Flat")) { color = new Color(0.3f, 1f, 0.6f) };
+        beam.material = new Material(Resources.Load<Shader>("Beam")) { color = new Color(0.3f, 1f, 0.6f) };
         beam.widthMultiplier = 0.02f;
         beam.enabled = false;
     }
@@ -35,7 +35,7 @@ public class Drone : MonoBehaviour
         foreach (var b in Game.I.World.Blocks)
         {
             float d = Vector3.Distance(transform.position, b.transform.position);
-            if (d < bestDistance) { best = b; bestDistance = d; }
+            if (d < bestDistance && !Game.I.World.Explosive(b)) { best = b; bestDistance = d; }
         }
         if (!best) return;
         beam.enabled = true;

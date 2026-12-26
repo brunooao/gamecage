@@ -64,7 +64,7 @@ public class Player : MonoBehaviour
     LineRenderer Line(string label, Color color, float width)
     {
         var line = new GameObject(label).AddComponent<LineRenderer>();
-        line.material = new Material(Resources.Load<Shader>("Flat")) { color = color };
+        line.material = new Material(Resources.Load<Shader>("Beam")) { color = color };
         line.material.SetFloat("_Glow", 1.5f);
         line.widthMultiplier = width;
         line.enabled = false;
@@ -86,6 +86,8 @@ public class Player : MonoBehaviour
         velocity = Vector3.zero;
         hooked = false;
         slamming = false;
+        sliding = false;
+        dashTime = 0;
         Heat = 0;
         Overheated = false;
         Health = MaxHealth;
@@ -105,6 +107,7 @@ public class Player : MonoBehaviour
         Game.I.Announce("VOCÊ CAIU: nada foi perdido");
         if (Game.I.Boss) { Destroy(Game.I.Boss.gameObject); Game.I.Boss = null; Game.I.Charge = 1; }
         foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
+        Shot.Clear();
         Respawn(); // minério e upgrades permanecem
     }
 
@@ -167,7 +170,8 @@ public class Player : MonoBehaviour
         Vector3 flat = new Vector3(velocity.x, 0, velocity.z);
 
         // Deslize: ganha impulso ao começar e perde aos poucos.
-        bool wantSlide = Controls.Slide && grounded && flat.magnitude > 5;
+        // Começa só ao apertar; segurando, continua enquanto houver embalo.
+        bool wantSlide = Controls.Slide && grounded && (sliding ? flat.magnitude > 4 : Controls.SlidePressed && flat.magnitude > 5);
         if (wantSlide && !sliding) flat = flat.normalized * (flat.magnitude + 5);
         sliding = wantSlide;
 

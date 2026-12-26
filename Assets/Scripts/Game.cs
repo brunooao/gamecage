@@ -49,6 +49,22 @@ public partial class Game : MonoBehaviour
 
     static string SavePath => Path.Combine(Application.persistentDataPath, "savegame.json");
 
+    // Se o save estiver corrompido (queda de energia, por exemplo), usa a cópia anterior.
+    static SaveData Load()
+    {
+        foreach (var path in new[] { SavePath, SavePath + ".bak" })
+        {
+            if (!File.Exists(path)) continue;
+            try
+            {
+                var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+                if (data != null) return data;
+            }
+            catch (System.Exception e) { Debug.LogWarning("Save ilegível: " + e.Message); }
+        }
+        return new SaveData();
+    }
+
     // Monta o jogo em qualquer cena: basta apertar Play.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() => new GameObject("Game").AddComponent<Game>();
@@ -56,7 +72,7 @@ public partial class Game : MonoBehaviour
     void Awake()
     {
         I = this;
-        if (File.Exists(SavePath)) Save = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
+        Save = Load();
         foreach (var cam in FindObjectsByType<Camera>(FindObjectsSortMode.None)) Destroy(cam.gameObject);
         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) Destroy(l.gameObject);
 
@@ -88,7 +104,12 @@ public partial class Game : MonoBehaviour
     void Start()
     {
         while (drones < Save.drones) AddDrone();
-        foreach (var data in Save.machines) Spawn(data);
+        // A mina é gerada de novo a cada partida: máquinas que estavam no fundo voltam ao topo.
+        foreach (var data in Save.machines)
+        {
+            data.position.y = Mathf.Max(data.position.y, 0.2f);
+            Spawn(data);
+        }
         Lock(false);
     }
 
@@ -99,8 +120,8 @@ public partial class Game : MonoBehaviour
         if (Controls.Pause) { SetPaused(!paused); return; }
         if (paused) return;
         if (Controls.Menu) { menu = !menu; Lock(!menu); }
-        if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         if (menu) return;
+        if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         Save.playSeconds += Time.deltaTime;
         saveTimer -= Time.deltaTime;
         if (saveTimer <= 0) { saveTimer = 30; Persist(); }
@@ -194,9 +215,10 @@ public partial class Game : MonoBehaviour
         if (usesCopper) Save.copper -= Machine.Materials[kind];
         else Save.coal -= Machine.Materials[kind];
         var point = hit.point;
+        // Tudo no centro do bloco: fora dele, a máquina caía pela fresta quando o bloco encolhia.
+        point = Belts.Snap(point);
         if (kind == Machine.Belt)
         {
-            point = Belts.Snap(point);
             // Instalar sobre uma esteira só muda a direção dela, sem custo.
             var existing = Belts.At(point, 0.3f);
             if (existing)
@@ -214,12 +236,13 @@ public partial class Game : MonoBehaviour
         if (!dragging) Persist();
     }
 
-    Machine NearestMachine()
+    Machine NearestMachine(bool belts = true)
     {
         Machine nearest = null;
         float best = 4;
         foreach (var machine in Machine.All)
         {
+            if (!belts && machine.Data.kind == Machine.Belt) continue;
             float distance = Vector3.Distance(Player.transform.position, machine.transform.position);
             if (distance < best) { best = distance; nearest = machine; }
         }
@@ -228,8 +251,8 @@ public partial class Game : MonoBehaviour
 
     void Improve()
     {
-        var machine = NearestMachine();
-        if (!machine || machine.Data.kind == Machine.Belt || machine.Data.level >= Machine.MaxLevel) return;
+        var machine = NearestMachine(false);
+        if (!machine || machine.Data.level >= Machine.MaxLevel) return;
         int cost = Machine.UpgradeCost(machine.Data.level);
         if (Save.ore < cost || Save.copper < 5) return;
         Save.ore -= cost;
@@ -336,7 +359,8 @@ public partial class Game : MonoBehaviour
             machine.transform.position = machine.Data.position = position;
         }
         foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
-        foreach (var item in BeltItem.All.ToArray()) Destroy(item.gameObject);
+        CollectBeltItems();
+        Shot.Clear();
         Player.Respawn();
         Persist();
     }
@@ -345,12 +369,30 @@ public partial class Game : MonoBehaviour
 
     public void Persist()
     {
-        File.WriteAllText(SavePath, JsonUtility.ToJson(Save));
+        var temp = SavePath + ".tmp";
+        File.WriteAllText(temp, JsonUtility.ToJson(Save));
+        if (File.Exists(SavePath)) File.Copy(SavePath, SavePath + ".bak", true);
+        File.Copy(temp, SavePath, true);
+        File.Delete(temp);
         PlayerPrefs.SetFloat("volume", AudioListener.volume);
         PlayerPrefs.SetFloat("sensitivity", Player.Sensitivity);
     }
 
-    void OnApplicationQuit() => Persist();
+    void CollectBeltItems()
+    {
+        foreach (var item in BeltItem.All.ToArray())
+        {
+            Save.ore += item.Value;
+            item.Value = 0;
+            Destroy(item.gameObject);
+        }
+    }
+
+    void OnApplicationQuit()
+    {
+        CollectBeltItems();
+        Persist();
+    }
 
     public static void Lock(bool locked)
     {
