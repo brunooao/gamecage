@@ -185,6 +185,7 @@ public class World : MonoBehaviour
             material = new Material(Resources.Load<Shader>("Flat")) { color = cell.Type.Color };
             material.SetFloat("_Glow", cell.Type.Glow);
             material.SetFloat("_Edge", 1);
+            material.enableInstancing = true;
             materials[cell.Type] = material;
         }
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);

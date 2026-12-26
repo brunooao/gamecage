@@ -211,12 +211,16 @@ public partial class Game : MonoBehaviour
         bool usesCopper = Machine.UsesCopper(kind);
         if (Save.ore < Machine.Costs[kind] || (usesCopper ? Save.copper : Save.coal) < Machine.Materials[kind]) return;
         if (!Physics.Raycast(view.position, view.forward, out var hit, 6) || hit.normal.y < 0.5f) return;
-        Save.ore -= Machine.Costs[kind];
-        if (usesCopper) Save.copper -= Machine.Materials[kind];
-        else Save.coal -= Machine.Materials[kind];
         var point = hit.point;
-        // Tudo no centro do bloco: fora dele, a máquina caía pela fresta quando o bloco encolhia.
-        point = Belts.Snap(point);
+        // Na mina, tudo no centro do bloco: fora dele, a máquina caía pela fresta quando o bloco
+        // encolhia. Na arena a posição é livre, para não escapar da borda das torres.
+        float half = World.Size / 2f;
+        bool inPit = Mathf.Abs(point.x) < half && Mathf.Abs(point.z) < half;
+        if (inPit || kind == Machine.Belt) point = Belts.Snap(point);
+        // Uma máquina por lugar (esteiras podem passar por baixo).
+        if (kind != Machine.Belt)
+            foreach (var other in Machine.All)
+                if (other.Data.kind != Machine.Belt && Vector3.Distance(other.transform.position, point + Vector3.up * 0.2f) < 0.7f) return;
         if (kind == Machine.Belt)
         {
             // Instalar sobre uma esteira só muda a direção dela, sem custo.
@@ -230,6 +234,9 @@ public partial class Game : MonoBehaviour
                 Destroy(existing.gameObject);
             }
         }
+        Save.ore -= Machine.Costs[kind];
+        if (usesCopper) Save.copper -= Machine.Materials[kind];
+        else Save.coal -= Machine.Materials[kind];
         var data = new MachineData { kind = kind, position = point + Vector3.up * 0.2f, direction = Belts.Facing(view.forward) };
         Save.machines.Add(data);
         Spawn(data);
@@ -445,6 +452,7 @@ public partial class Game : MonoBehaviour
         {
             mat = new Material(Resources.Load<Shader>("Flat")) { color = color };
             mat.SetFloat("_Glow", glow);
+            mat.enableInstancing = true;
             materials[(color, glow)] = mat;
         }
         return mat;

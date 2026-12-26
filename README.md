@@ -36,6 +36,7 @@
 - Quebrar um minério racha o veio inteiro (reação em cadeia).
 - Combo: quebras seguidas multiplicam o ganho, até x3.
 - O laser superaquece; solte o botão para esfriar.
+- Tetos: raio, mobilidade (nv 5), drones (6) e vida (nv 20). O dano do laser não tem limite.
 - Se o minério do setor acabar, use **Nova escavação** no menu (Tab).
 - Setores têm blocos próprios: obsidiana (dura e valiosa), cristal instável (explode) e lava (queima de perto).
 - Blocos verdes são bolsões de gás: explodem e machucam quem está perto.
