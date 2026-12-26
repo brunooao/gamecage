@@ -16,6 +16,7 @@ public class SaveData
     public int vaultsOpened;
     public float charge;
     public int contract, contractProgress, deepest;
+    public int blocksMined, kills, bestCombo, chests, deaths, feats;
     public float sectorStart;
     public System.Collections.Generic.List<float> sectorMinutes = new System.Collections.Generic.List<float>();
     public System.Collections.Generic.List<MachineData> machines = new System.Collections.Generic.List<MachineData>();
@@ -112,6 +113,7 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceRefinery) Place(Machine.Refinery);
         if (Controls.Improve) Improve();
         CheckDepth();
+        CheckFeats();
         comboTimer -= Time.deltaTime;
         if (comboTimer <= 0) combo = 0;
         scanTimer -= Time.deltaTime;
@@ -239,15 +241,18 @@ public partial class Game : MonoBehaviour
     // Só o que o jogador quebra alimenta o combo; drones rendem o valor base.
     public void Reward(BlockType type, bool byPlayer, Vector3 position)
     {
+        Save.blocksMined++;
         if (byPlayer && !type.Gas)
         {
             combo++;
+            Save.bestCombo = Mathf.Max(Save.bestCombo, combo);
             comboTimer = 2.5f;
             Progress(Blocks, 1);
             Progress(Combo, combo);
         }
         if (type.Treasure)
         {
+            Save.chests++;
             Save.coal += 5;
             Save.copper += 4;
             Player.Health = Player.MaxHealth;
@@ -329,6 +334,7 @@ public partial class Game : MonoBehaviour
     void SetPaused(bool value)
     {
         paused = value;
+        page = 0;
         menu = false;
         Time.timeScale = paused ? 0 : 1;
         Lock(!paused);

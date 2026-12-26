@@ -101,6 +101,8 @@ public class Player : MonoBehaviour
         shake = 0.25f;
         Game.I.Sound.Hurt();
         if (Health > 0) return;
+        Game.I.Save.deaths++;
+        Game.I.Announce("VOCÊ CAIU: nada foi perdido");
         if (Game.I.Boss) { Destroy(Game.I.Boss.gameObject); Game.I.Boss = null; Game.I.Charge = 1; }
         foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
         Respawn(); // minério e upgrades permanecem

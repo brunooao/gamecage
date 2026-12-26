@@ -63,6 +63,7 @@ public class Enemy : MonoBehaviour
         transform.position += (transform.position - Game.I.Player.transform.position).normalized * 0.25f;
         if (Health > 0) return;
         Game.I.Progress(Game.Kills, 1);
+        Game.I.Save.kills++;
         Game.I.Save.ore += 10 * (Level + 1) * Sector.Current.ValueMultiplier;
         World.Burst(transform.position, new Color(1f, 0.3f, 0.5f), 12);
         if (Splitter) Split();

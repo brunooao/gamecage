@@ -113,15 +113,49 @@ public partial class Game
         Lock(true);
     }
 
+    int page; // 0 menu, 1 controles, 2 conquistas
+
+    static readonly string[] Keys =
+    {
+        "WASD andar · Shift correr · Espaço pular (duas vezes)", "Ctrl ou C deslizar · Q dash · corra junto à parede",
+        "Botão esquerdo atirar · direito gancho", "V trocar arma · F carga sísmica · E scanner · H kit",
+        "1 perfuratriz · 2 torre · 3 gerador · 4 refinaria", "U melhorar máquina · X recolher",
+        "B invocar boss · R voltar ao topo · Tab upgrades",
+    };
+
+    void HelpScreen()
+    {
+        Window(620, 400, "CONTROLES", out float x, out float y);
+        for (int i = 0; i < Keys.Length; i++) Write(new Rect(x + 20, y + 66 + i * 36, 580, 28), Keys[i], center, Color.white);
+        if (Button(x + 180, y + 340, 260, 40, "Voltar")) page = 0;
+    }
+
+    void FeatScreen()
+    {
+        Window(620, 500, "CONQUISTAS", out float x, out float y);
+        for (int i = 0; i < Feats.Length; i++)
+        {
+            bool done = (Save.feats & (1 << i)) != 0;
+            string progress = done ? "✓" : $"{Mathf.Min(FeatValue(i), Feats[i].goal)}/{Feats[i].goal}";
+            Write(new Rect(x + 30, y + 62 + i * 36, 560, 28), $"{progress}   {Feats[i].name}", text, done ? Accent : Soft);
+        }
+        Write(new Rect(x + 30, y + 400, 560, 24), $"Quedas: {Save.deaths}   ·   Melhor combo: {Save.bestCombo}", center, Soft);
+        if (Button(x + 180, y + 440, 260, 40, "Voltar")) page = 0;
+    }
+
     void PauseScreen()
     {
-        Window(380, 330, "PAUSA", out float x, out float y);
+        if (page == 1) { HelpScreen(); return; }
+        if (page == 2) { FeatScreen(); return; }
+        Window(380, 440, "PAUSA", out float x, out float y);
         if (Button(x + 40, y + 62, 300, 44, "Continuar")) SetPaused(false);
         Write(new Rect(x + 40, y + 122, 300, 24), "Volume", text, Soft);
         AudioListener.volume = GUI.HorizontalSlider(new Rect(x + 40, y + 150, 300, 20), AudioListener.volume, 0, 1);
         Write(new Rect(x + 40, y + 178, 300, 24), "Sensibilidade do mouse", text, Soft);
         Player.Sensitivity = GUI.HorizontalSlider(new Rect(x + 40, y + 206, 300, 20), Player.Sensitivity, 0.2f, 3);
-        if (!Button(x + 40, y + 252, 300, 44, "Voltar ao título")) return;
+        if (Button(x + 40, y + 248, 300, 44, "Controles")) page = 1;
+        if (Button(x + 40, y + 304, 300, 44, "Conquistas")) page = 2;
+        if (!Button(x + 40, y + 372, 300, 44, "Voltar ao título")) return;
         SetPaused(false);
         title = true;
         Lock(false);
