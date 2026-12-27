@@ -13,6 +13,7 @@ public class BlockType
     public float Health, Glow;
     public int Value;
     public bool Ore, Gas, Lava, Treasure;
+    public int Relic = -1; // qual bônus guarda, se for uma relíquia
 
     public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
     {
@@ -48,6 +49,12 @@ public class World : MonoBehaviour
     static readonly BlockType Unstable = new BlockType("Cristal instável", new Color(1f, 0.3f, 0.8f), 60, 25, 1f, false, true);
     static readonly BlockType Lava = new BlockType("Lava", new Color(1f, 0.3f, 0.02f), 90, 0, 1.6f) { Lava = true };
     float lavaTimer;
+    static readonly BlockType[] RelicBlocks =
+    {
+        new BlockType(Relics.Names[0], Relics.Colors[0], 220, 100, 1.5f) { Relic = 0 },
+        new BlockType(Relics.Names[1], Relics.Colors[1], 220, 100, 1.5f) { Relic = 1 },
+        new BlockType(Relics.Names[2], Relics.Colors[2], 220, 100, 1.5f) { Relic = 2 },
+    };
     static readonly BlockType Chest = new BlockType("Arca de cristal", new Color(1f, 0.95f, 0.7f), 160, 60, 1.4f, true) { Treasure = true };
     static readonly Vector3Int[] Sides =
     {
@@ -178,6 +185,13 @@ public class World : MonoBehaviour
             var p = new Vector3Int(Random.Range(0, Size), Random.Range(5, Depth), Random.Range(0, Size));
             cells[p.x, p.y, p.z] = new Cell { Type = Chest, Health = Chest.Health * tier, MaxHealth = Chest.Health * tier };
         }
+        // Relíquias que ainda faltam neste setor, cada uma numa faixa de profundidade.
+        for (int k = 0; k < Relics.PerSector; k++)
+        {
+            if (Relics.Has(Sector.Index, k)) continue;
+            var p = new Vector3Int(Random.Range(0, Size), 10 + k * 10 + Random.Range(0, 8), Random.Range(0, Size));
+            cells[p.x, p.y, p.z] = new Cell { Type = RelicBlocks[k], Health = RelicBlocks[k].Health * tier, MaxHealth = RelicBlocks[k].Health * tier };
+        }
         for (int x = 0; x < Size; x++)
         for (int z = 0; z < Size; z++)
             Expose(new Vector3Int(x, 0, z));
@@ -224,7 +238,8 @@ public class World : MonoBehaviour
         go.GetComponent<Renderer>().sharedMaterial = material;
         // A colisão continua sendo a caixa; só o desenho vira pedra.
         go.GetComponent<MeshFilter>().sharedMesh = Models.Rock(p.x * 7 + p.y * 13 + p.z * 3);
-        if (cell.Type.Treasure) Models.Chest(go.transform);
+        if (cell.Type.Relic >= 0) Models.Relic(go.transform, cell.Type.Color);
+        else if (cell.Type.Treasure) Models.Chest(go.transform);
         else if (cell.Type.Ore) Models.Crystals(go.transform, cell.Type.Color, cell.Type.Glow);
         cell.View = go.AddComponent<Block>();
         cell.View.Cell = p;
@@ -326,7 +341,7 @@ public class World : MonoBehaviour
         for (int z = 0; z < Size; z++)
         {
             var cell = cells[x, y, z];
-            if (cell == null || !(cell.Type.Ore || cell.Type.Gas)) continue;
+            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0)) continue;
             var position = Position(new Vector3Int(x, y, z));
             if (Vector3.Distance(origin, position) < radius) found.Add((position, cell.Type));
         }

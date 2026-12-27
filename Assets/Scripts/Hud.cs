@@ -376,6 +376,7 @@ public partial class Game
         string times = $"Tempo de jogo: {(int)(Save.playSeconds / 60)} min";
         for (int i = 0; i < Save.sectorMinutes.Count; i++) times += $"   S{i + 1}: {Save.sectorMinutes[i]:0}";
         Write(new Rect(x + 30, y + 384, 460, 24), times, center, Soft);
+        Write(new Rect(x + 30, y + 402, 460, 18), $"Relíquias {Relics.Found}/{Relics.Total}  ·  dano +{Relics.Count(0) * 10}%  ·  valor +{Relics.Count(1) * 10}%  ·  calor -{Relics.Count(2) * 8}%", tiny, Accent);
         GUI.enabled = Boss == null;
         if (Button(x + 30, y + 420, 460, 46, "Nova escavação (refaz a mina)"))
         {

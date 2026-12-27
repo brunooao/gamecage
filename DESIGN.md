@@ -55,3 +55,8 @@ Robô perfeito minera os cinco setores em cerca de 12 min; um jogador real deve 
 2 a 3 vezes isso, mais bosses e cofres. **A meta de 5-10 h não foi atingida.** Só aumentar
 cotas viraria repetição: a duração precisa vir de conteúdo novo, calibrado depois do
 primeiro teste.
+
+## Relíquias
+Cada setor esconde três, em faixas de profundidade diferentes. O scanner as encontra.
+Fúria: +10% de dano. Fortuna: +10% de valor do minério. Gelo: -8% de aquecimento.
+São permanentes e voltam a aparecer em minas novas enquanto não forem achadas.

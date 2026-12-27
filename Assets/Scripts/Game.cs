@@ -14,6 +14,7 @@ public class SaveData
     public int modules;
     public bool choosing;
     public int vaultsOpened;
+    public int relics; // um bit por relíquia achada
     public float charge;
     public int contract, contractProgress, deepest;
     public int tips;
@@ -187,7 +188,7 @@ public partial class Game : MonoBehaviour
         bombCooldown = 10;
         Sound.Boom();
         Player.Shake(0.4f);
-        float damage = 120 + Save.laser * 30;
+        float damage = (120 + Save.laser * 30) * Relics.Damage;
         var block = hit.collider.GetComponent<Block>();
         if (block) World.Damage(block, damage, 2.5f);
         var boss = hit.collider.GetComponentInParent<Boss>();
@@ -313,7 +314,16 @@ public partial class Game : MonoBehaviour
             Effects.Flash(position, type.Color, 8);
             Effects.Burst(position, type.Color, 50, 8);
         }
-        int gain = Mathf.RoundToInt(type.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
+        if (type.Relic >= 0 && !Relics.Has(Sector.Index, type.Relic))
+        {
+            Save.relics |= Relics.Bit(Sector.Index, type.Relic);
+            Banner($"{type.Name}: {Relics.Effects[type.Relic]}");
+            Sound.Sting();
+            Effects.Flash(position, type.Color, 10);
+            Effects.Burst(position, type.Color, 60, 9);
+            Persist();
+        }
+        int gain = Mathf.RoundToInt(type.Value * Relics.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
         if (type.Ore && Modules.Has(Modules.Siphon)) Player.Health = Mathf.Min(Player.MaxHealth, Player.Health + 2);
         var belt = Feeding && type.Ore && BeltItem.All.Count < 80 ? Belts.Intake(Feeding.transform.position) : null;
         if (belt)

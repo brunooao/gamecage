@@ -29,3 +29,4 @@
 - Perfuratriz sobe e desce, torre gira até o alvo, gerador roda só com carvão, refinaria solta fumaça?
 - O guardião surge crescendo, brilha antes de atirar e abre a carapaça quando exposto?
 - Ícones e logo aparecem nítidos (sem borrão) e a borda fica vermelha ao levar dano?
+- Achou alguma relíquia (bloco com quinas douradas e um cristal em cima)? Deu pra perceber o bônus?

@@ -295,6 +295,17 @@ public static class Models
     }
 
     // Arca enterrada: cintas de metal, fecho e frestas acesas.
+    // Relíquia: moldura dourada nas quinas e um cristal grande saindo de cada face de cima.
+    public static void Relic(Transform block, Color color)
+    {
+        var gold = new Color(1f, 0.82f, 0.3f);
+        foreach (int x in new[] { -1, 1 })
+        foreach (int z in new[] { -1, 1 })
+            Part(block, PrimitiveType.Cube, new Vector3(x * 0.48f, 0, z * 0.48f), new Vector3(0.12f, 1.08f, 0.12f), gold, 0.7f);
+        var top = Part(block, PrimitiveType.Cube, new Vector3(0, 0.72f, 0), new Vector3(0.34f, 0.7f, 0.34f), color, 1.8f);
+        top.GetComponent<MeshFilter>().sharedMesh = Shard();
+    }
+
     public static void Chest(Transform block)
     {
         var iron = new Color(0.22f, 0.18f, 0.16f);

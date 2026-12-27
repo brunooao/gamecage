@@ -263,7 +263,7 @@ public class Player : MonoBehaviour
         invulnerable = 0.3f;
         Shake(0.45f);
         Game.I.Sound.Boom();
-        float damage = 80 + Game.I.Save.laser * 20;
+        float damage = (80 + Game.I.Save.laser * 20) * Relics.Damage;
         Effects.Burst(transform.position + Vector3.down * 0.8f, new Color(1f, 0.7f, 0.3f), 25, 7);
         if (Physics.Raycast(transform.position, Vector3.down, out var hit, 2))
         {
@@ -295,7 +295,7 @@ public class Player : MonoBehaviour
     {
         fireTimer -= dt;
         bool firing = Controls.Fire && !Overheated;
-        Heat = Mathf.Clamp01(Heat + (firing ? Modules.Has(Modules.Cooling) ? 0.132f : 0.22f : -0.6f) * dt);
+        Heat = Mathf.Clamp01(Heat + (firing ? (Modules.Has(Modules.Cooling) ? 0.132f : 0.22f) * Relics.Heat : -0.6f) * dt);
         if (Heat >= 1) Overheated = true;
         if (Heat < 0.3f) Overheated = false;
 
@@ -309,7 +309,7 @@ public class Player : MonoBehaviour
         fireTimer = 0.12f;
         Effects.Burst(hit.point + hit.normal * 0.1f, new Color(1f, 0.6f, 0.3f), 2, 2.5f, 0.05f);
         view.Fire(0.3f);
-        float damage = 10 + Game.I.Save.laser * 6;
+        float damage = (10 + Game.I.Save.laser * 6) * Relics.Damage;
         if (block)
         {
             var cell = block.Cell;
@@ -341,7 +341,7 @@ public class Player : MonoBehaviour
         view.Fire(1);
         Game.I.Sound.Boom();
         Effects.Flash(cam.transform.position + cam.transform.forward, new Color(0.5f, 0.8f, 1f), 4);
-        float damage = 14 + Game.I.Save.laser * 5;
+        float damage = (14 + Game.I.Save.laser * 5) * Relics.Damage;
         for (int i = 0; i < 7; i++)
         {
             var direction = (cam.transform.forward + Random.insideUnitSphere * 0.07f).normalized;

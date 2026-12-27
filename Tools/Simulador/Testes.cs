@@ -101,6 +101,7 @@ public static partial class Testes
         if (args.Length > 1 && args[0] == "retrato") { Portraits(args[1]); return 0; }
         Basics();
         Explosions();
+        RelicHunt();
         Machines();
         Vaults();
         Menus();
@@ -240,6 +241,27 @@ public static partial class Testes
         Game.I = null;
         Sim.Boot();
         Sim.Check(Game.I.Save.ore == ore, "save corrompido recupera a cópia");
+    }
+
+    static void RelicHunt()
+    {
+        Console.WriteLine("Relíquias");
+        Fresh();
+        var world = Game.I.World;
+        var relics = world.OresNear(Vector3.zero, 999).Where(o => o.type.Relic >= 0).ToList();
+        Sim.Check(relics.Count == 3, $"três relíquias enterradas no setor (há {relics.Count})");
+        foreach (var (position, type) in relics)
+        {
+            var cell = new Vector3Int(Mathf.RoundToInt(position.x + World.Size / 2f - 0.5f), Mathf.RoundToInt(-position.y - 0.5f), Mathf.RoundToInt(position.z + World.Size / 2f - 0.5f));
+            world.DamageAt(cell, 1e9f, 0, false);
+        }
+        Sim.Run(0.2f);
+        Sim.Check(Relics.Found == 3 && Relics.Damage > 1.09f && Relics.Value > 1.09f && Relics.Heat < 0.93f, "quebrar as três dá os três bônus");
+        world.Build();
+        Sim.Check(world.OresNear(Vector3.zero, 999).All(o => o.type.Relic < 0), "relíquia achada não volta numa mina nova");
+        Game.I.Save.bossTier = 1;
+        world.Build();
+        Sim.Check(world.OresNear(Vector3.zero, 999).Count(o => o.type.Relic >= 0) == 3, "o setor seguinte tem as próprias relíquias");
     }
 
     static void Vaults()
