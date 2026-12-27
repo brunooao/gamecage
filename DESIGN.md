@@ -39,7 +39,7 @@ Há conteúdo demais sem teste. Antes de adicionar mais: revisar lógica, balanc
 | 5. Núcleo | 7-9 | boss final em fases |
 
 ## Já no código (não testado)
-Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco setores (dureza, valor e inimigos), tela inicial, vitória, cota de minério por setor e salvamento automático, gerador de energia, recolher máquinas, gráficos (shader de rocha, lanterna, bloom, ACES).
+Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, oito setores (dureza, valor e inimigos), tela inicial, vitória, cota de minério por setor e salvamento automático, gerador de energia, recolher máquinas, gráficos (shader de rocha, lanterna, bloom, ACES).
 
 ## Próximos passos, em ordem
 1. Abrir na Unity e corrigir o que aparecer. Compilado só contra uma imitação da API; nunca executado.
@@ -51,7 +51,7 @@ Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, cinco seto
 7. Balanceamento para 5-10 horas. O menu Tab mostra os minutos por setor: usar esses dados dos testes (meta: 1 a 2 h por setor).
 
 ## Medições do simulador (26/12)
-Robô perfeito minera os cinco setores em cerca de 12 min; um jogador real deve levar de
+Medição antiga: robô perfeito minerava cinco setores em cerca de 12 min (hoje, oito em 55 min); um jogador real deve levar de
 2 a 3 vezes isso, mais bosses e cofres. **A meta de 5-10 h não foi atingida.** Só aumentar
 cotas viraria repetição: a duração precisa vir de conteúdo novo, calibrado depois do
 primeiro teste.
