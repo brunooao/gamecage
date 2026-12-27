@@ -20,6 +20,7 @@ public class Vault : MonoBehaviour
     readonly List<(Vector3 position, Renderer view)> plates = new List<(Vector3, Renderer)>();
     readonly List<(Switch target, Renderer view)> switches = new List<(Switch, Renderer)>();
     Transform root, core;
+    readonly Transform[] rings = new Transform[2];
     int built = -1;
 
     static readonly string[] Hints =
@@ -42,6 +43,19 @@ public class Vault : MonoBehaviour
         root = new GameObject("Peças do cofre").transform;
         root.SetParent(transform, false);
         core = Game.Shape(PrimitiveType.Sphere, new Vector3(16, 1.2f, 10), Vector3.one, new Color(1f, 0.8f, 0.2f), 1.2f, root).transform;
+        // Dois anéis de fragmentos girando em eixos diferentes marcam o prêmio de longe.
+        for (int r = 0; r < rings.Length; r++)
+        {
+            rings[r] = new GameObject("Anel").transform;
+            rings[r].SetParent(core, false);
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * Mathf.PI / 5, radius = 0.85f + r * 0.25f;
+                var bit = Game.Shape(PrimitiveType.Cube, new Vector3(Mathf.Cos(a) * radius, 0, Mathf.Sin(a) * radius), Vector3.one * 0.12f,
+                    r == 0 ? new Color(1f, 0.95f, 0.6f) : new Color(1f, 0.55f, 0.15f), 1.5f, rings[r]);
+                Destroy(bit.GetComponent<Collider>());
+            }
+        }
 
         switch (built)
         {
@@ -109,7 +123,9 @@ public class Vault : MonoBehaviour
         if (built != Sector.Index) Build();
         bool available = Game.I.Save.vaultsOpened <= Sector.Index;
         core.gameObject.SetActive(available);
-        core.Rotate(0, 60 * Time.deltaTime, 0);
+        core.localPosition = new Vector3(16, 1.3f + Mathf.Sin(Time.time * 2) * 0.2f, 10);
+        for (int r = 0; r < rings.Length; r++)
+            rings[r].localRotation = Quaternion.Euler(r == 0 ? 25 : -40, Time.time * (r == 0 ? 90 : -130), 0);
 
         bool solved = true;
         foreach (var (position, view) in plates)

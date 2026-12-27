@@ -16,6 +16,42 @@ public static class Models
         return rocks[variant];
     }
 
+    static readonly Mesh[] blobs = new Mesh[4];
+
+    // Corpo dos vermes: uma esfera encaroçada, de raio perto de 0,5.
+    public static Mesh Blob(int variant)
+    {
+        variant = Mathf.Abs(variant) % blobs.Length;
+        if (blobs[variant]) return blobs[variant];
+        const int cuts = 8;
+        var vertices = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var triangles = new List<int>();
+        foreach (var n in Faces)
+        {
+            var u = new Vector3(n.y, n.z, n.x);
+            var v = Vector3.Cross(n, u);
+            int first = vertices.Count;
+            for (int i = 0; i <= cuts; i++)
+            for (int j = 0; j <= cuts; j++)
+            {
+                float a = i / (float)cuts, b = j / (float)cuts;
+                var d = (n * 0.5f + u * (a - 0.5f) + v * (b - 0.5f)).normalized;
+                float bumps = Mathf.Sin(d.x * 7 + variant) * Mathf.Sin(d.y * 6 + variant * 2) * Mathf.Sin(d.z * 7 + variant * 3);
+                vertices.Add(d * (0.5f + bumps * 0.07f));
+                uvs.Add(new Vector2(a, b));
+            }
+            for (int i = 0; i < cuts; i++)
+            for (int j = 0; j < cuts; j++)
+            {
+                int p = first + i * (cuts + 1) + j, q = p + cuts + 1;
+                Triangle(vertices, triangles, p, q, q + 1, n);
+                Triangle(vertices, triangles, p, q + 1, p + 1, n);
+            }
+        }
+        return blobs[variant] = Finish("Bolha" + variant, vertices, uvs, triangles);
+    }
+
     // Cubo subdividido, arredondado e amassado por ruído, com sombreamento suave.
     static Mesh BuildRock(int seed)
     {

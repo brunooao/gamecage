@@ -35,7 +35,7 @@ public class Creature : MonoBehaviour
         }
         else
         {
-            body.GetComponent<MeshFilter>().sharedMesh = Models.Rock(Random.Range(0, 6));
+            body.GetComponent<MeshFilter>().sharedMesh = Models.Blob(Random.Range(0, 4));
             for (int i = 0; i < 5; i++)
             {
                 var direction = new Vector3(Random.Range(-0.7f, 0.7f), Random.Range(0.3f, 1f), Random.Range(-1f, 0.2f)).normalized;

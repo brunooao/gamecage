@@ -8,7 +8,7 @@ public class MachineArt : MonoBehaviour
     static readonly Color Dark = new Color(0.12f, 0.13f, 0.17f);
 
     Machine machine;
-    int kind, levelShown;
+    int kind;
     float age, recoil, puff, work;
     public Transform Muzzle { get; private set; }
 

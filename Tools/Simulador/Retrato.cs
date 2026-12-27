@@ -443,5 +443,52 @@ public static partial class Testes
         Sim.Aim(new Vector3(2, -19.5f, 3));
         Sim.Run(0.6f);
         Retrato.Render(Path.Combine(folder, "caverna.ppm"));
+
+        // Elenco: inimigos, máquinas e o último guardião, posados lado a lado.
+        Fresh();
+        Game.I.Save.bossTier = 4;
+        Game.I.Save.coal = 50;
+        Sim.Teleport(new Vector3(0, 1, -13.5f));
+        Sim.Run(0.3f);
+        var boss = new GameObject("Boss").AddComponent<Boss>();
+        var machines = new List<Machine>();
+        for (int kind = 0; kind < 4; kind++)
+        {
+            var machine = new GameObject("Machine").AddComponent<Machine>();
+            machine.transform.position = new Vector3(-3.3f + kind * 2.2f, 0.4f, -9.6f);
+            machine.Data = new MachineData { kind = kind, position = machine.transform.position };
+            machines.Add(machine);
+        }
+        for (int frame = 0; frame < 100; frame++)
+        {
+            boss.transform.position = new Vector3(0, 5.5f, 0);
+            Sim.Run(1 / 60f);
+        }
+        Sim.Teleport(new Vector3(0, 1, -15));
+        Sim.Aim(new Vector3(0, 2, -9));
+        Sim.Run(1 / 60f);
+        boss.transform.position = new Vector3(0, 5.5f, 0);
+        // Criados só agora: na superfície o jogo remove inimigos.
+        var cast = new List<GameObject>();
+        for (int i = 0; i < 6; i++)
+        {
+            bool armored = i == 1;
+            var color = new[] { new Color(1f, 0.2f, 0.45f), new Color(0.55f, 0.6f, 0.7f), new Color(0.5f, 0.9f, 0.2f), new Color(1f, 0.55f, 0.05f), new Color(0.3f, 0.9f, 1f), new Color(0.7f, 0.4f, 1f) }[i];
+            var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, Vector3.zero, Vector3.one * (armored ? 1f : 0.7f), color, armored ? 0.15f : 0.5f, null, armored ? Skin.Metal : Skin.Rock);
+            var enemy = body.AddComponent<Enemy>();
+            body.AddComponent<Tail>().Build(color);
+            enemy.Spitter = i == 2; enemy.Bomber = i == 3; enemy.Splitter = i == 4; enemy.Phantom = i == 5;
+            body.AddComponent<Creature>().Build(enemy, color, armored);
+            enemy.Health = 1000;
+            cast.Add(body);
+        }
+        for (int i = 0; i < cast.Count; i++)
+        {
+            cast[i].transform.position = new Vector3(-4 + i * 1.6f, 2.5f, -8.5f);
+            cast[i].transform.rotation = Quaternion.Euler(0, 180, 0);
+            // Sem rodar quadros, eles ainda estariam no tamanho de quem acabou de surgir.
+            cast[i].transform.localScale = Vector3.one * (i == 1 ? 1f : 0.7f);
+        }
+        Retrato.Render(Path.Combine(folder, "elenco.ppm"));
     }
 }
