@@ -66,6 +66,23 @@ def belt(d):
         poly(d, [(x, 160), (x + 55, 120), (x + 100, 170), (x + 80, 250), (x + 20, 250)], c)
 
 
+def excavator(d):
+    rect(d, (60, 90, 452, 170), ORANGE)
+    rect(d, (80, 160, 130, 450), STEEL, 10)
+    rect(d, (382, 160, 432, 450), STEEL, 10)
+    rect(d, (180, 160, 332, 280), DARK, 40)
+    for x in (190, 240, 290):
+        poly(d, [(x, 280), (x + 32, 280), (x + 16, 390)], LIGHT, 10)
+
+
+def extractor(d):
+    rect(d, (90, 410, 420, 460), DARK)
+    poly(d, [(190, 415), (322, 415), (276, 160), (236, 160)], STEEL)
+    poly(d, [(70, 200), (440, 110), (450, 165), (80, 255)], (80, 215, 240))
+    rect(d, (400, 120, 470, 290), (60, 170, 200), 20)
+    dot(d, 110, 230, 48, DARK)
+
+
 def bomb(d):
     dot(d, 240, 300, 150, DARK)
     rect(d, (270, 110, 350, 190), STEEL)
@@ -142,6 +159,7 @@ def heart(d):
 
 def icons():
     for name, paint in dict(perfuratriz=drill, torre=turret, gerador=generator, refinaria=refinery, esteira=belt,
+                            escavadeira=excavator, extrator=extractor,
                             carga=bomb, scanner=scanner, kit=kit, arma=weapon, minerio=ore, carvao=coal,
                             cobre=copper, vida=heart).items():
         image = Image.new("RGBA", (N, N))

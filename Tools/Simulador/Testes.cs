@@ -103,6 +103,7 @@ public static partial class Testes
         Explosions();
         RelicHunt();
         Machines();
+        Automation();
         Vaults();
         Menus();
         Bosses();
@@ -262,6 +263,35 @@ public static partial class Testes
         Game.I.Save.bossTier = 1;
         world.Build();
         Sim.Check(world.OresNear(Vector3.zero, 999).Count(o => o.type.Relic >= 0) == 3, "o setor seguinte tem as próprias relíquias");
+    }
+
+    static void Automation()
+    {
+        Console.WriteLine("Automação");
+        Fresh();
+        var save = Game.I.Save;
+        save.coal = 5;
+        var rig = Place(Machine.Excavator, new Vector3(0.5f, 0.2f, 0.5f));
+        int blocks = save.blocksMined;
+        Sim.Run(20);
+        Sim.Check(save.blocksMined > blocks + 15, $"escavadeira cava sozinha ({save.blocksMined - blocks} blocos em 20 s)");
+        Sim.Check(Mathf.Abs(rig.transform.position.y - 0.2f) < 0.05f, "escavadeira continua apoiada sobre o buraco");
+        save.coal = 0;
+        Sim.Run(30);
+        Sim.Check(rig.Idle, "sem carvão a escavadeira para");
+        int copper = save.copper;
+        Place(Machine.Extractor, new Vector3(0.5f, 0.2f, -15));
+        Sim.Run(30);
+        Sim.Check(save.coal > 0 && save.copper > copper, $"extrator produz carvão e cobre ({save.coal}, {save.copper - copper})");
+        Sim.Check(!rig.Idle, "o extrator volta a abastecer a escavadeira");
+    }
+
+    static Machine Place(int kind, Vector3 position)
+    {
+        var machine = new GameObject("Machine").AddComponent<Machine>();
+        machine.transform.position = position;
+        machine.Data = new MachineData { kind = kind, position = position };
+        return machine;
     }
 
     static void Vaults()

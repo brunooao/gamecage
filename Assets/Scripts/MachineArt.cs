@@ -16,12 +16,17 @@ public class MachineArt : MonoBehaviour
     readonly Transform[] pistons = new Transform[2], barrels = new Transform[2];
     Color color;
 
+    public static Color Tint(int kind) => kind == Machine.Drill ? new Color(1f, 0.7f, 0.1f) : kind == Machine.Turret ? new Color(0.3f, 0.6f, 1f)
+        : kind == Machine.Refinery ? new Color(1f, 0.35f, 0.7f) : kind == Machine.Excavator ? new Color(1f, 0.45f, 0.1f)
+        : kind == Machine.Extractor ? new Color(0.3f, 0.9f, 1f) : new Color(0.3f, 1f, 0.5f);
+
     public void Build(Machine owner, int type)
     {
         machine = owner;
         kind = type;
-        color = kind == Machine.Drill ? new Color(1f, 0.7f, 0.1f) : kind == Machine.Turret ? new Color(0.3f, 0.6f, 1f)
-              : kind == Machine.Refinery ? new Color(1f, 0.35f, 0.7f) : new Color(0.3f, 1f, 0.5f);
+        color = Tint(kind);
+
+        if (kind == Machine.Excavator) { Excavator(); transform.localScale = Vector3.one * 0.05f; return; }
 
         // Base comum: chapa, pés e uma faixa acesa na cor da máquina.
         Box(transform, new Vector3(0, -0.08f, 0), new Vector3(0.7f, 0.12f, 0.7f), Steel, 0);
@@ -34,7 +39,8 @@ public class MachineArt : MonoBehaviour
         if (kind == Machine.Drill) Drill();
         else if (kind == Machine.Turret) Turret();
         else if (kind == Machine.Generator) Generator();
-        else Refinery();
+        else if (kind == Machine.Refinery) Refinery();
+        else Extractor();
         transform.localScale = Vector3.one * 0.05f;
     }
 
@@ -103,6 +109,48 @@ public class MachineArt : MonoBehaviour
         Muzzle = transform;
     }
 
+    // Pórtico 3x3: quatro pernas, duas vigas e um tambor central que gira.
+    void Excavator()
+    {
+        foreach (int x in new[] { -1, 1 })
+        {
+            foreach (int z in new[] { -1, 1 })
+            {
+                Box(transform, new Vector3(x * 1.45f, 0.55f, z * 1.45f), new Vector3(0.18f, 1.5f, 0.18f), Steel, 0);
+                Box(transform, new Vector3(x * 1.45f, -0.14f, z * 1.45f), new Vector3(0.38f, 0.12f, 0.38f), Dark, 0);
+                Box(transform, new Vector3(x * 1.45f, 1.36f, z * 1.45f), Vector3.one * 0.14f, color, 1.6f);
+            }
+            Box(transform, new Vector3(x * 1.45f, 1.2f, 0), new Vector3(0.2f, 0.16f, 3.1f), color * 0.7f, 0.05f);
+        }
+        Box(transform, new Vector3(0, 1.3f, 0), new Vector3(3.1f, 0.18f, 0.34f), color * 0.75f, 0.05f);
+        rotor = Group("Tambor", new Vector3(0, 1.05f, 0));
+        Cylinder(rotor, Vector3.zero, new Vector3(0.75f, 0.2f, 0.75f), Dark, 0);
+        for (int i = 0; i < 6; i++)
+        {
+            var tooth = Shard(rotor, Quaternion.Euler(0, i * 60, 0) * new Vector3(0.32f, -0.32f, 0), new Vector3(0.14f, 0.45f, 0.14f), new Color(0.8f, 0.83f, 0.9f), 0.05f);
+            tooth.localRotation = Quaternion.Euler(180, 0, 0);
+        }
+        lamp = Sphere(transform, new Vector3(0, 1.55f, 0), Vector3.one * 0.22f, color, 1.5f);
+        Muzzle = rotor;
+    }
+
+    // Bomba de extração: torre inclinada e um braço que sobe e desce.
+    void Extractor()
+    {
+        foreach (int s in new[] { -1, 1 })
+        {
+            var leg = Box(transform, new Vector3(s * 0.17f, 0.45f, 0), new Vector3(0.08f, 1f, 0.12f), Steel, 0);
+            leg.localRotation = Quaternion.Euler(0, 0, s * 14);
+        }
+        carriage = Group("Braço", new Vector3(0, 0.95f, 0));
+        Box(carriage, Vector3.zero, new Vector3(0.12f, 0.12f, 1f), color * 0.75f, 0.1f);
+        Box(carriage, new Vector3(0, -0.04f, 0.52f), new Vector3(0.2f, 0.3f, 0.16f), color * 0.6f, 0.1f);
+        Cylinder(carriage, new Vector3(0, 0, -0.45f), new Vector3(0.26f, 0.1f, 0.26f), Dark, 0).localRotation = Quaternion.Euler(0, 0, 90);
+        Cylinder(transform, new Vector3(0, 0.12f, 0.52f), new Vector3(0.14f, 0.18f, 0.14f), Dark, 0);
+        lamp = Sphere(transform, new Vector3(0, 1.15f, 0), Vector3.one * 0.13f, color, 1.6f);
+        Muzzle = transform;
+    }
+
     Transform Group(string label, Vector3 position)
     {
         var group = new GameObject(label).transform;
@@ -164,6 +212,16 @@ public class MachineArt : MonoBehaviour
             turret.rotation = Quaternion.Slerp(turret.rotation, wanted, 12 * dt);
             float back = Mathf.Max(recoil, 0) * 0.9f;
             for (int i = 0; i < 2; i++) barrels[i].localPosition = new Vector3(i == 0 ? -0.26f : 0.26f, 0, 0.1f - back);
+        }
+        else if (kind == Machine.Excavator)
+        {
+            rotor.Rotate(0, machine.Idle ? 0 : 260 * rate * dt, 0);
+            rotor.localPosition = new Vector3(0, 1.05f + (work > 0 ? Mathf.Sin(age * 16) * 0.05f : 0), 0);
+            lamp.GetComponent<Renderer>().sharedMaterial = machine.Idle ? Game.Paint(new Color(0.9f, 0.1f, 0.08f), 1.2f) : Game.Paint(color, 1.5f);
+        }
+        else if (kind == Machine.Extractor)
+        {
+            carriage.localRotation = Quaternion.Euler(Mathf.Sin(age * 2.4f * rate) * 18, 0, 0);
         }
         else if (kind == Machine.Generator)
         {

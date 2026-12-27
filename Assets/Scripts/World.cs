@@ -24,7 +24,7 @@ public class BlockType
 // A mina inteira existe como dados; só os blocos expostos viram objetos na cena.
 public class World : MonoBehaviour
 {
-    public const int Size = 16, Depth = 40, LayerHeight = 8;
+    public const int Size = 24, Depth = 50, LayerHeight = 10;
     public readonly List<Block> Blocks = new List<Block>();
 
     static readonly BlockType[] Rocks =
@@ -148,7 +148,7 @@ public class World : MonoBehaviour
             cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
         }
         // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).
-        for (int v = 0; v < 240; v++)
+        for (int v = 0; v < 650; v++)
         {
             var p = new Vector3Int(Random.Range(0, Size), Random.Range(0, Depth), Random.Range(0, Size));
             int layer = p.y / LayerHeight;
@@ -180,16 +180,16 @@ public class World : MonoBehaviour
             }
         }
         // Poucas arcas por mina, longe da superfície: valem a exploração (e o scanner).
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 14; i++)
         {
-            var p = new Vector3Int(Random.Range(0, Size), Random.Range(5, Depth), Random.Range(0, Size));
+            var p = new Vector3Int(Random.Range(0, Size), Random.Range(6, Depth), Random.Range(0, Size));
             cells[p.x, p.y, p.z] = new Cell { Type = Chest, Health = Chest.Health * tier, MaxHealth = Chest.Health * tier };
         }
         // Relíquias que ainda faltam neste setor, cada uma numa faixa de profundidade.
         for (int k = 0; k < Relics.PerSector; k++)
         {
             if (Relics.Has(Sector.Index, k)) continue;
-            var p = new Vector3Int(Random.Range(0, Size), 10 + k * 10 + Random.Range(0, 8), Random.Range(0, Size));
+            var p = new Vector3Int(Random.Range(0, Size), 12 + k * 13 + Random.Range(0, 10), Random.Range(0, Size));
             cells[p.x, p.y, p.z] = new Cell { Type = RelicBlocks[k], Health = RelicBlocks[k].Health * tier, MaxHealth = RelicBlocks[k].Health * tier };
         }
         for (int x = 0; x < Size; x++)
@@ -266,6 +266,26 @@ public class World : MonoBehaviour
     {
         var cell = Get(block.Cell);
         return cell != null && cell.Type.Gas;
+    }
+
+    // Escavadeira: fere o bloco mais alto da área 3x3 abaixo do ponto. Trabalha direto
+    // nos dados, então nada na frente (jogador, outra máquina) a atrapalha.
+    public bool Dig(Vector3 origin, float amount, out Vector3 target)
+    {
+        int cx = Mathf.FloorToInt(origin.x + Size / 2f), cz = Mathf.FloorToInt(origin.z + Size / 2f);
+        var best = new Vector3Int(0, Depth, 0);
+        for (int x = cx - 1; x <= cx + 1; x++)
+        for (int z = cz - 1; z <= cz + 1; z++)
+        for (int y = 0; y < best.y; y++)
+        {
+            if (Get(new Vector3Int(x, y, z)) == null) continue;
+            best = new Vector3Int(x, y, z);
+            break;
+        }
+        target = Position(best);
+        if (best.y == Depth) return false;
+        DamageAt(best, amount, 0, false);
+        return true;
     }
 
     public void Damage(Block block, float amount, float radius, bool byPlayer = true, float splash = 1) => DamageAt(block.Cell, amount, radius, byPlayer, splash);

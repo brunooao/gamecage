@@ -61,7 +61,7 @@ public class Vault : MonoBehaviour
         {
             case 0:
                 Tower(16, 16, 6);
-                Plate(new Vector3(12, 0, 13));
+                Plate(new Vector3(14, 0, 13));
                 break;
             case 1:
                 Tower(16, 16, 7);
@@ -69,7 +69,7 @@ public class Vault : MonoBehaviour
                 break;
             case 2:
                 Tower(16, 16, 8);
-                Plate(new Vector3(12, 0, 13));
+                Plate(new Vector3(14, 0, 13));
                 Plate(new Vector3(-15, 0, 14));
                 break;
             case 3:
@@ -79,9 +79,9 @@ public class Vault : MonoBehaviour
                 break;
             default:
                 Tower(16, 16, 9);
-                Plate(new Vector3(12, 0, 13));
+                Plate(new Vector3(14, 0, 13));
                 Target(new Vector3(-17, 9, 17), 5);
-                Target(new Vector3(17, 5, -17), 5);
+                Target(new Vector3(-14, 6, -9), 5);
                 break;
         }
     }

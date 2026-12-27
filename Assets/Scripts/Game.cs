@@ -138,6 +138,8 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceGenerator) Place(Machine.Generator);
         if (Controls.Recall) Recall();
         if (Controls.PlaceRefinery) Place(Machine.Refinery);
+        if (Controls.PlaceExcavator) Place(Machine.Excavator);
+        if (Controls.PlaceExtractor) Place(Machine.Extractor);
         if (Controls.Improve) Improve();
         if (Controls.PlaceBelt) Place(Machine.Belt);
         else if (Controls.BeltHeld) Place(Machine.Belt, true);
@@ -221,6 +223,9 @@ public partial class Game : MonoBehaviour
         float half = World.Size / 2f;
         bool inPit = Mathf.Abs(point.x) < half && Mathf.Abs(point.z) < half;
         if (inPit || kind == Machine.Belt) point = Belts.Snap(point);
+        // A escavadeira cava: só na mina. O extrator precisa de rocha firme: só fora dela.
+        if (kind == Machine.Excavator && !inPit) { Banner("A ESCAVADEIRA SÓ FUNCIONA SOBRE A MINA"); return; }
+        if (kind == Machine.Extractor && inPit) { Banner("O EXTRATOR VAI FORA DA MINA, EM CHÃO FIRME"); return; }
         // Uma máquina por lugar (esteiras podem passar por baixo).
         if (kind != Machine.Belt)
             foreach (var other in Machine.All)

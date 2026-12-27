@@ -3,7 +3,7 @@ using UnityEngine;
 [System.Serializable]
 public class MachineData
 {
-    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria, 4 = esteira
+    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria, 4 = esteira, 5 = escavadeira, 6 = extrator
     public int direction; // para onde a esteira leva (0 a 3)
     public int level; // melhorias compradas (0 a 2)
     public int spent; // minério gasto em melhorias, devolvido ao recolher
@@ -14,16 +14,16 @@ public class MachineData
 // Perfuratriz cava para baixo; torre atira em inimigos. Ambas descem se o chão sumir.
 public class Machine : MonoBehaviour
 {
-    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4;
+    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4, Excavator = 5, Extractor = 6;
     readonly Transform[] arrows = new Transform[3];
     public const int MaxLevel = 2;
-    public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery;
+    public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery || kind == Excavator;
     public static int UpgradeCost(int level) => 200 * (level + 1) * Sector.Current.ValueMultiplier;
     float Power => 1 + Data.level;
     public const float PowerRange = 14;
     public static readonly System.Collections.Generic.List<Machine> All = new System.Collections.Generic.List<Machine>();
-    public static readonly int[] Costs = { 120, 200, 150, 300, 10 };
-    public static readonly int[] Materials = { 10, 10, 20, 15, 0 }; // carvão, cobre, carvão, cobre, nada
+    public static readonly int[] Costs = { 120, 200, 150, 300, 10, 900, 500 };
+    public static readonly int[] Materials = { 10, 10, 20, 15, 0, 40, 30 }; // carvão, cobre, carvão, cobre, nada, cobre, carvão
     public MachineData Data;
     float timer, beamTime, fuel;
     LineRenderer beam;
@@ -31,6 +31,8 @@ public class Machine : MonoBehaviour
     Color color;
 
     public bool Burning => fuel > 0;
+    public bool Idle { get; private set; } // escavadeira sem carvão ou sem chão para cavar
+    int charges; // blocos que a escavadeira ainda cava com o último carvão
     public Vector3? Target { get; private set; } // para onde a torre aponta
 
     void OnEnable() => All.Add(this);
@@ -49,7 +51,7 @@ public class Machine : MonoBehaviour
     void Start()
     {
         if (Data.kind == Belt) { BuildBelt(); return; }
-        color = Data.kind == Drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : Data.kind == Refinery ? new Color(1f, 0.35f, 0.7f) : new Color(0.3f, 1f, 0.5f);
+        color = MachineArt.Tint(Data.kind);
         art = gameObject.AddComponent<MachineArt>();
         art.Build(this, Data.kind);
         ShowLevel();
@@ -106,7 +108,9 @@ public class Machine : MonoBehaviour
         if (beamTime <= 0) beam.enabled = false;
         bool powered = Powered;
 
-        bool ground = Settle(dt, out var hit);
+        // A escavadeira fica apoiada nas bordas: não desce com o buraco.
+        var hit = default(RaycastHit);
+        bool ground = Data.kind != Excavator && Settle(dt, out hit);
 
         if (Data.kind == Generator)
         {
@@ -116,6 +120,17 @@ public class Machine : MonoBehaviour
         }
         timer -= (powered ? dt * 2 : dt) * (1 + Data.level * 0.5f);
         if (timer > 0) return;
+        if (Data.kind == Excavator) { Excavate(); return; }
+        if (Data.kind == Extractor)
+        {
+            // Puxa combustível e cobre dos veios fundos: alimenta todo o resto.
+            timer = 6;
+            Game.I.Save.coal += 1 + Data.level;
+            if (++charges % 2 == 0) Game.I.Save.copper += 1 + Data.level;
+            art.Work(transform.position);
+            Effects.Smoke(transform.position + Vector3.up * 1.6f);
+            return;
+        }
         if (Data.kind == Refinery)
         {
             // Transforma carvão em minério: renda passiva.
@@ -156,6 +171,24 @@ public class Machine : MonoBehaviour
                 Game.I.Boss.Hurt(damage);
             }
         }
+    }
+
+    void Excavate()
+    {
+        timer = 0.7f;
+        if (charges <= 0)
+        {
+            Idle = Game.I.Save.coal <= 0;
+            if (Idle) return;
+            Game.I.Save.coal--;
+            charges = 14 + Data.level * 4;
+        }
+        Game.I.Feeding = this;
+        Idle = !Game.I.World.Dig(transform.position, (25 + Game.I.Save.laser * 5) * Power, out var target);
+        Game.I.Feeding = null;
+        if (Idle) return;
+        charges--;
+        Fire(target);
     }
 
     void Settle(float dt) => Settle(dt, out _);

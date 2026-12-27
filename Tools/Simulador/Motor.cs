@@ -366,6 +366,7 @@ namespace UnityEngine
         public static float Floor(float a) => MathF.Floor(a);
         public static float Repeat(float a, float b) => a - MathF.Floor(a / b) * b;
         public static int CeilToInt(float a) => (int)MathF.Ceiling(a);
+        public static int FloorToInt(float a) => (int)MathF.Floor(a);
         public static int RoundToInt(float a) => (int)MathF.Round(a);
         public static float MoveTowards(float a, float b, float d) => Math.Abs(b - a) <= d ? b : a + Math.Sign(b - a) * d;
     }
@@ -476,7 +477,7 @@ namespace UnityEngine
     public class RequireComponent : Attribute { public Type Type; public RequireComponent(Type t) { Type = t; } }
     public enum RuntimeInitializeLoadType { AfterSceneLoad }
     public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
-    public enum KeyCode { Space, LeftShift, LeftControl, C, Q, Tab, B, E, R, Alpha1, Alpha2, F, Alpha3, X, Escape, V, H, Alpha4, U, Alpha5, W, A, S, D }
+    public enum KeyCode { Space, LeftShift, LeftControl, C, Q, Tab, B, E, R, Alpha1, Alpha2, F, Alpha3, X, Escape, V, H, Alpha4, U, Alpha5, Alpha6, Alpha7, W, A, S, D }
     public static class Input
     {
         public static readonly HashSet<KeyCode> Held = new HashSet<KeyCode>(), Pressed = new HashSet<KeyCode>();

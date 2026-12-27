@@ -133,7 +133,7 @@ public class Player : MonoBehaviour
         {
             // Câmera do título: gira devagar ao redor da mina.
             float angle = Time.unscaledTime * 0.09f;
-            cam.transform.position = new Vector3(Mathf.Sin(angle) * 16, 9, Mathf.Cos(angle) * 16);
+            cam.transform.position = new Vector3(Mathf.Sin(angle) * 22, 12, Mathf.Cos(angle) * 22);
             cam.transform.LookAt(Vector3.down * 2);
             return;
         }
