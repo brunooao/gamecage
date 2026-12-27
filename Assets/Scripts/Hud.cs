@@ -19,8 +19,41 @@ public partial class Game
     static readonly Color Accent = new Color(1f, 0.55f, 0.15f);
     static readonly Color Soft = new Color(0.65f, 0.72f, 0.85f);
 
-    GUIStyle text, center, small, big, huge, button;
+    GUIStyle text, center, small, tiny, big, huge, button;
     float W, H = 720, scale = 1;
+
+    readonly System.Collections.Generic.Dictionary<string, Texture2D> icons = new System.Collections.Generic.Dictionary<string, Texture2D>();
+    float orePunch, ghost = 1;
+    int shownOre;
+
+    Texture2D Art(string name)
+    {
+        if (!icons.TryGetValue(name, out var texture)) icons[name] = texture = Resources.Load<Texture2D>("Icons/" + name);
+        return texture;
+    }
+
+    void Icon(string name, Rect area, float alpha = 1)
+    {
+        var texture = Art(name);
+        if (!texture) return;
+        GUI.color = new Color(1, 1, 1, alpha);
+        GUI.DrawTexture(area, texture);
+        GUI.color = Color.white;
+    }
+
+    // Moldura vermelha ao levar dano; pulsa com pouca vida.
+    void Hurt()
+    {
+        var texture = Art("moldura");
+        if (!texture) return;
+        float life = Player.Health / Player.MaxHealth;
+        float alpha = Mathf.Clamp01(1 - (Time.time - Player.HurtAt) / 0.6f) * 0.7f;
+        if (life < 0.3f) alpha = Mathf.Max(alpha, 0.3f + Mathf.Sin(Time.time * 5) * 0.15f);
+        if (alpha <= 0) return;
+        GUI.color = new Color(0.9f, 0.05f, 0.08f, alpha);
+        GUI.DrawTexture(new Rect(0, 0, W, H), texture);
+        GUI.color = Color.white;
+    }
 
     void Styles()
     {
@@ -28,6 +61,7 @@ public partial class Game
         text = Style(16, TextAnchor.UpperLeft);
         center = Style(16, TextAnchor.MiddleCenter);
         small = Style(13, TextAnchor.UpperLeft);
+        tiny = Style(11, TextAnchor.MiddleCenter);
         big = Style(24, TextAnchor.MiddleCenter);
         big.fontStyle = FontStyle.Bold;
         huge = Style(64, TextAnchor.MiddleCenter);
@@ -104,6 +138,7 @@ public partial class Game
         else if (Save.choosing) ModuleScreen();
         else
         {
+            Hurt();
             Overlay();
             Status();
             if (menu) UpgradeScreen();
@@ -113,7 +148,13 @@ public partial class Game
     void TitleScreen()
     {
         Box(new Rect(0, 0, W, H), new Color(0.02f, 0.03f, 0.06f, 0.35f));
-        Write(new Rect(0, H * 0.22f, W, 90), won ? "NÚCLEO PARTIDO" : "CORE BREAKER", huge, Accent);
+        var logo = won ? null : Art("logo");
+        if (logo)
+        {
+            float bob = Mathf.Sin(Time.unscaledTime * 1.6f) * 5;
+            GUI.DrawTexture(new Rect(W / 2 - 320, H * 0.22f - 50 + bob, 640, 168), logo);
+        }
+        else Write(new Rect(0, H * 0.22f, W, 90), won ? "NÚCLEO PARTIDO" : "CORE BREAKER", huge, Accent);
         string line = won ? $"Tempo total: {(int)(Save.playSeconds / 60)} min"
             : Save.playSeconds > 0 ? $"Setor {Sector.Index + 1}: {Sector.Current.Name}  ·  {(int)(Save.playSeconds / 60)} min jogados" : "Cave fundo. Fique mais forte. Parta o núcleo.";
         Write(new Rect(0, H * 0.22f + 90, W, 30), line, center, Soft);
@@ -214,12 +255,23 @@ public partial class Game
 
     void Status()
     {
-        // Vida e recursos.
+        // Vida e recursos. A barra clara atrás mostra quanto acabou de ser perdido.
+        float life = Player.Health / Player.MaxHealth;
+        ghost = ghost < life ? life : Mathf.MoveTowards(ghost, life, Time.deltaTime * 0.25f);
+        if (Save.ore > shownOre) orePunch = Time.time + 0.18f;
+        shownOre = Save.ore;
+        float punch = Mathf.Max(0, orePunch - Time.time) * 40;
         Box(new Rect(16, 16, 250, 108), Panel);
-        Write(new Rect(28, 22, 230, 24), $"VIDA  {Mathf.CeilToInt(Player.Health)} / {Player.MaxHealth}", text, Color.white);
-        Bar(new Rect(28, 48, 226, 14), Player.Health / Player.MaxHealth, new Color(0.9f, 0.25f, 0.3f));
-        Write(new Rect(28, 68, 230, 24), $"Minério  {Save.ore}", text, Accent);
-        Write(new Rect(28, 94, 230, 24), $"Carvão {Save.coal}    Cobre {Save.copper}", small, Soft);
+        Icon("vida", new Rect(24, 22, 24, 24));
+        Write(new Rect(54, 22, 204, 24), $"{Mathf.CeilToInt(Player.Health)} / {Player.MaxHealth}", text, Color.white);
+        Bar(new Rect(28, 48, 226, 14), ghost, new Color(1f, 0.8f, 0.75f));
+        Box(new Rect(30, 50, 222 * Mathf.Clamp01(life), 10), new Color(0.9f, 0.25f, 0.3f));
+        Icon("minerio", new Rect(26 - punch / 2, 68 - punch / 2, 24 + punch, 24 + punch));
+        Write(new Rect(56, 69, 200, 24), $"{Save.ore}", text, Accent);
+        Icon("carvao", new Rect(26, 96, 22, 22));
+        Write(new Rect(52, 98, 70, 22), $"{Save.coal}", small, Soft);
+        Icon("cobre", new Rect(126, 96, 22, 22));
+        Write(new Rect(152, 98, 70, 22), $"{Save.copper}", small, Soft);
 
         Box(new Rect(16, 132, 250, 50), Panel);
         Write(new Rect(28, 136, 230, 22), "CONTRATO", small, Accent);
@@ -252,8 +304,12 @@ public partial class Game
         }
         if (Time.time < bannerTime)
         {
-            Box(new Rect(W / 2 - 280, H * 0.22f, 560, 48), Panel);
-            Write(new Rect(W / 2 - 280, H * 0.22f + 7, 560, 34), banner, big, Accent);
+            // Entra deslizando de cima e sai esmaecendo.
+            float left = bannerTime - Time.time, enter = Mathf.Clamp01((2.5f - left) * 5);
+            float y = H * 0.22f - (1 - enter) * (1 - enter) * 40, alpha = Mathf.Min(enter, Mathf.Clamp01(left * 3));
+            Box(new Rect(W / 2 - 280, y, 560, 48), new Color(Panel.r, Panel.g, Panel.b, Panel.a * alpha));
+            Box(new Rect(W / 2 - 280 * enter, y + 45, 560 * enter, 3), new Color(Accent.r, Accent.g, Accent.b, alpha));
+            Write(new Rect(W / 2 - 280, y + 7, 560, 34), banner, big, new Color(Accent.r, Accent.g, Accent.b, alpha));
         }
 
         if (tip >= 0 && Time.time < tipTime)
@@ -264,28 +320,41 @@ public partial class Game
 
         // Mira, alvo e calor.
         bool hit = Time.time < hitTime;
-        Write(new Rect(W / 2 - 20, H / 2 - 20, 40, 40), hit ? "✕" : "+", big, hit ? Color.red : Color.white);
+        float pop = Mathf.Max(0, hitTime - Time.time) * 90;
+        Write(new Rect(W / 2 - 20 - pop, H / 2 - 20 - pop, 40 + pop * 2, 40 + pop * 2), hit ? "✕" : "+", big, hit ? Color.red : Color.white);
         Write(new Rect(W / 2 + 22, H / 2 - 12, 240, 24), Player.Target, small, Soft);
         if (Player.Heat > 0.01f) Bar(new Rect(W / 2 - 80, H / 2 + 34, 160, 10), Player.Heat, Player.Overheated ? Color.red : Accent);
 
         var nearby = NearestMachine(false);
         if (nearby && nearby.Data.level >= Machine.MaxLevel) nearby = null;
 
-        // Barra de ferramentas.
-        string[] slots =
+        // Barra de ferramentas: ícone, tecla e custo ou recarga.
+        string[] art = { "perfuratriz", "torre", "gerador", "refinaria", "esteira", "carga", "scanner", "kit", "arma" };
+        string[] keys = { "1", "2", "3", "4", "5", "F", "E", "H", "V" };
+        string[] notes =
         {
-            "1 Perfuratriz\n120 + 10 carvão", "2 Torre\n200 + 10 cobre", "3 Gerador\n150 + 20 carvão", "4 Refinaria\n300 + 15 cobre", "5 Esteira\n10",
-            "F Carga\n" + (bombCooldown > 0 ? $"{bombCooldown:0} s" : "pronta"), "E Scanner\n" + (scanCooldown > 0 ? $"{scanCooldown:0} s" : "pronto"),
-            "H Kit\n40 + 3 carvão", Save.bossTier > 0 ? "V Arma\n" + (Player.Cannon ? "canhão" : "laser") : "V Arma\n1º guardião",
+            "120 + 10 carvão", "200 + 10 cobre", "150 + 20 carvão", "300 + 15 cobre", "10",
+            bombCooldown > 0 ? $"{bombCooldown:0} s" : "pronta", scanCooldown > 0 ? $"{scanCooldown:0} s" : "pronto",
+            "40 + 3 carvão", Save.bossTier > 0 ? (Player.Cannon ? "canhão" : "laser") : "1º guardião",
         };
-        float step = Mathf.Min(124, (W - 16) / slots.Length);
-        float x = W / 2 - slots.Length * step / 2;
-        for (int i = 0; i < slots.Length; i++)
+        bool[] ready =
         {
-            Box(new Rect(x + i * step, H - 58, step - 6, 46), Panel);
-            Write(new Rect(x + i * step, H - 58, step - 6, 46), slots[i], small, Soft);
+            Save.ore >= 120 && Save.coal >= 10, Save.ore >= 200 && Save.copper >= 10, Save.ore >= 150 && Save.coal >= 20,
+            Save.ore >= 300 && Save.copper >= 15, Save.ore >= 10, bombCooldown <= 0, scanCooldown <= 0,
+            Save.ore >= 40 && Save.coal >= 3, Save.bossTier > 0,
+        };
+        float step = Mathf.Min(112, (W - 16) / art.Length);
+        float x = W / 2 - art.Length * step / 2;
+        for (int i = 0; i < art.Length; i++)
+        {
+            float left = x + i * step;
+            Box(new Rect(left, H - 62, step - 6, 52), Panel);
+            if (ready[i]) Box(new Rect(left, H - 62, step - 6, 2), Accent);
+            Icon(art[i], new Rect(left + (step - 6) / 2 - 17, H - 60, 34, 34), ready[i] ? 1 : 0.35f);
+            Write(new Rect(left + 5, H - 60, 20, 20), keys[i], small, Color.white);
+            Write(new Rect(left, H - 28, step - 6, 18), notes[i], tiny, ready[i] ? Color.white : Soft);
         }
-        Write(new Rect(16, H - 82, 600, 22), nearby ? $"U melhorar ({Machine.UpgradeCost(nearby.Data.level)} + 5 cobre) · X recolher" : "Tab upgrades · Esc pausa · X recolher · R topo", small, Soft);
+        Write(new Rect(16, H - 86, 600, 22), nearby ? $"U melhorar ({Machine.UpgradeCost(nearby.Data.level)} + 5 cobre) · X recolher" : "Tab upgrades · Esc pausa · X recolher · R topo", small, Soft);
     }
 
     float wipeArmed;
