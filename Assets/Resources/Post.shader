@@ -3,7 +3,7 @@ Shader "CoreBreaker/Post" {
   Properties { _MainTex("Source", 2D) = "white" {} }
   CGINCLUDE
   #include "UnityCG.cginc"
-  sampler2D _MainTex, _Bloom, _AO, _CameraDepthNormalsTexture;
+  sampler2D _MainTex, _Bloom, _AO, _Volume, _CameraDepthNormalsTexture;
   float4 _MainTex_TexelSize;
   float _Grain;
 
@@ -62,8 +62,47 @@ Shader "CoreBreaker/Post" {
     return saturate(1 - sum / 12 * 2.4);
   }
 
+  // Luz espalhada no ar: integral exata de 1/distância² ao longo do olhar, por lâmpada.
+  float4 _LightPos[8], _LightColor[8]; // posição no espaço da câmera e alcance; cor
+  float _LightCount;
+  float4 volume(V i) : SV_Target {
+    float3 n;
+    float3 p = position(i.screen, n);
+    float far = min(length(p), 70);
+    float3 dir = normalize(p);
+    float3 sum = 0;
+    for (int k = 0; k < 8; k++) {
+      if (k >= _LightCount) break;
+      float3 light = _LightPos[k].xyz;
+      float along = dot(dir, light);
+      float near = sqrt(max(dot(light, light) - along * along, 0.04));
+      float amount = (atan((far - along) / near) + atan(along / near)) / near;
+      float fade = saturate(1 - near / _LightPos[k].w);
+      sum += _LightColor[k].rgb * amount * fade * fade;
+    }
+    return float4(sum * 0.035, 1);
+  }
+
+  // Suaviza serrilhados que o MSAA não pega (brilhos e detalhes de textura).
+  float luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
+  float4 fxaa(V i) : SV_Target {
+    float2 d = abs(_MainTex_TexelSize.xy);
+    float3 m = tex2D(_MainTex, i.uv).rgb;
+    float nw = luma(tex2D(_MainTex, i.uv - d).rgb), se = luma(tex2D(_MainTex, i.uv + d).rgb);
+    float ne = luma(tex2D(_MainTex, i.uv + float2(d.x, -d.y)).rgb), sw = luma(tex2D(_MainTex, i.uv + float2(-d.x, d.y)).rgb);
+    float lm = luma(m);
+    float lo = min(lm, min(min(nw, ne), min(sw, se))), hi = max(lm, max(max(nw, ne), max(sw, se)));
+    float2 dir = float2((sw + se) - (nw + ne), (nw + sw) - (ne + se));
+    float reduce = max((nw + ne + sw + se) * 0.03125, 0.0078125);
+    dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), -8, 8) * d;
+    float3 a = 0.5 * (tex2D(_MainTex, i.uv - dir / 6).rgb + tex2D(_MainTex, i.uv + dir / 6).rgb);
+    float3 b = a * 0.5 + 0.25 * (tex2D(_MainTex, i.uv - dir * 0.5).rgb + tex2D(_MainTex, i.uv + dir * 0.5).rgb);
+    float lb = luma(b);
+    return float4(lb < lo || lb > hi ? a : b, 1);
+  }
+
   float4 combine(V i) : SV_Target {
-    float3 c = tex2D(_MainTex, i.uv).rgb * tex2D(_AO, i.uv).r + tex2D(_Bloom, i.uv).rgb * 0.7;
+    float3 c = tex2D(_MainTex, i.uv).rgb * tex2D(_AO, i.uv).r + tex2D(_Bloom, i.uv).rgb * 0.7 + tex2D(_Volume, i.screen).rgb;
     c *= 1.12;
     c = saturate((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14));
     // Sombras um pouco azuladas, luzes quentes, mais saturação.
@@ -99,6 +138,15 @@ Shader "CoreBreaker/Post" {
       #pragma vertex vert
       #pragma fragment occlusion
       #pragma target 3.0
+      ENDCG }
+    Pass { CGPROGRAM
+      #pragma vertex vert
+      #pragma fragment volume
+      #pragma target 3.0
+      ENDCG }
+    Pass { CGPROGRAM
+      #pragma vertex vert
+      #pragma fragment fxaa
       ENDCG }
   }
 }

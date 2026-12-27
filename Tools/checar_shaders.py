@@ -15,7 +15,7 @@ pre='''
 sampler2D dummy_;
 struct appdata_full { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; };
 struct appdata_img { float4 vertex : POSITION; float2 texcoord : TEXCOORD0; };
-float4x4 unity_ObjectToWorld; float4x4 unity_CameraProjection; float4 _ProjectionParams;
+float4 _Time; float4x4 unity_ObjectToWorld; float4x4 unity_CameraProjection; float4 _ProjectionParams;
 void DecodeDepthNormal(float4 e, out float d, out float3 n) { d = e.x; n = e.yzw; }
 #define UNITY_UV_STARTS_AT_TOP 1
 struct v2f_img { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -35,7 +35,7 @@ run('flat_v', pre+b+"float4 main_(appdata_full a) : SV_Position { Input i; vert(
 post=open(R+'Post.shader').read()
 inc=body(post.split('CGINCLUDE')[1].split('ENDCG')[0])
 run('post_vert', pre+inc, 'vert', 'vert')
-for e in ['bright','soften','combine','occlusion']: run('post_'+e, pre+inc, 'frag', e)
+for e in ['bright','soften','combine','occlusion','volume','fxaa']: run('post_'+e, pre+inc, 'frag', e)
 for n in ['Beam','Sky']:
     c=body(open(R+n+'.shader').read().split('CGPROGRAM')[1].split('ENDCG')[0])
     run(n+'_v',pre+c,'vert','vert'); run(n+'_f',pre+c,'frag','frag')

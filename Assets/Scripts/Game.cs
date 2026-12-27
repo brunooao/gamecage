@@ -83,7 +83,9 @@ public partial class Game : MonoBehaviour
         sun.color = new Color(1f, 0.82f, 0.65f);
         sun.intensity = 1.2f;
         QualitySettings.shadows = ShadowQuality.All;
-        QualitySettings.shadowDistance = 60;
+        QualitySettings.shadowDistance = 70;
+        QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+        QualitySettings.shadowCascades = 4;
         sun.transform.rotation = Quaternion.Euler(55, -30, 0);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.42f, 0.48f, 0.66f);

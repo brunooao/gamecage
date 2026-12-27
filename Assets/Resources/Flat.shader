@@ -11,6 +11,7 @@ Shader "CoreBreaker/Flat" {
     _Metal("Metal", Range(0,1)) = 0
     _Local("Textura presa ao objeto", Range(0,1)) = 1
     _Bump("Relevo", Range(0,2)) = 1
+    _Flow("Magma em movimento", Range(0,1)) = 0
   }
   SubShader {
     Tags { "RenderType"="Opaque" }
@@ -18,7 +19,7 @@ Shader "CoreBreaker/Flat" {
     #pragma surface surf Standard fullforwardshadows vertex:vert
     // 3.5 dá interpoladores de sobra junto com sombras e névoa.
     #pragma target 3.5
-    fixed4 _Color; half _Glow, _Edge, _Tiling, _Metal, _Local, _Bump;
+    fixed4 _Color; half _Glow, _Edge, _Tiling, _Metal, _Local, _Bump, _Flow;
     sampler2D _MainTex, _DetailTex;
 
     // Empacotado para gastar poucos interpoladores: objPos.w é a oclusão das arestas,
@@ -84,6 +85,13 @@ Shader "CoreBreaker/Flat" {
       // Brilha mais nas frestas (lava) e em pintas irregulares.
       float sparkle = 0.35 + (1 - base.a) * 1.1 + smoothstep(0.55, 0.85, noise(IN.objPos.xyz * 9)) * 0.9;
       o.Emission = _Color.rgb * (_Glow * sparkle + rim * 0.12);
+      // Lava: manchas claras e crosta escura escorrendo devagar.
+      if (_Flow > 0) {
+        float3 q = IN.objPos.xyz * 1.7 + float3(0, _Time.y * 0.35, _Time.y * 0.12);
+        float heat = noise(q) * 0.65 + noise(q * 2.3 - _Time.y * 0.5) * 0.35;
+        float3 magma = lerp(float3(0.12, 0.01, 0), float3(1.8, 0.75, 0.08), smoothstep(0.35, 0.72, heat));
+        o.Emission = lerp(o.Emission, magma, _Flow);
+      }
     }
     ENDCG
   }

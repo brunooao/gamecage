@@ -1,10 +1,42 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// Pós-processamento do pipeline padrão: oclusão de ambiente, bloom em 4 níveis e cor de cinema.
+// Pós-processamento do pipeline padrão: oclusão de ambiente, luz volumétrica, bloom, cor de cinema e FXAA.
 public class Post : MonoBehaviour
 {
     Material material;
-    readonly RenderTexture[] levels = new RenderTexture[4];
+    readonly RenderTexture[] levels = new RenderTexture[5];
+
+    readonly Vector4[] lightPositions = new Vector4[8], lightColors = new Vector4[8];
+    readonly List<Light> near = new List<Light>();
+    float nextSearch;
+
+    // As 8 lâmpadas pontuais mais próximas; a do próprio jogador fica de fora.
+    int Lamps(Camera cam)
+    {
+        var eye = cam.transform.position;
+        if (Time.unscaledTime >= nextSearch)
+        {
+            nextSearch = Time.unscaledTime + 0.25f;
+            near.Clear();
+            foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (light.type == LightType.Point && light.intensity > 0.05f && (light.transform.position - eye).sqrMagnitude > 2) near.Add(light);
+            near.Sort((a, b) => (a.transform.position - eye).sqrMagnitude.CompareTo((b.transform.position - eye).sqrMagnitude));
+        }
+        int count = 0;
+        var toView = cam.worldToCameraMatrix;
+        foreach (var light in near)
+        {
+            if (count == 8) break;
+            if (!light) continue;
+            var p = toView.MultiplyPoint(light.transform.position);
+            lightPositions[count] = new Vector4(p.x, p.y, p.z, light.range);
+            var color = light.color.linear * light.intensity;
+            lightColors[count] = new Vector4(color.r, color.g, color.b, 0);
+            count++;
+        }
+        return count;
+    }
 
     void OnEnable() => GetComponent<Camera>().depthTextureMode = DepthTextureMode.DepthNormals;
 
@@ -19,6 +51,14 @@ public class Post : MonoBehaviour
         Graphics.Blit(source, raw, material, 4);
         Graphics.Blit(raw, soft, material, 1);
 
+        var scatter = RenderTexture.GetTemporary(w, h, 0, source.format);
+        var volume = RenderTexture.GetTemporary(w, h, 0, source.format);
+        material.SetFloat("_LightCount", Lamps(GetComponent<Camera>()));
+        material.SetVectorArray("_LightPos", lightPositions);
+        material.SetVectorArray("_LightColor", lightColors);
+        Graphics.Blit(source, scatter, material, 5);
+        Graphics.Blit(scatter, volume, material, 1);
+
         for (int i = 0; i < levels.Length; i++)
         {
             levels[i] = RenderTexture.GetTemporary(Mathf.Max(1, source.width >> (i + 1)), Mathf.Max(1, source.height >> (i + 1)), 0, source.format);
@@ -28,7 +68,13 @@ public class Post : MonoBehaviour
         material.SetTexture("_Bloom", levels[0]);
         material.SetTexture("_AO", soft);
         material.SetFloat("_Grain", Time.unscaledTime % 10);
-        Graphics.Blit(source, destination, material, 3);
+        material.SetTexture("_Volume", volume);
+        var graded = RenderTexture.GetTemporary(source.width, source.height, 0);
+        Graphics.Blit(source, graded, material, 3);
+        Graphics.Blit(graded, destination, material, 6);
+        RenderTexture.ReleaseTemporary(graded);
+        RenderTexture.ReleaseTemporary(scatter);
+        RenderTexture.ReleaseTemporary(volume);
         foreach (var level in levels) RenderTexture.ReleaseTemporary(level);
         RenderTexture.ReleaseTemporary(raw);
         RenderTexture.ReleaseTemporary(soft);

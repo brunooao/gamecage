@@ -371,6 +371,29 @@ static class Retrato
             }
         });
 
+        // Luz espalhada no ar, a mesma conta do Post.shader.
+        var lamps = lights.Where(l => l.type == LightType.Point && (l.transform.position - eye).sqrMagnitude > 2)
+            .OrderBy(l => (l.transform.position - eye).sqrMagnitude).Take(8)
+            .Select(l => (at: inverse * (l.transform.position - eye), l.range, color: Linear(l.color) * l.intensity)).ToArray();
+        Parallel.For(0, h, y =>
+        {
+            for (int x = 0; x < w; x++)
+            {
+                int at = y * w + x;
+                var ray = new Vector3((x + 0.5f - w / 2f) / fx, (h / 2f - y - 0.5f) / fy, 1);
+                float far = ids[at] < 0 ? 70 : Math.Min(70, depth[at] * ray.magnitude);
+                var dir = ray.normalized;
+                foreach (var lamp in lamps)
+                {
+                    float along = Vector3.Dot(dir, lamp.at);
+                    float near = MathF.Sqrt(Math.Max(Vector3.Dot(lamp.at, lamp.at) - along * along, 0.04f));
+                    float amount = (MathF.Atan((far - along) / near) + MathF.Atan(along / near)) / near;
+                    float fade = Mathf.Clamp01(1 - near / lamp.range);
+                    color[at] += lamp.color * (amount * fade * fade * 0.035f);
+                }
+            }
+        });
+
         // Bloom em meia resolução.
         int bw2 = w / 4, bh = h / 4;
         var bloom = new Vector3[bw2 * bh];

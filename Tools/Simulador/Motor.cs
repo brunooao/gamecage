@@ -282,9 +282,12 @@ namespace UnityEngine
         public static bool operator !=(Vector3Int a, Vector3Int b) => !(a == b);
     }
 
+    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+
     public struct Color
     {
         public float r, g, b, a;
+        public Color linear => this;
         public Color(float r, float g, float b, float a = 1) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color red => new Color(1, 0, 0);
         public static Color white => new Color(1, 1, 1);
@@ -397,17 +400,19 @@ namespace UnityEngine
     public class Renderer : Component { public Material material, sharedMaterial; public bool enabled = true; }
     public class LineRenderer : Renderer { public float widthMultiplier; public void SetPosition(int i, Vector3 p) { } }
     public class Shader : Object { }
-    public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin; public Material(Shader s) { } public void SetFloat(string n, float v) => floats[n] = v; public void SetTexture(string n, Texture t) { if (n == "_MainTex" && t != null) skin = t.name; } }
+    public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin; public Material(Shader s) { } public void SetVectorArray(string n, Vector4[] v) { }
+        public void SetFloat(string n, float v) => floats[n] = v; public void SetTexture(string n, Texture t) { if (n == "_MainTex" && t != null) skin = t.name; } }
     public enum RenderTextureFormat { Default }
     public class Texture : Object { }
     public class RenderTexture : Texture { public int width, height; public RenderTextureFormat format; public static RenderTexture GetTemporary(int w, int h, int d, RenderTextureFormat f) => new RenderTexture(); public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(); public static void ReleaseTemporary(RenderTexture r) { } }
     public class Texture2D : Texture { public Texture2D() { } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } public static Texture2D whiteTexture = new Texture2D(); }
     public static class Graphics { public static void Blit(Texture s, RenderTexture d, Material m, int pass) { } }
     public enum ShadowQuality { All }
-    public static class QualitySettings { public static ShadowQuality shadows; public static int pixelLightCount, antiAliasing; public static AnisotropicFiltering anisotropicFiltering; public static float shadowDistance; }
+    public static class QualitySettings { public static ShadowQuality shadows; public static int pixelLightCount, antiAliasing; public static AnisotropicFiltering anisotropicFiltering; public static float shadowDistance; public static ShadowResolution shadowResolution; public static int shadowCascades; }
+    public enum ShadowResolution { Low, VeryHigh }
     public static class Resources { public static T Load<T>(string p) where T : Object { var o = (T)Activator.CreateInstance(typeof(T)); o.name = p; return o; } }
     public class Camera : Behaviour
-    {
+    { public Matrix4x4 worldToCameraMatrix;
         internal static readonly List<Camera> all = new List<Camera>();
         public static Camera main => all.Find(c => !c.dead && c.tag == "MainCamera");
         public CameraClearFlags clearFlags; public Color backgroundColor; public float farClipPlane; public bool allowMSAA; public DepthTextureMode depthTextureMode; public float nearClipPlane, fieldOfView = 75; public bool allowHDR;
@@ -445,7 +450,7 @@ namespace UnityEngine
     }
     public enum TextAnchor { UpperLeft, MiddleCenter }
     public enum FontStyle { Normal, Bold }
-    public struct Matrix4x4 { public static Matrix4x4 Scale(Vector3 v) => default; }
+    public struct Matrix4x4 { public Vector3 MultiplyPoint(Vector3 v) => v; public static Matrix4x4 Scale(Vector3 v) => default; }
     public class GUISkin { public GUIStyle label = new GUIStyle(); }
     public static class GUI
     {

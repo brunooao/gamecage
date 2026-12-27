@@ -229,6 +229,7 @@ public class World : MonoBehaviour
             material = Models.Surface(color, glow, Skin.Rock);
             material.SetFloat("_Edge", 1);
             material.SetFloat("_Local", 0);
+            if (type.Lava) material.SetFloat("_Flow", 1);
             materials[key] = material;
         }
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
