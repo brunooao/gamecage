@@ -21,3 +21,11 @@
 6. Monte uma perfuratriz, uma esteira (segure 5) e uma refinaria: o minério chega? A esteira aponta para o lado esperado?
 7. O que foi chato?
 8. Gráficos: algo rosa, piscando ou com manchas pretas? O FPS (janela Game > Stats) fica acima de 60?
+
+## Animações e arte (conferir no Unity)
+
+- Os vermes abrem as mandíbulas, incham ao surgir e piscam branco ao levar dano?
+- A ferramenta na mão balança, dá coice e as bobinas ficam vermelhas ao superaquecer?
+- Perfuratriz sobe e desce, torre gira até o alvo, gerador roda só com carvão, refinaria solta fumaça?
+- O guardião surge crescendo, brilha antes de atirar e abre a carapaça quando exposto?
+- Ícones e logo aparecem nítidos (sem borrão) e a borda fica vermelha ao levar dano?
