@@ -30,3 +30,8 @@
 - O guardião surge crescendo, brilha antes de atirar e abre a carapaça quando exposto?
 - Ícones e logo aparecem nítidos (sem borrão) e a borda fica vermelha ao levar dano?
 - Achou alguma relíquia (bloco com quinas douradas e um cristal em cima)? Deu pra perceber o bônus?
+
+## Mapa maior, automação e luz (conferir no Unity)
+- O FPS se mantém com a mina maior? (se cair, anotar onde)
+- Escavadeira (6) sobre a mina e extrator (7) fora dela funcionam? As teclas fazem sentido?
+- Os halos das luminárias ficam bonitos ou embaçam demais? A lava se mexe?

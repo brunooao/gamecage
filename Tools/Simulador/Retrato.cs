@@ -372,7 +372,7 @@ static class Retrato
         });
 
         // Luz espalhada no ar, a mesma conta do Post.shader.
-        var lamps = lights.Where(l => l.type == LightType.Point && (l.transform.position - eye).sqrMagnitude > 2)
+        var lamps = lights.Where(l => l.type == LightType.Point && l.range >= 10 && (l.transform.position - eye).sqrMagnitude > 2)
             .OrderBy(l => (l.transform.position - eye).sqrMagnitude).Take(8)
             .Select(l => (at: inverse * (l.transform.position - eye), l.range, color: Linear(l.color) * l.intensity)).ToArray();
         Parallel.For(0, h, y =>
@@ -478,7 +478,7 @@ public static partial class Testes
         for (int kind = 0; kind < 4; kind++)
         {
             var machine = new GameObject("Machine").AddComponent<Machine>();
-            machine.transform.position = new Vector3(-3.3f + kind * 2.2f, 0.4f, -9.6f);
+            machine.transform.position = new Vector3(-3.3f + kind * 2.2f, 0.4f, -12.6f);
             machine.Data = new MachineData { kind = kind, position = machine.transform.position };
             machines.Add(machine);
         }
@@ -487,8 +487,8 @@ public static partial class Testes
             boss.transform.position = new Vector3(0, 5.5f, 0);
             Sim.Run(1 / 60f);
         }
-        Sim.Teleport(new Vector3(0, 1, -15));
-        Sim.Aim(new Vector3(0, 2, -9));
+        Sim.Teleport(new Vector3(0, 1, -18));
+        Sim.Aim(new Vector3(0, 2, -12));
         Sim.Run(1 / 60f);
         boss.transform.position = new Vector3(0, 5.5f, 0);
         // Criados só agora: na superfície o jogo remove inimigos.
@@ -507,11 +507,36 @@ public static partial class Testes
         }
         for (int i = 0; i < cast.Count; i++)
         {
-            cast[i].transform.position = new Vector3(-4 + i * 1.6f, 2.5f, -8.5f);
+            cast[i].transform.position = new Vector3(-4 + i * 1.6f, 2.5f, -11.5f);
             cast[i].transform.rotation = Quaternion.Euler(0, 180, 0);
             // Sem rodar quadros, eles ainda estariam no tamanho de quem acabou de surgir.
             cast[i].transform.localScale = Vector3.one * (i == 1 ? 1f : 0.7f);
         }
         Retrato.Render(Path.Combine(folder, "elenco.ppm"));
+
+        // Automação: escavadeira trabalhando, extratores na borda e uma linha de esteiras.
+        Fresh();
+        Game.I.Save.coal = 50;
+        Game.I.Save.laser = 20;
+        Sim.Run(0.3f);
+        Automacao(Machine.Excavator, new Vector3(0.5f, 0.2f, -6.5f));
+        Automacao(Machine.Extractor, new Vector3(-5.5f, 0.2f, -13.5f));
+        Automacao(Machine.Extractor, new Vector3(-8.5f, 0.2f, -12.5f));
+        Automacao(Machine.Generator, new Vector3(5.5f, 0.2f, -12.5f));
+        Automacao(Machine.Refinery, new Vector3(7.5f, 0.2f, -9.5f));
+        for (int k = 0; k < 8; k++) Automacao(Machine.Belt, new Vector3(0.5f + k, 0.2f, -10.5f));
+        Sim.Teleport(new Vector3(-6, 4.5f, -18));
+        Sim.Run(12);
+        Sim.Teleport(new Vector3(-6, 4.5f, -18));
+        Sim.Aim(new Vector3(1, -1, -7));
+        Sim.Run(1 / 60f);
+        Retrato.Render(Path.Combine(folder, "automacao.ppm"));
+    }
+
+    static void Automacao(int kind, Vector3 position)
+    {
+        var machine = new GameObject("Machine").AddComponent<Machine>();
+        machine.transform.position = position;
+        machine.Data = new MachineData { kind = kind, position = position, direction = 1 };
     }
 }

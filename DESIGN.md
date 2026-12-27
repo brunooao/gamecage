@@ -60,3 +60,9 @@ primeiro teste.
 Cada setor esconde três, em faixas de profundidade diferentes. O scanner as encontra.
 Fúria: +10% de dano. Fortuna: +10% de valor do minério. Gelo: -8% de aquecimento.
 São permanentes e voltam a aparecer em minas novas enquanto não forem achadas.
+
+## Automação e mapa (27/12)
+Mina de 24x24x50 (antes 16x16x40); cotas de 240 a 800.
+Escavadeira (tecla 6): cava sozinha uma coluna 3x3, gasta carvão, entrega na esteira.
+Extrator (tecla 7): fora da mina, produz carvão e cobre; abastece o resto.
+Mineração mínima medida pelo robô: 23 min (antes 12). Ainda longe de 5 a 10 horas.

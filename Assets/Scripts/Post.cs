@@ -20,7 +20,7 @@ public class Post : MonoBehaviour
             nextSearch = Time.unscaledTime + 0.25f;
             near.Clear();
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (light.type == LightType.Point && light.intensity > 0.05f && (light.transform.position - eye).sqrMagnitude > 2) near.Add(light);
+                if (light.type == LightType.Point && light.intensity > 0.05f && light.range >= 10 && (light.transform.position - eye).sqrMagnitude > 2) near.Add(light);
             near.Sort((a, b) => (a.transform.position - eye).sqrMagnitude.CompareTo((b.transform.position - eye).sqrMagnitude));
         }
         int count = 0;
