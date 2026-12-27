@@ -44,3 +44,8 @@
 1. Jogue em "Altos", desça um pouco na mina e abra a pausa (Esc): anote os quadros por segundo.
 2. Se estiver abaixo de 30, troque em "Gráficos" para Médios ou Baixos e anote de novo.
 - Limites: 6 extratores, 4 escavadeiras, 4 fundições.
+
+## Memória e engasgos
+- Jogue 20 minutos trocando de mina algumas vezes: o FPS do começo se mantém?
+- Se souber abrir o Profiler (Window > Analysis > Profiler), anote a memória no começo e no fim.
+- Ainda há engasgo ao explodir muitos blocos de uma vez? (os blocos ainda não são reaproveitados)
