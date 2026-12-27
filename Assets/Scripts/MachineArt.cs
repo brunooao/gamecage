@@ -18,7 +18,7 @@ public class MachineArt : MonoBehaviour
 
     public static Color Tint(int kind) => kind == Machine.Drill ? new Color(1f, 0.7f, 0.1f) : kind == Machine.Turret ? new Color(0.3f, 0.6f, 1f)
         : kind == Machine.Refinery ? new Color(1f, 0.35f, 0.7f) : kind == Machine.Excavator ? new Color(1f, 0.45f, 0.1f)
-        : kind == Machine.Extractor ? new Color(0.3f, 0.9f, 1f) : new Color(0.3f, 1f, 0.5f);
+        : kind == Machine.Extractor ? new Color(0.3f, 0.9f, 1f) : kind == Machine.Foundry ? new Color(1f, 0.25f, 0.12f) : new Color(0.3f, 1f, 0.5f);
 
     public void Build(Machine owner, int type)
     {
@@ -40,7 +40,8 @@ public class MachineArt : MonoBehaviour
         else if (kind == Machine.Turret) Turret();
         else if (kind == Machine.Generator) Generator();
         else if (kind == Machine.Refinery) Refinery();
-        else Extractor();
+        else if (kind == Machine.Extractor) Extractor();
+        else Foundry();
         transform.localScale = Vector3.one * 0.05f;
     }
 
@@ -151,6 +152,21 @@ public class MachineArt : MonoBehaviour
         Muzzle = transform;
     }
 
+    // Forno com boca acesa, chaminés e um martelo que bate na bigorna.
+    void Foundry()
+    {
+        Box(transform, new Vector3(-0.08f, 0.3f, -0.12f), new Vector3(0.56f, 0.64f, 0.44f), Steel, 0);
+        Box(transform, new Vector3(-0.08f, 0.66f, -0.12f), new Vector3(0.64f, 0.1f, 0.5f), color * 0.7f, 0.1f);
+        lamp = Box(transform, new Vector3(-0.08f, 0.24f, 0.11f), new Vector3(0.3f, 0.26f, 0.04f), new Color(1f, 0.55f, 0.1f), 1.8f);
+        foreach (float x in new[] { -0.24f, 0.08f })
+            Cylinder(transform, new Vector3(x, 0.9f, -0.22f), new Vector3(0.12f, 0.24f, 0.12f), Dark, 0);
+        Box(transform, new Vector3(0.28f, 0.14f, 0.2f), new Vector3(0.2f, 0.2f, 0.22f), Dark, 0);
+        carriage = Group("Martelo", new Vector3(0.28f, 0.62f, -0.08f));
+        Box(carriage, new Vector3(0, 0, 0.14f), new Vector3(0.06f, 0.06f, 0.34f), Steel, 0);
+        Box(carriage, new Vector3(0, -0.02f, 0.3f), new Vector3(0.18f, 0.18f, 0.14f), color, 0.6f);
+        Muzzle = transform;
+    }
+
     Transform Group(string label, Vector3 position)
     {
         var group = new GameObject(label).transform;
@@ -218,6 +234,20 @@ public class MachineArt : MonoBehaviour
             rotor.Rotate(0, machine.Idle ? 0 : 260 * rate * dt, 0);
             rotor.localPosition = new Vector3(0, 1.05f + (work > 0 ? Mathf.Sin(age * 16) * 0.05f : 0), 0);
             lamp.GetComponent<Renderer>().sharedMaterial = machine.Idle ? Game.Paint(new Color(0.9f, 0.1f, 0.08f), 1.2f) : Game.Paint(color, 1.5f);
+        }
+        else if (kind == Machine.Foundry)
+        {
+            bool on = !machine.Idle;
+            // Bate rápido na descida e sobe devagar.
+            float beat = Mathf.Repeat(age * rate, 1);
+            carriage.localRotation = Quaternion.Euler(on ? (beat < 0.8f ? -55 * beat / 0.8f : -55 + 55 * (beat - 0.8f) * 5) : 0, 0, 0);
+            lamp.GetComponent<Renderer>().sharedMaterial = on ? Game.Paint(new Color(1f, 0.55f, 0.1f), 1.8f) : Game.Paint(new Color(0.3f, 0.08f, 0.05f), 0.3f);
+            puff -= dt * rate;
+            if (on && puff <= 0)
+            {
+                puff = 1.2f;
+                Effects.Smoke(transform.position + new Vector3(-0.24f, 1.3f, -0.22f));
+            }
         }
         else if (kind == Machine.Extractor)
         {

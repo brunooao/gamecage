@@ -42,6 +42,10 @@ public class World : MonoBehaviour
         new BlockType("Ouro", new Color(1f, 0.82f, 0.15f), 100, 18, 0.5f, true),
         new BlockType("Cristal neon", new Color(0.15f, 0.9f, 1f), 160, 35, 0.9f, true),
         new BlockType("Núcleo cósmico", new Color(0.75f, 0.2f, 1f), 260, 80, 1.2f, true),
+        // Os três últimos só aparecem como objetivo dos setores finais, no fundo da mina.
+        new BlockType("Ferro estelar", new Color(0.65f, 0.8f, 1f), 260, 90, 0.8f, true),
+        new BlockType("Rubi vivo", new Color(1f, 0.08f, 0.2f), 260, 100, 1.1f, true),
+        new BlockType("Matéria primordial", new Color(1f, 0.95f, 0.85f), 260, 120, 1.4f, true),
     };
     static readonly BlockType Gas = new BlockType("Gás", new Color(0.45f, 0.9f, 0.1f), 10, 0, 0.6f, false, true);
     // Blocos próprios de setor.
@@ -152,7 +156,7 @@ public class World : MonoBehaviour
         {
             var p = new Vector3Int(Random.Range(0, Size), Random.Range(0, Depth), Random.Range(0, Size));
             int layer = p.y / LayerHeight;
-            if (Random.value < 0.1f) layer = Mathf.Min(layer + 1, Ores.Length - 1);
+            if (Random.value < 0.1f) layer = Mathf.Min(layer + 1, Rocks.Length - 1);
             var ore = Ores[layer];
             for (int n = Random.Range(3, 9); n > 0; n--)
             {
@@ -168,7 +172,7 @@ public class World : MonoBehaviour
             if (cell.Type == goal) have++;
         while (have < Sector.Current.Quota * 13 / 10)
         {
-            var p = new Vector3Int(Random.Range(0, Size), Sector.Index * LayerHeight + Random.Range(0, LayerHeight), Random.Range(0, Size));
+            var p = new Vector3Int(Random.Range(0, Size), Mathf.Min(Sector.Index, Rocks.Length - 1) * LayerHeight + Random.Range(0, LayerHeight), Random.Range(0, Size));
             for (int n = Random.Range(3, 9); n > 0; n--)
             {
                 if (Inside(p) && cells[p.x, p.y, p.z].Type != goal)

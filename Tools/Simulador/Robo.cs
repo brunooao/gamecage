@@ -13,7 +13,7 @@ public static partial class Testes
         var save = Game.I.Save;
         var world = Game.I.World;
         float total = 0;
-        for (int sector = 0; sector < 5; sector++)
+        for (int sector = 0; sector < Sector.All.Length; sector++)
         {
             float time = 0;
             int mines = 1, earned = 0;

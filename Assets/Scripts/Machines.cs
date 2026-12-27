@@ -3,7 +3,7 @@ using UnityEngine;
 [System.Serializable]
 public class MachineData
 {
-    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria, 4 = esteira, 5 = escavadeira, 6 = extrator
+    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria, 4 = esteira, 5 = escavadeira, 6 = extrator, 7 = fundição
     public int direction; // para onde a esteira leva (0 a 3)
     public int level; // melhorias compradas (0 a 2)
     public int spent; // minério gasto em melhorias, devolvido ao recolher
@@ -14,16 +14,16 @@ public class MachineData
 // Perfuratriz cava para baixo; torre atira em inimigos. Ambas descem se o chão sumir.
 public class Machine : MonoBehaviour
 {
-    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4, Excavator = 5, Extractor = 6;
+    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4, Excavator = 5, Extractor = 6, Foundry = 7;
     readonly Transform[] arrows = new Transform[3];
     public const int MaxLevel = 2;
-    public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery || kind == Excavator;
+    public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery || kind == Excavator || kind == Foundry;
     public static int UpgradeCost(int level) => 200 * (level + 1) * Sector.Current.ValueMultiplier;
     float Power => 1 + Data.level;
     public const float PowerRange = 14;
     public static readonly System.Collections.Generic.List<Machine> All = new System.Collections.Generic.List<Machine>();
-    public static readonly int[] Costs = { 120, 200, 150, 300, 10, 900, 500 };
-    public static readonly int[] Materials = { 10, 10, 20, 15, 0, 40, 30 }; // carvão, cobre, carvão, cobre, nada, cobre, carvão
+    public static readonly int[] Costs = { 120, 200, 150, 300, 10, 900, 500, 600 };
+    public static readonly int[] Materials = { 10, 10, 20, 15, 0, 40, 30, 30 }; // carvão, cobre, carvão, cobre, nada, cobre, carvão, cobre
     public MachineData Data;
     float timer, beamTime, fuel;
     LineRenderer beam;
@@ -118,7 +118,8 @@ public class Machine : MonoBehaviour
             if (fuel <= 0 && Game.I.Save.coal > 0) { Game.I.Save.coal--; fuel = 20 * Power; }
             return;
         }
-        timer -= (powered ? dt * 2 : dt) * (1 + Data.level * 0.5f);
+        float overclock = (1 + Game.I.Save.overclock * 0.15f) * (Modules.Has(Modules.Foreman) ? 1.3f : 1);
+        timer -= (powered ? dt * 2 : dt) * (1 + Data.level * 0.5f) * overclock;
         if (timer > 0) return;
         if (Data.kind == Excavator) { Excavate(); return; }
         if (Data.kind == Extractor)
@@ -129,6 +130,19 @@ public class Machine : MonoBehaviour
             if (++charges % 2 == 0) Game.I.Save.copper += 1 + Data.level;
             art.Work(transform.position);
             Effects.Smoke(transform.position + Vector3.up * 1.6f);
+            return;
+        }
+        if (Data.kind == Foundry)
+        {
+            timer = 10;
+            var save = Game.I.Save;
+            Idle = save.coal < 2 || save.copper < 1;
+            if (Idle) return;
+            save.coal -= 2;
+            save.copper--;
+            save.alloy += Modules.Has(Modules.Alchemy) ? 2 : 1;
+            art.Work(transform.position);
+            Effects.Flash(transform.position + Vector3.up, new Color(1f, 0.6f, 0.2f), 4);
             return;
         }
         if (Data.kind == Refinery)

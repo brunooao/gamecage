@@ -28,7 +28,7 @@ public class Music : MonoBehaviour
 
     void Update()
     {
-        int sector = Sector.Index;
+        int sector = Mathf.Min(Sector.Index, Roots.Length - 1);
         bool fighting = Game.I.Boss;
         var cache = fighting ? battle : calm;
         if (!cache[sector]) cache[sector] = Compose(sector, fighting);

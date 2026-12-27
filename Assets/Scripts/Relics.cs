@@ -3,7 +3,7 @@ using UnityEngine;
 // Três relíquias enterradas em cada setor. Cada uma dá um bônus que nunca se perde.
 public static class Relics
 {
-    public const int PerSector = 3, Total = 15;
+    public const int PerSector = 3, Total = 24;
     public static readonly string[] Names = { "Relíquia da Fúria", "Relíquia da Fortuna", "Relíquia do Gelo" };
     public static readonly string[] Effects = { "+10% de dano das suas armas", "+10% de valor do minério", "-8% de aquecimento do laser" };
     public static readonly Color[] Colors = { new Color(1f, 0.25f, 0.2f), new Color(1f, 0.85f, 0.3f), new Color(0.5f, 0.85f, 1f) };

@@ -9,19 +9,23 @@ public class Sector
     public int ValueMultiplier;
     public string Ore;
     public int Quota;
+    public int Alloy; // ligas que a Fundição precisa ter produzido para o guardião aparecer
 
-    Sector(string name, Color fog, float hardness, int value, string ore, int quota)
+    Sector(string name, Color fog, float hardness, int value, string ore, int quota, int alloy)
     {
-        Name = name; Fog = fog; Hardness = hardness; ValueMultiplier = value; Ore = ore; Quota = quota;
+        Name = name; Fog = fog; Hardness = hardness; ValueMultiplier = value; Ore = ore; Quota = quota; Alloy = alloy;
     }
 
     public static readonly Sector[] All =
     {
-        new Sector("Crosta", new Color(0.03f, 0.05f, 0.08f), 1f, 1, "Carvão", 240),
-        new Sector("Basalto", new Color(0.07f, 0.05f, 0.04f), 1.8f, 1, "Cobre", 360),
-        new Sector("Geodo", new Color(0.02f, 0.08f, 0.09f), 3f, 2, "Ouro", 500),
-        new Sector("Manto", new Color(0.11f, 0.03f, 0.02f), 4.5f, 2, "Cristal neon", 650),
-        new Sector("Núcleo", new Color(0.07f, 0.02f, 0.11f), 6.5f, 3, "Núcleo cósmico", 800),
+        new Sector("Crosta", new Color(0.03f, 0.05f, 0.08f), 1f, 1, "Carvão", 240, 0),
+        new Sector("Basalto", new Color(0.07f, 0.05f, 0.04f), 1.8f, 1, "Cobre", 360, 8),
+        new Sector("Geodo", new Color(0.02f, 0.08f, 0.09f), 3f, 2, "Ouro", 500, 20),
+        new Sector("Manto", new Color(0.11f, 0.03f, 0.02f), 4.5f, 2, "Cristal neon", 650, 35),
+        new Sector("Núcleo", new Color(0.07f, 0.02f, 0.11f), 6.5f, 3, "Núcleo cósmico", 800, 50),
+        new Sector("Abismo", new Color(0.01f, 0.03f, 0.1f), 9f, 4, "Ferro estelar", 900, 70),
+        new Sector("Fornalha", new Color(0.13f, 0.05f, 0.01f), 12.5f, 5, "Rubi vivo", 1000, 95),
+        new Sector("Coração", new Color(0.09f, 0.01f, 0.05f), 17f, 6, "Matéria primordial", 1200, 120),
     };
 
     public static int Index => Mathf.Min(Game.I.Save.bossTier, All.Length - 1);

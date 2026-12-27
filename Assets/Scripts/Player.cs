@@ -109,6 +109,7 @@ public class Player : MonoBehaviour
 
     public void Hurt(float damage)
     {
+        if (Modules.Has(Modules.Armor)) damage *= 0.75f;
         if (invulnerable > 0) return;
         Health -= damage;
         invulnerable = 0.4f;

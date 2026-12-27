@@ -83,6 +83,19 @@ def extractor(d):
     dot(d, 110, 230, 48, DARK)
 
 
+def foundry(d):
+    rect(d, (90, 70, 180, 230), DARK)
+    rect(d, (80, 200, 432, 450), STEEL, 40)
+    rect(d, (160, 290, 352, 450), ORANGE, 60)
+    poly(d, [(256, 310), (305, 390), (280, 440), (232, 440), (208, 390)], YELLOW, 8)
+
+
+def alloy(d):
+    poly(d, [(130, 180), (400, 180), (470, 350), (60, 350)], (255, 120, 70))
+    poly(d, [(60, 350), (470, 350), (440, 420), (90, 420)], (175, 60, 45))
+    d.line((165, 220, 365, 220), fill=(255, 200, 160), width=24)
+
+
 def bomb(d):
     dot(d, 240, 300, 150, DARK)
     rect(d, (270, 110, 350, 190), STEEL)
@@ -159,7 +172,7 @@ def heart(d):
 
 def icons():
     for name, paint in dict(perfuratriz=drill, torre=turret, gerador=generator, refinaria=refinery, esteira=belt,
-                            escavadeira=excavator, extrator=extractor,
+                            escavadeira=excavator, extrator=extractor, fundicao=foundry, liga=alloy,
                             carga=bomb, scanner=scanner, kit=kit, arma=weapon, minerio=ore, carvao=coal,
                             cobre=copper, vida=heart).items():
         image = Image.new("RGBA", (N, N))

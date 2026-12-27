@@ -169,7 +169,7 @@ public partial class Game
     {
         "WASD andar · Shift correr · Espaço pular (duas vezes)", "Ctrl ou C deslizar · Q dash · corra junto à parede",
         "Botão esquerdo atirar · direito gancho", "V trocar arma · F carga sísmica · E scanner · H kit",
-        "1 broca · 2 torre · 3 gerador · 4 refino · 5 esteira · 6 escavadeira · 7 extrator", "U melhorar máquina · X recolher",
+        "1 broca · 2 torre · 3 gerador · 4 refino · 5 esteira · 6 escava · 7 extrai · 8 fundição", "U melhorar máquina · X recolher",
         "B invocar boss · R voltar ao topo · Tab upgrades",
     };
 
@@ -270,8 +270,10 @@ public partial class Game
         Write(new Rect(56, 69, 200, 24), $"{Save.ore}", text, Accent);
         Icon("carvao", new Rect(26, 96, 22, 22));
         Write(new Rect(52, 98, 70, 22), $"{Save.coal}", small, Soft);
-        Icon("cobre", new Rect(126, 96, 22, 22));
-        Write(new Rect(152, 98, 70, 22), $"{Save.copper}", small, Soft);
+        Icon("cobre", new Rect(106, 96, 22, 22));
+        Write(new Rect(132, 98, 60, 22), $"{Save.copper}", small, Soft);
+        Icon("liga", new Rect(186, 96, 22, 22));
+        Write(new Rect(212, 98, 50, 22), $"{Save.alloy}", small, Soft);
 
         Box(new Rect(16, 132, 250, 50), Panel);
         Write(new Rect(28, 136, 230, 22), "CONTRATO", small, Accent);
@@ -301,6 +303,12 @@ public partial class Game
             Write(new Rect(W / 2 - 200, 14, 400, 24), BossReady ? "Aperte B para invocar o boss" : $"{Sector.Current.Ore}  {have}/{Sector.Current.Quota}", center, BossReady ? Accent : Color.white);
             Bar(new Rect(W / 2 - 188, 42, 376, 9), have / (float)Sector.Current.Quota, Accent);
             Bar(new Rect(W / 2 - 188, 56, 376, 9), Charge, new Color(0.8f, 0.2f, 0.9f));
+            int need = Sector.Current.Alloy;
+            if (need > 0)
+            {
+                Box(new Rect(W / 2 - 200, 76, 400, 22), Panel);
+                Write(new Rect(W / 2 - 200, 77, 400, 20), $"Ligas {Mathf.Min(Save.alloy, need)}/{need}" + (Save.alloy < need ? "  ·  Fundição: tecla 8" : ""), tiny, Save.alloy < need ? Color.white : Accent);
+            }
         }
         if (Time.time < bannerTime)
         {
@@ -329,11 +337,11 @@ public partial class Game
         if (nearby && nearby.Data.level >= Machine.MaxLevel) nearby = null;
 
         // Barra de ferramentas: ícone, tecla e custo ou recarga.
-        string[] art = { "perfuratriz", "torre", "gerador", "refinaria", "esteira", "escavadeira", "extrator", "carga", "scanner", "kit", "arma" };
-        string[] keys = { "1", "2", "3", "4", "5", "6", "7", "F", "E", "H", "V" };
+        string[] art = { "perfuratriz", "torre", "gerador", "refinaria", "esteira", "escavadeira", "extrator", "fundicao", "carga", "scanner", "kit", "arma" };
+        string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "F", "E", "H", "V" };
         string[] notes =
         {
-            "120 + 10 carvão", "200 + 10 cobre", "150 + 20 carvão", "300 + 15 cobre", "10", "900 + 40 cobre", "500 + 30 carvão",
+            "120 + 10 carvão", "200 + 10 cobre", "150 + 20 carvão", "300 + 15 cobre", "10", "900 + 40 cobre", "500 + 30 carvão", "600 + 30 cobre",
             bombCooldown > 0 ? $"{bombCooldown:0} s" : "pronta", scanCooldown > 0 ? $"{scanCooldown:0} s" : "pronto",
             "40 + 3 carvão", Save.bossTier > 0 ? (Player.Cannon ? "canhão" : "laser") : "1º guardião",
         };
@@ -341,7 +349,7 @@ public partial class Game
         {
             Save.ore >= 120 && Save.coal >= 10, Save.ore >= 200 && Save.copper >= 10, Save.ore >= 150 && Save.coal >= 20,
             Save.ore >= 300 && Save.copper >= 15, Save.ore >= 10,
-            Save.ore >= 900 && Save.copper >= 40, Save.ore >= 500 && Save.coal >= 30, bombCooldown <= 0, scanCooldown <= 0,
+            Save.ore >= 900 && Save.copper >= 40, Save.ore >= 500 && Save.coal >= 30, Save.ore >= 600 && Save.copper >= 30, bombCooldown <= 0, scanCooldown <= 0,
             Save.ore >= 40 && Save.coal >= 3, Save.bossTier > 0,
         };
         float step = Mathf.Min(112, (W - 16) / art.Length);
@@ -362,7 +370,7 @@ public partial class Game
 
     void UpgradeScreen()
     {
-        Window(520, 560, "UPGRADES", out float x, out float y);
+        Window(520, 618, "UPGRADES", out float x, out float y);
         int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
         for (int i = 0; i < Names.Length; i++)
@@ -373,13 +381,21 @@ public partial class Game
             string price = maxed ? "MÁXIMO" : cost.ToString();
             if (Button(x + 30, y + 86 + i * 58, 460, 50, $"{Names[i]}  nv {levels[i]}  ·  {price}\n{Hints[i]}")) Buy(i, cost);
         }
+        int level = Save.overclock, alloy = 5 * (level + 1);
+        GUI.enabled = level < 10 && Save.alloy >= alloy;
+        if (Button(x + 30, y + 376, 460, 50, $"Overclock das máquinas  nv {level}  ·  {(level < 10 ? alloy + " ligas" : "MÁXIMO")}\nTodas trabalham 15% mais rápido"))
+        {
+            Save.alloy -= alloy;
+            Save.overclock++;
+            Persist();
+        }
         GUI.enabled = true;
         string times = $"Tempo de jogo: {(int)(Save.playSeconds / 60)} min";
         for (int i = 0; i < Save.sectorMinutes.Count; i++) times += $"   S{i + 1}: {Save.sectorMinutes[i]:0}";
-        Write(new Rect(x + 30, y + 384, 460, 24), times, center, Soft);
-        Write(new Rect(x + 30, y + 402, 460, 18), $"Relíquias {Relics.Found}/{Relics.Total}  ·  dano +{Relics.Count(0) * 10}%  ·  valor +{Relics.Count(1) * 10}%  ·  calor -{Relics.Count(2) * 8}%", tiny, Accent);
+        Write(new Rect(x + 30, y + 442, 460, 24), times, center, Soft);
+        Write(new Rect(x + 30, y + 460, 460, 18), $"Relíquias {Relics.Found}/{Relics.Total}  ·  dano +{Relics.Count(0) * 10}%  ·  valor +{Relics.Count(1) * 10}%  ·  calor -{Relics.Count(2) * 8}%", tiny, Accent);
         GUI.enabled = Boss == null;
-        if (Button(x + 30, y + 420, 460, 46, "Nova escavação (refaz a mina)"))
+        if (Button(x + 30, y + 478, 460, 46, "Nova escavação (refaz a mina)"))
         {
             menu = false;
             Lock(true);
@@ -388,7 +404,7 @@ public partial class Game
         GUI.enabled = true;
         // Dois cliques: um só, sem querer, apagaria horas de jogo.
         bool armed = Time.unscaledTime < wipeArmed;
-        if (Button(x + 80, y + 492, 360, 36, armed ? "Clique de novo para apagar TUDO" : "Apagar save"))
+        if (Button(x + 80, y + 550, 360, 36, armed ? "Clique de novo para apagar TUDO" : "Apagar save"))
         {
             if (armed) Wipe();
             wipeArmed = armed ? 0 : Time.unscaledTime + 3;

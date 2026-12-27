@@ -32,7 +32,7 @@ public class Vault : MonoBehaviour
         "O último selo: placas e alvos juntos",
     };
 
-    public string Hint => Game.I.Save.vaultsOpened <= Sector.Index ? "COFRE: " + Hints[Sector.Index] : "";
+    public string Hint => Game.I.Save.vaultsOpened <= Sector.Index ? "COFRE: " + Hints[Mathf.Min(Sector.Index, Hints.Length - 1)] : "";
 
     void Build()
     {

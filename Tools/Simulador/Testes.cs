@@ -104,6 +104,7 @@ public static partial class Testes
         RelicHunt();
         Machines();
         Automation();
+        Foundry();
         Vaults();
         Menus();
         Bosses();
@@ -286,6 +287,24 @@ public static partial class Testes
         Sim.Check(!rig.Idle, "o extrator volta a abastecer a escavadeira");
     }
 
+    static void Foundry()
+    {
+        Console.WriteLine("Fundição");
+        Fresh();
+        var save = Game.I.Save;
+        save.coal = 20; save.copper = 5;
+        Place(Machine.Foundry, new Vector3(0.5f, 0.2f, -15));
+        Sim.Run(35);
+        Sim.Check(save.alloy >= 3 && save.coal <= 14, $"fundição transforma carvão e cobre em ligas ({save.alloy})");
+        save.bossTier = 1; save.quotaOre = 9999; save.charge = 1; save.alloy = 7;
+        Game.I.World.Build();
+        Sim.Press(KeyCode.B);
+        Sim.Check(Game.I.Boss == null, "sem ligas o guardião não aparece");
+        save.alloy = 8;
+        Sim.Press(KeyCode.B);
+        Sim.Check(Game.I.Boss != null && save.alloy == 8, "com ligas o guardião aparece, sem gastar antes da vitória");
+    }
+
     static Machine Place(int kind, Vector3 position)
     {
         var machine = new GameObject("Machine").AddComponent<Machine>();
@@ -361,7 +380,7 @@ public static partial class Testes
     static void Bosses()
     {
         Console.WriteLine("Bosses (robô com laser nv = 7 + 4 x guardiões, vida nv 2 x guardiões, sem torres)");
-        for (int tier = 0; tier < 5; tier++)
+        for (int tier = 0; tier < Sector.All.Length; tier++)
         {
             Fresh();
             var save = Game.I.Save;
@@ -370,7 +389,7 @@ public static partial class Testes
             save.health = tier * 2;
             save.charge = 1;
             save.quotaOre = 9999;
-            save.coal = 100; save.ore = 2000; save.copper = 100;
+            save.coal = 100; save.ore = 2000; save.copper = 100; save.alloy = 999;
             Game.I.World.Build();
             var player = Game.I.Player;
             player.Respawn();
@@ -404,7 +423,7 @@ public static partial class Testes
             Input.Mouse0 = false;
             Input.Held.Clear();
             Console.WriteLine($"        guardião {tier + 1}: {(save.bossTier > tier ? "vencido" : "NÃO vencido")} em {time:0} s, quedas {save.deaths - deaths}, kits {kits}");
-            if (save.bossTier > tier && save.choosing) { Sim.Frame(); if (tier == 4) Sim.Click("CONTINUAR"); Sim.Check(Sim.Click("Laser", "Dissipador", "Sifão", "Veio", "Propulsor", "Fortuna"), "escolher módulo"); }
+            if (save.bossTier > tier && save.choosing) { Sim.Frame(); if (tier == Sector.All.Length - 1) Sim.Click("CONTINUAR"); Sim.Check(Sim.Click("Laser", "Dissipador", "Sifão", "Veio", "Propulsor", "Fortuna", "Mestre", "Couraça", "Alquimia"), "escolher módulo"); }
         }
     }
 }

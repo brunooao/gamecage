@@ -66,3 +66,10 @@ Mina de 24x24x50 (antes 16x16x40); cotas de 240 a 800.
 Escavadeira (tecla 6): cava sozinha uma coluna 3x3, gasta carvão, entrega na esteira.
 Extrator (tecla 7): fora da mina, produz carvão e cobre; abastece o resto.
 Mineração mínima medida pelo robô: 23 min (antes 12). Ainda longe de 5 a 10 horas.
+
+## Oito setores e Fundição (27/12)
+Novos: Abismo, Fornalha e Coração, com minério, cor e guardião próprios.
+Fundição (tecla 8): 2 carvão + 1 cobre = 1 liga. O guardião exige ligas (0, 8, 20, 35, 50, 70, 95, 120),
+gastas só na vitória. Ligas também pagam o Overclock (+15% de velocidade nas máquinas, até nv 10).
+Módulos novos: Mestre de obras, Couraça, Alquimia.
+Robô: 55 min de mineração mínima, sem contar ligas, combate nem exploração. Meta de 5 a 10 h ainda não atingida.

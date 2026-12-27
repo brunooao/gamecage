@@ -35,3 +35,5 @@
 - O FPS se mantém com a mina maior? (se cair, anotar onde)
 - Escavadeira (6) sobre a mina e extrator (7) fora dela funcionam? As teclas fazem sentido?
 - Os halos das luminárias ficam bonitos ou embaçam demais? A lava se mexe?
+- Fundição (8): deu pra entender que o guardião pede ligas? Esperar por elas foi chato ou deu pra ir fazendo outra coisa?
+- Setores 6 a 8: a dureza dos blocos fica cansativa?

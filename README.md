@@ -28,6 +28,7 @@ céu do setor, minérios que iluminam a caverna e cor linear (ajustada sozinha a
 | Esteira (10): leva o minério da perfuratriz; aponta para onde você olha. Na refinaria vale o dobro | 5 |
 | Escavadeira (900 + 40 cobre): sobre a mina, cava sozinha uma área 3x3; gasta carvão | 6 |
 | Extrator (500 + 30 carvão): fora da mina, produz carvão e cobre | 7 |
+| Fundição (600 + 30 cobre): 2 carvão + 1 cobre viram 1 liga; os guardiões do setor 2 em diante exigem ligas | 8 |
 | Melhorar máquina próxima (até 2 vezes) | U |
 | Recolher máquina próxima (devolve o custo) | X |
 | Carga sísmica (recarrega em 10 s) | F |

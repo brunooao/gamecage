@@ -15,6 +15,8 @@ public class SaveData
     public bool choosing;
     public int vaultsOpened;
     public int relics; // um bit por relíquia achada
+    public int alloy; // ligas da Fundição
+    public int overclock; // melhoria global das máquinas, paga em ligas
     public float charge;
     public int contract, contractProgress, deepest;
     public int tips;
@@ -33,7 +35,7 @@ public partial class Game : MonoBehaviour
     public World World;
     public float Charge { get => Save.charge; set => Save.charge = value; }
     bool menu, title = true, won;
-    bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota;
+    bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota && Save.alloy >= Sector.Current.Alloy;
     float bombCooldown, saveTimer = 30, kitCooldown, hitTime;
     int combo;
     float comboTimer, scanTimer, scanCooldown;
@@ -142,6 +144,7 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceRefinery) Place(Machine.Refinery);
         if (Controls.PlaceExcavator) Place(Machine.Excavator);
         if (Controls.PlaceExtractor) Place(Machine.Extractor);
+        if (Controls.PlaceFoundry) Place(Machine.Foundry);
         if (Controls.Improve) Improve();
         if (Controls.PlaceBelt) Place(Machine.Belt);
         else if (Controls.BeltHeld) Place(Machine.Belt, true);
@@ -360,6 +363,8 @@ public partial class Game : MonoBehaviour
 
     public void BossDefeated()
     {
+        // As ligas só são gastas na vitória: cair na luta não custa nada.
+        Save.alloy = Mathf.Max(0, Save.alloy - Sector.Current.Alloy);
         Save.sectorMinutes.Add((Save.playSeconds - Save.sectorStart) / 60);
         Save.sectorStart = Save.playSeconds;
         Save.bossTier++;
@@ -367,7 +372,8 @@ public partial class Game : MonoBehaviour
         offer = null;
         Save.quotaOre = 0;
         Save.ore += 100 * Save.bossTier;
-        string[] rewards = { "CANHÃO DE PULSO OBTIDO (tecla V)", "IMPACTO OBTIDO (Ctrl no ar)", "PLANADOR OBTIDO (segure Espaço)", "DASH DUPLO OBTIDO", "GUARDIÃO DESTRUÍDO" };
+        string[] rewards = { "CANHÃO DE PULSO OBTIDO (tecla V)", "IMPACTO OBTIDO (Ctrl no ar)", "PLANADOR OBTIDO (segure Espaço)", "DASH DUPLO OBTIDO",
+            "O ABISMO SE ABRIU", "A FORNALHA SE ABRIU", "O CORAÇÃO SE ABRIU", "GUARDIÃO DESTRUÍDO" };
         Banner(rewards[Mathf.Min(Save.bossTier, rewards.Length) - 1]);
         Sound.Boom();
         Boss = null;
