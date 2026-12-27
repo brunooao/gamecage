@@ -17,7 +17,7 @@ public class Post : MonoBehaviour
         var eye = cam.transform.position;
         if (Time.unscaledTime >= nextSearch)
         {
-            nextSearch = Time.unscaledTime + 0.25f;
+            nextSearch = Time.unscaledTime + 1;
             near.Clear();
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (light.type == LightType.Point && light.intensity > 0.05f && light.range >= 10 && (light.transform.position - eye).sqrMagnitude > 2) near.Add(light);

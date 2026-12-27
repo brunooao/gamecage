@@ -83,6 +83,7 @@ public class OreGlow : MonoBehaviour
     readonly List<(float distance, Block block)> near = new List<(float, Block)>();
     World world;
     float timer;
+    static readonly System.Comparison<(float distance, Block block)> Closest = (a, b) => a.distance.CompareTo(b.distance);
 
     void Start()
     {
@@ -105,10 +106,10 @@ public class OreGlow : MonoBehaviour
         near.Clear();
         foreach (var block in world.Blocks)
         {
-            float distance = Vector3.Distance(player, block.transform.position);
-            if (distance < 14 && world.Glows(block, out _)) near.Add((distance, block));
+            float distance = (player - block.transform.position).sqrMagnitude;
+            if (distance < 14 * 14 && world.Glows(block, out _)) near.Add((distance, block));
         }
-        near.Sort((a, b) => a.distance.CompareTo(b.distance));
+        near.Sort(Closest);
         for (int i = 0; i < Count; i++)
         {
             if (i >= near.Count) { lights[i].intensity = 0; continue; }

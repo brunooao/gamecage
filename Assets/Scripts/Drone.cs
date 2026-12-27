@@ -12,7 +12,7 @@ public class Drone : MonoBehaviour
         Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.25f, new Color(0.3f, 1f, 0.6f), 0.8f, transform);
         Destroy(GetComponentInChildren<Collider>());
         beam = gameObject.AddComponent<LineRenderer>();
-        beam.material = new Material(Resources.Load<Shader>("Beam")) { color = new Color(0.3f, 1f, 0.6f) };
+        beam.sharedMaterial = Game.Beam(new Color(0.3f, 1f, 0.6f));
         beam.widthMultiplier = 0.02f;
         beam.enabled = false;
     }

@@ -91,7 +91,7 @@ namespace UnityEngine
     public class Behaviour : Component { public bool enabled = true; }
 
     public class MonoBehaviour : Behaviour
-    {
+    { public bool useGUILayout; 
         internal bool started;
         internal static readonly List<MonoBehaviour> live = new List<MonoBehaviour>();
         static readonly Dictionary<(Type, string), MethodInfo> methods = new Dictionary<(Type, string), MethodInfo>();
@@ -397,7 +397,7 @@ namespace UnityEngine
 
     public class Mesh : Object { public Vector3[] vertices; public Vector2[] uv; public int[] triangles; public void RecalculateNormals() { } public void RecalculateTangents() { } public void RecalculateBounds() { } }
     public class MeshFilter : Component { public Mesh sharedMesh; }
-    public class Renderer : Component { public Material material, sharedMaterial; public bool enabled = true; }
+    public class Renderer : Component { public UnityEngine.Rendering.ShadowCastingMode shadowCastingMode; public Material material, sharedMaterial; public bool enabled = true; }
     public class LineRenderer : Renderer { public float widthMultiplier; public void SetPosition(int i, Vector3 p) { } }
     public class Shader : Object { }
     public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin; public Material(Shader s) { } public void SetVectorArray(string n, Vector4[] v) { }
@@ -498,4 +498,4 @@ namespace UnityEngine
     }
 }
 
-namespace UnityEngine.Rendering { public enum AmbientMode { Flat } }
+namespace UnityEngine.Rendering { public enum AmbientMode { Flat } public enum ShadowCastingMode { Off, On } }

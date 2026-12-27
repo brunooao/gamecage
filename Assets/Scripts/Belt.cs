@@ -60,8 +60,29 @@ public class BeltItem : MonoBehaviour
     void OnEnable() => All.Add(this);
     void OnDisable() => All.Remove(this);
 
+    static readonly Stack<BeltItem> pool = new Stack<BeltItem>();
+
+    // Reaproveita os cubos entregues: criar e destruir a toda hora gera engasgos.
+    public static BeltItem Get(Vector3 position, Color color, float glow)
+    {
+        while (pool.Count > 0)
+        {
+            var old = pool.Pop();
+            if (!old) continue;
+            old.transform.position = position;
+            old.GetComponent<Renderer>().sharedMaterial = Game.Paint(color, glow);
+            old.gameObject.SetActive(true);
+            return old;
+        }
+        var cube = Game.Shape(PrimitiveType.Cube, position, Vector3.one * 0.28f, color, glow);
+        Destroy(cube.GetComponent<Collider>());
+        Models.NoShadow(cube.transform);
+        return cube.AddComponent<BeltItem>();
+    }
+
     public void Launch(Vector3 from, Machine target)
     {
+        age = 0;
         belt = target;
         start = from;
         throwTime = 0;
@@ -98,6 +119,8 @@ public class BeltItem : MonoBehaviour
         int gain = Mathf.RoundToInt(Value * multiplier);
         Game.I.Save.ore += gain;
         if (multiplier > 1) Game.I.Popup(transform.position, $"+{gain}", multiplier >= 2 ? new Color(1f, 0.4f, 0.8f) : Color.white);
-        Destroy(gameObject);
+        Value = 0;
+        gameObject.SetActive(false);
+        pool.Push(this);
     }
 }

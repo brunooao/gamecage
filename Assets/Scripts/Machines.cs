@@ -58,7 +58,7 @@ public class Machine : MonoBehaviour
         art.Build(this, Data.kind);
         ShowLevel();
         beam = gameObject.AddComponent<LineRenderer>();
-        beam.material = new Material(Resources.Load<Shader>("Beam")) { color = color };
+        beam.sharedMaterial = Game.Beam(color);
         beam.widthMultiplier = 0.05f;
         beam.enabled = false;
     }

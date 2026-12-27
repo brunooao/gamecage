@@ -134,9 +134,14 @@ public static class Models
 
     static readonly Dictionary<Vector3, Mesh> boxes = new Dictionary<Vector3, Mesh>();
 
+    static float Step(float v) => Mathf.Max(1, Mathf.RoundToInt(v * 10)) / 10f;
+    public static int CachedBoxes => boxes.Count;
+
     // Caixa com quinas chanfradas. O chanfro é medido em metros, por isso depende da escala.
     public static Mesh Chamfered(Vector3 size)
     {
+        // Arredonda a chave: com tamanhos sorteados, o cache crescia sem parar.
+        size = new Vector3(Step(size.x), Step(size.y), Step(size.z));
         if (boxes.TryGetValue(size, out var cached) && cached) return cached;
         float bevel = Mathf.Min(0.06f, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * 0.18f);
         var vertices = new List<Vector3>();
@@ -238,8 +243,19 @@ public static class Models
         return material;
     }
 
-    public static void Crystals(Transform block, Color color, float glow)
+    static readonly Mesh[] clusters = new Mesh[8];
+
+    // Os 15 cristais de um bloco numa malha só: um desenho em vez de quinze.
+    static Mesh Cluster(int variant)
     {
+        if (clusters[variant]) return clusters[variant];
+        var shard = Shard();
+        var source = shard.vertices;
+        var sourceUv = shard.uv;
+        var sourceTriangles = shard.triangles;
+        var vertices = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var triangles = new List<int>();
         for (int i = 0; i < 5; i++)
         {
             var direction = Random.onUnitSphere;
@@ -249,14 +265,27 @@ public static class Models
             for (int j = 0; j < 3; j++)
             {
                 var lean = (direction + Random.insideUnitSphere * (j == 0 ? 0.2f : 0.9f)).normalized;
-                float size = j == 0 ? 1f : 0.6f;
-                var crystal = Game.Shape(PrimitiveType.Cube, root + Random.insideUnitSphere * 0.06f, new Vector3(0.13f, 0.34f, 0.13f) * size, color, glow + 0.35f, block);
-                crystal.transform.localRotation = Quaternion.FromToRotation(Vector3.up, lean);
-                crystal.GetComponent<MeshFilter>().sharedMesh = Shard();
-                Object.Destroy(crystal.GetComponent<Collider>());
+                var scale = new Vector3(0.13f, 0.34f, 0.13f) * (j == 0 ? 1f : 0.6f);
+                var turn = Quaternion.FromToRotation(Vector3.up, lean);
+                var at = root + Random.insideUnitSphere * 0.06f;
+                int first = vertices.Count;
+                foreach (var v in source) vertices.Add(at + turn * Vector3.Scale(v, scale));
+                uvs.AddRange(sourceUv);
+                foreach (int t in sourceTriangles) triangles.Add(first + t);
             }
         }
+        return clusters[variant] = Finish("Cacho" + variant, vertices, uvs, triangles);
     }
+
+    public static void Crystals(Transform block, Color color, float glow)
+    {
+        var cluster = Part(block, PrimitiveType.Cube, Vector3.zero, Vector3.one, color, glow + 0.35f);
+        cluster.GetComponent<MeshFilter>().sharedMesh = Cluster(Random.Range(0, clusters.Length));
+        NoShadow(cluster);
+    }
+
+    // Enfeites pequenos não projetam sombra: cada sombra é desenhar a peça de novo.
+    public static void NoShadow(Transform piece) => piece.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
     // Ferramenta presa à câmera: corpo, empunhadura, cano, bobinas, tanque e luzes.
     public static Transform Tool(Transform camera)
@@ -314,8 +343,8 @@ public static class Models
         if (kind == World.Fungus && !hanging)
         {
             float tall = Random.Range(0.18f, 0.5f);
-            Part(block, PrimitiveType.Cylinder, at + Vector3.up * (0.5f + tall / 2), new Vector3(0.07f, tall / 2, 0.07f), new Color(0.75f, 0.8f, 0.7f), 0.15f);
-            Part(block, PrimitiveType.Sphere, at + Vector3.up * (0.5f + tall), new Vector3(tall * 0.8f, tall * 0.35f, tall * 0.8f), color, 1.1f);
+            NoShadow(Part(block, PrimitiveType.Cylinder, at + Vector3.up * (0.5f + tall / 2), new Vector3(0.07f, tall / 2, 0.07f), new Color(0.75f, 0.8f, 0.7f), 0.15f));
+            NoShadow(Part(block, PrimitiveType.Sphere, at + Vector3.up * (0.5f + tall), new Vector3(tall * 0.8f, tall * 0.35f, tall * 0.8f), color, 1.1f));
             return;
         }
         // Cristais brilham; nas outras grutas são estalagmites de pedra.
@@ -326,6 +355,7 @@ public static class Models
             var offset = at + new Vector3(i * 0.14f, side * (0.5f + tall / 2), i * 0.09f);
             var shard = Part(block, PrimitiveType.Cube, offset, new Vector3(0.14f, tall, 0.14f), shine ? color : new Color(0.22f, 0.18f, 0.2f), shine ? 1.2f : 0);
             shard.GetComponent<MeshFilter>().sharedMesh = Shard();
+            NoShadow(shard);
             shard.localRotation = Quaternion.Euler((hanging ? 180 : 0) + Random.Range(-18f, 18f), Random.Range(0, 90), Random.Range(-18f, 18f));
         }
     }

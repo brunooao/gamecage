@@ -76,8 +76,7 @@ public class Player : MonoBehaviour
     LineRenderer Line(string label, Color color, float width)
     {
         var line = new GameObject(label).AddComponent<LineRenderer>();
-        line.material = new Material(Resources.Load<Shader>("Beam")) { color = color };
-        line.material.SetFloat("_Glow", 1.5f);
+        line.sharedMaterial = Game.Beam(color, 1.5f);
         line.widthMultiplier = width;
         line.enabled = false;
         return line;

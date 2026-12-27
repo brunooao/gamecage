@@ -92,6 +92,7 @@ public partial class Game : MonoBehaviour
         RenderSettings.fogMode = FogMode.Exponential;
         RenderSettings.fogDensity = 0.015f;
         GraphicsLevel.Load();
+        useGUILayout = false; // a interface usa só retângulos fixos: pula a passada de layout
         QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
 
         Sound = gameObject.AddComponent<Sound>();
@@ -342,9 +343,7 @@ public partial class Game : MonoBehaviour
         var belt = Feeding && type.Ore && BeltItem.All.Count < 80 ? Belts.Intake(Feeding.transform.position) : null;
         if (belt)
         {
-            var cube = Shape(PrimitiveType.Cube, Feeding.transform.position, Vector3.one * 0.28f, type.Color, type.Glow + 0.3f);
-            Destroy(cube.GetComponent<Collider>());
-            var item = cube.AddComponent<BeltItem>();
+            var item = BeltItem.Get(Feeding.transform.position, type.Color, type.Glow + 0.3f);
             item.Value = gain;
             item.Launch(Feeding.transform.position + Vector3.up, belt);
         }
@@ -400,6 +399,7 @@ public partial class Game : MonoBehaviour
         Shot.Clear();
         Player.Respawn();
         Persist();
+        System.GC.Collect(); // na troca de mina ninguém nota; no meio da ação, sim
     }
 
     void AddDrone() => new GameObject("Drone").AddComponent<Drone>().Index = drones++;
@@ -476,6 +476,17 @@ public partial class Game : MonoBehaviour
         if (type == PrimitiveType.Cube && Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z)) <= 4)
             go.GetComponent<MeshFilter>().sharedMesh = Models.Chamfered(scale);
         return go;
+    }
+
+    static readonly System.Collections.Generic.Dictionary<(Color, float), Material> beams = new System.Collections.Generic.Dictionary<(Color, float), Material>();
+
+    // Feixes dividem material: um novo por máquina nunca era liberado.
+    public static Material Beam(Color color, float glow = -1)
+    {
+        if (beams.TryGetValue((color, glow), out var material) && material) return material;
+        material = new Material(Resources.Load<Shader>("Beam")) { color = color };
+        if (glow >= 0) material.SetFloat("_Glow", glow);
+        return beams[(color, glow)] = material;
     }
 
     // Um material por combinação de cor, brilho e textura.

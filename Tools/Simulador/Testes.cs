@@ -107,6 +107,7 @@ public static partial class Testes
         Foundry();
         Grottoes();
         Persistence();
+        Load();
         Vaults();
         Menus();
         Bosses();
@@ -279,8 +280,8 @@ public static partial class Testes
         Sim.Run(20);
         Sim.Check(save.blocksMined > blocks + 15, $"escavadeira cava sozinha ({save.blocksMined - blocks} blocos em 20 s)");
         Sim.Check(Mathf.Abs(rig.transform.position.y - 0.2f) < 0.05f, "escavadeira continua apoiada sobre o buraco");
-        save.coal = 0;
-        Sim.Run(30);
+        // Ela pode cavar carvão e se reabastecer sozinha; aqui o carvão é retirado sempre.
+        for (int second = 0; second < 30 * 4; second++) { save.coal = 0; Sim.Run(0.25f); }
         Sim.Check(rig.Idle, "sem carvão a escavadeira para");
         int copper = save.copper;
         Place(Machine.Extractor, new Vector3(0.5f, 0.2f, -15));
@@ -348,6 +349,23 @@ public static partial class Testes
         Sim.Run(0.2f);
         Sim.Check(loaded.overclock == 3 && loaded.relics == Relics.Bit(2, 1) && loaded.bossTier == 2 && loaded.alloy >= 17, "ligas, overclock, relíquias e setor voltam do save");
         Sim.Check(Machine.All.Count == 1 && Machine.All[0].Data.kind == Machine.Foundry && Machine.All[0].Data.level == 1, "a fundição volta instalada e melhorada");
+    }
+
+    // Mede o que pesa por quadro e o que cresce com o tempo de jogo.
+    static void Load()
+    {
+        Console.WriteLine("Carga e vazamentos");
+        Fresh();
+        Console.WriteLine($"        peças desenhadas na mina nova: {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
+        var world = Game.I.World;
+        for (int round = 0; round < 6; round++)
+        {
+            for (int i = 0; i < world.Caverns; i++)
+                if (!world.CavernOpen(i)) world.DamageAt(world.CavernWall(i), 1e9f, 0, false);
+            Sim.Run(0.2f);
+            world.Build();
+        }
+        Sim.Check(Models.CachedBoxes < 150, $"cache de malhas não cresce com o tempo ({Models.CachedBoxes} após 6 minas)");
     }
 
     static Machine Place(int kind, Vector3 position)

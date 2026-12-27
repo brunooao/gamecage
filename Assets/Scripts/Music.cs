@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 // Trilha sintetizada: um acorde de fundo com arpejo por setor, e percussão na luta.
@@ -18,6 +19,8 @@ public class Music : MonoBehaviour
     readonly AudioClip[] calm = new AudioClip[5];
     readonly AudioClip[] battle = new AudioClip[5];
     AudioSource source;
+    Task<float[]> composing;
+    (int sector, bool fighting) composingKey;
 
     void Awake()
     {
@@ -31,7 +34,26 @@ public class Music : MonoBehaviour
         int sector = Mathf.Min(Sector.Index, Roots.Length - 1);
         bool fighting = Game.I.Boss;
         var cache = fighting ? battle : calm;
-        if (!cache[sector]) cache[sector] = Compose(sector, fighting);
+        if (!cache[sector])
+        {
+            // Compor leva tempo: roda em segundo plano para não travar a tela.
+            if (composing == null)
+            {
+                int s = sector;
+                bool f = fighting;
+                composingKey = (s, f);
+                composing = Task.Run(() => Samples(s, f));
+            }
+            if (composing.IsCompleted)
+            {
+                var samples = composing.Result;
+                var clip = AudioClip.Create("musica" + composingKey.sector, samples.Length, 1, Rate, false);
+                clip.SetData(samples, 0);
+                (composingKey.fighting ? battle : calm)[composingKey.sector] = clip;
+                composing = null;
+            }
+            if (!cache[sector]) return;
+        }
         // Troca com um fade rápido, sem corte seco.
         bool change = source.clip != cache[sector];
         source.volume = Mathf.MoveTowards(source.volume, change ? 0 : fighting ? 0.3f : 0.18f, Time.unscaledDeltaTime * 0.4f);
@@ -40,8 +62,9 @@ public class Music : MonoBehaviour
         source.Play();
     }
 
-    static AudioClip Compose(int sector, bool fighting)
+    static float[] Samples(int sector, bool fighting)
     {
+        var noise = new System.Random(sector); // o Random do Unity só funciona na thread principal
         int perBeat = (int)(Rate * Beat);
         var data = new float[perBeat * Beats];
         float root = Roots[sector];
@@ -65,15 +88,13 @@ public class Music : MonoBehaviour
             {
                 float half = t % (Beat / 2);
                 drum = Mathf.Sin(2 * Mathf.PI * (90 - 200 * inBeat) * inBeat) * Mathf.Max(0, 1 - inBeat / 0.18f) * 0.7f
-                     + Random.Range(-1f, 1f) * Mathf.Max(0, 1 - half / 0.04f) * 0.15f;
+                     + (float)(noise.NextDouble() * 2 - 1) * Mathf.Max(0, 1 - half / 0.04f) * 0.15f;
             }
 
             // Bordas suaves para o laço não estalar.
             float edge = Mathf.Clamp01(Mathf.Min(t, length - t) / 0.05f);
             data[i] = (pad + pluck + drum) * edge * 0.8f;
         }
-        var clip = AudioClip.Create("musica" + sector, data.Length, 1, Rate, false);
-        clip.SetData(data, 0);
-        return clip;
+        return data;
     }
 }
