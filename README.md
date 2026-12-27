@@ -39,7 +39,7 @@ céu do setor, minérios que iluminam a caverna e cor linear (ajustada sozinha a
 | Invocar boss | B (carga 100%) |
 
 ## Mineração
-- Mina de 40 blocos de profundidade, com cinco camadas e um minério em cada.
+- Mina de 24x24 e 50 blocos de profundidade, com cinco camadas; oito setores, cada um com seu minério-objetivo.
 - Quebrar um minério racha o veio inteiro (reação em cadeia).
 - Combo: quebras seguidas multiplicam o ganho, até x3.
 - O laser superaquece; solte o botão para esfriar.
