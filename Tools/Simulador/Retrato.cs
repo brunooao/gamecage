@@ -531,6 +531,38 @@ public static partial class Testes
         Sim.Aim(new Vector3(1, -1, -7));
         Sim.Run(1 / 60f);
         Retrato.Render(Path.Combine(folder, "automacao.ppm"));
+
+        // Uma gruta de cada tipo, vista de dentro.
+        foreach (var (kind, name) in new[] { (World.Crystal, "cristais"), (World.Fungus, "fungos"), (World.Lair, "ninho") })
+        {
+            Fresh();
+            var gruta = Game.I.World;
+            for (int i = 0; i < gruta.Caverns; i++)
+                if (gruta.CavernKind(i) == kind)
+                {
+                    gruta.DamageAt(gruta.CavernWall(i), 1e9f, 0, false);
+                    Sim.Run(1 / 60f);
+                    var lamp = System.Array.Find(UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None), l => l.gameObject.name == "Luz da gruta").transform.position;
+                    // Fica no ponto de ar mais afastado do centro e olha para ele.
+                    Vector3 spot = lamp;
+                    foreach (var side in new[] { new Vector3(1, 0, 0), new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 0, -1),
+                                                 new Vector3(0.7f, 0, 0.7f), new Vector3(-0.7f, 0, 0.7f), new Vector3(0.7f, 0, -0.7f), new Vector3(-0.7f, 0, -0.7f) })
+                    for (float d = 0.25f; d < 5; d += 0.25f)
+                    {
+                        var p = lamp + side * d;
+                        if (gruta.Solid(new Vector3Int(Mathf.FloorToInt(p.x + World.Size / 2f), Mathf.FloorToInt(-p.y), Mathf.FloorToInt(p.z + World.Size / 2f)))) break;
+                        if ((p - lamp).sqrMagnitude > (spot - lamp).sqrMagnitude) spot = p;
+                    }
+                    var back = spot + (lamp - spot).normalized * 0.3f;
+                    Sim.Teleport(back + Vector3.down * 0.6f);
+                    Sim.Aim(lamp + (lamp - spot) + Vector3.down * 0.8f);
+                    Sim.Run(1 / 60f);
+                    Sim.Teleport(back + Vector3.down * 0.6f);
+                    Sim.Aim(lamp + (lamp - spot) + Vector3.down * 0.8f);
+                    Retrato.Render(Path.Combine(folder, name + ".ppm"));
+                    break;
+                }
+        }
     }
 
     static void Automacao(int kind, Vector3 position)

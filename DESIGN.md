@@ -73,3 +73,7 @@ Fundição (tecla 8): 2 carvão + 1 cobre = 1 liga. O guardião exige ligas (0, 
 gastas só na vitória. Ligas também pagam o Overclock (+15% de velocidade nas máquinas, até nv 10).
 Módulos novos: Mestre de obras, Couraça, Alquimia.
 Robô: 55 min de mineração mínima, sem contar ligas, combate nem exploração. Meta de 5 a 10 h ainda não atingida.
+
+## Grutas (27/12)
+Nove vazios fechados por mina: cristais, fungos e ninhos. Abrem quando um bloco da parede quebra.
+O ninho tem um casulo que solta vermes até ser destruído; dá minério, carvão, cobre e ligas.

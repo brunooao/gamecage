@@ -37,3 +37,5 @@
 - Os halos das luminárias ficam bonitos ou embaçam demais? A lava se mexe?
 - Fundição (8): deu pra entender que o guardião pede ligas? Esperar por elas foi chato ou deu pra ir fazendo outra coisa?
 - Setores 6 a 8: a dureza dos blocos fica cansativa?
+- Achou alguma gruta? Os enfeites e a luz ficaram bons, e o casulo deu pra destruir sem sufoco?
+- Cair dentro de uma gruta deixou você preso?
