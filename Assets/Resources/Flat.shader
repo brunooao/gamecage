@@ -81,7 +81,8 @@ Shader "CoreBreaker/Flat" {
 
       // Contorno de Fresnel e brilho irregular nos minérios.
       float rim = pow(1 - saturate(dot(normalize(IN.viewDir), o.Normal)), 3);
-      float sparkle = 0.5 + smoothstep(0.55, 0.85, noise(IN.objPos.xyz * 9)) * 1.5 + base.a * 0.4;
+      // Brilha mais nas frestas (lava) e em pintas irregulares.
+      float sparkle = 0.35 + (1 - base.a) * 1.1 + smoothstep(0.55, 0.85, noise(IN.objPos.xyz * 9)) * 0.9;
       o.Emission = _Color.rgb * (_Glow * sparkle + rim * 0.12);
     }
     ENDCG

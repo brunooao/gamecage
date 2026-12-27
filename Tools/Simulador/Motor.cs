@@ -377,7 +377,7 @@ namespace UnityEngine
     public class Renderer : Component { public Material material, sharedMaterial; public bool enabled = true; }
     public class LineRenderer : Renderer { public float widthMultiplier; public void SetPosition(int i, Vector3 p) { } }
     public class Shader : Object { }
-    public class Material : Object { public bool enableInstancing; public Color color; public Material(Shader s) { } public void SetFloat(string n, float v) { } public void SetTexture(string n, Texture t) { } }
+    public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin; public Material(Shader s) { } public void SetFloat(string n, float v) => floats[n] = v; public void SetTexture(string n, Texture t) { if (n == "_MainTex" && t != null) skin = t.name; } }
     public enum RenderTextureFormat { Default }
     public class Texture : Object { }
     public class RenderTexture : Texture { public int width, height; public RenderTextureFormat format; public static RenderTexture GetTemporary(int w, int h, int d, RenderTextureFormat f) => new RenderTexture(); public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(); public static void ReleaseTemporary(RenderTexture r) { } }
@@ -385,7 +385,7 @@ namespace UnityEngine
     public static class Graphics { public static void Blit(Texture s, RenderTexture d, Material m, int pass) { } }
     public enum ShadowQuality { All }
     public static class QualitySettings { public static ShadowQuality shadows; public static int pixelLightCount, antiAliasing; public static AnisotropicFiltering anisotropicFiltering; public static float shadowDistance; }
-    public static class Resources { public static T Load<T>(string p) where T : Object => (T)Activator.CreateInstance(typeof(T)); }
+    public static class Resources { public static T Load<T>(string p) where T : Object { var o = (T)Activator.CreateInstance(typeof(T)); o.name = p; return o; } }
     public class Camera : Behaviour
     {
         internal static readonly List<Camera> all = new List<Camera>();

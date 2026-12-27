@@ -75,7 +75,7 @@ public static class Models
         return h - Mathf.Floor(h);
     }
 
-    static float Noise(Vector3 p, int seed)
+    public static float Noise(Vector3 p, int seed)
     {
         int x = (int)Mathf.Floor(p.x), y = (int)Mathf.Floor(p.y), z = (int)Mathf.Floor(p.z);
         float fx = p.x - x, fy = p.y - y, fz = p.z - z;
@@ -204,17 +204,17 @@ public static class Models
 
     public static void Crystals(Transform block, Color color, float glow)
     {
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
             var direction = Random.onUnitSphere;
             // Cada ponto de cristal é um cacho: um grande e dois menores.
             float largest = Mathf.Max(Mathf.Abs(direction.x), Mathf.Max(Mathf.Abs(direction.y), Mathf.Abs(direction.z)));
-            var root = direction * (0.43f / largest);
+            var root = direction * (0.45f / largest);
             for (int j = 0; j < 3; j++)
             {
                 var lean = (direction + Random.insideUnitSphere * (j == 0 ? 0.2f : 0.9f)).normalized;
                 float size = j == 0 ? 1f : 0.6f;
-                var crystal = Game.Shape(PrimitiveType.Cube, root + Random.insideUnitSphere * 0.06f, new Vector3(0.11f, 0.3f, 0.11f) * size, color, glow + 0.25f, block);
+                var crystal = Game.Shape(PrimitiveType.Cube, root + Random.insideUnitSphere * 0.06f, new Vector3(0.13f, 0.34f, 0.13f) * size, color, glow + 0.35f, block);
                 crystal.transform.localRotation = Quaternion.FromToRotation(Vector3.up, lean);
                 crystal.GetComponent<MeshFilter>().sharedMesh = Shard();
                 Object.Destroy(crystal.GetComponent<Collider>());
@@ -227,6 +227,7 @@ public static class Models
     {
         var root = new GameObject("Ferramenta").transform;
         root.SetParent(camera, false);
+        root.localScale = Vector3.one * 0.8f;
         var metal = new Color(0.30f, 0.34f, 0.42f);
         var dark = new Color(0.11f, 0.12f, 0.15f);
         var accent = new Color(1f, 0.5f, 0.15f);
@@ -235,11 +236,11 @@ public static class Models
         var grip = Part(root, PrimitiveType.Cube, new Vector3(0, -0.11f, -0.09f), new Vector3(0.055f, 0.15f, 0.07f), dark, 0);
         grip.localRotation = Quaternion.Euler(15, 0, 0);
         Part(root, PrimitiveType.Cube, new Vector3(0, -0.075f, -0.02f), new Vector3(0.015f, 0.015f, 0.1f), dark, 0);
-        Part(root, PrimitiveType.Cube, new Vector3(0, 0.062f, -0.03f), new Vector3(0.045f, 0.028f, 0.19f), accent, 0.05f);
+        Part(root, PrimitiveType.Cube, new Vector3(0, 0.062f, -0.03f), new Vector3(0.045f, 0.028f, 0.19f), accent * 0.8f, 0);
         foreach (int s in new[] { -1, 1 })
         {
             Part(root, PrimitiveType.Cube, new Vector3(s * 0.062f, 0, -0.03f), new Vector3(0.016f, 0.06f, 0.17f), dark, 0);
-            Part(root, PrimitiveType.Cube, new Vector3(s * 0.072f, 0.005f, -0.03f), new Vector3(0.004f, 0.012f, 0.12f), new Color(0.2f, 0.9f, 1f), 1.2f);
+            Part(root, PrimitiveType.Cube, new Vector3(s * 0.072f, 0.005f, -0.03f), new Vector3(0.004f, 0.012f, 0.12f), new Color(0.2f, 0.9f, 1f), 0.6f);
             var rail = Part(root, PrimitiveType.Cube, new Vector3(s * 0.045f, 0.035f, 0.22f), new Vector3(0.014f, 0.018f, 0.2f), metal, 0);
             rail.localRotation = Quaternion.Euler(0, -s * 6, 0);
         }
@@ -247,7 +248,7 @@ public static class Models
         barrel.localRotation = Quaternion.Euler(90, 0, 0);
         for (int i = 0; i < 3; i++)
         {
-            var coil = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.19f + i * 0.042f), new Vector3(0.076f, 0.007f, 0.076f), accent, 0.9f);
+            var coil = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.19f + i * 0.042f), new Vector3(0.076f, 0.007f, 0.076f), accent, 0.45f);
             coil.localRotation = Quaternion.Euler(90, 0, 0);
         }
         var tank = Part(root, PrimitiveType.Cylinder, new Vector3(0, -0.055f, 0.06f), new Vector3(0.05f, 0.05f, 0.05f), accent * 0.7f, 0);

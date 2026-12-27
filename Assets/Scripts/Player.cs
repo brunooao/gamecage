@@ -150,7 +150,7 @@ public class Player : MonoBehaviour
         if (Cannon && fireTimer > 0.55f) kick = 0.09f;
         float speed = body.isGrounded ? Mathf.Min(new Vector2(velocity.x, velocity.z).magnitude, 11) : 0;
         float bob = Mathf.Sin(Time.time * 11) * speed * 0.0012f;
-        tool.localPosition = new Vector3(0.24f, -0.2f + bob, 0.48f - kick);
+        tool.localPosition = new Vector3(0.23f, -0.19f + bob, 0.5f - kick);
         if (Controls.Surface && !Game.I.Boss) Return();
         Health = Mathf.Min(MaxHealth, Health + dt * 2);
         if (transform.position.y < -World.Depth - 10) Respawn();

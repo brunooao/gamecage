@@ -98,6 +98,7 @@ public static partial class Testes
     public static int Main(string[] args)
     {
         Application.persistentDataPath = System.IO.Directory.CreateTempSubdirectory("cb").FullName;
+        if (args.Length > 1 && args[0] == "retrato") { Portraits(args[1]); return 0; }
         Basics();
         Explosions();
         Machines();

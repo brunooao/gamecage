@@ -63,7 +63,7 @@ public class World : MonoBehaviour
     }
 
     Cell[,,] cells;
-    readonly Dictionary<BlockType, Material> materials = new Dictionary<BlockType, Material>();
+    readonly Dictionary<(BlockType, int), Material> materials = new Dictionary<(BlockType, int), Material>();
 
     void Start()
     {
@@ -100,7 +100,13 @@ public class World : MonoBehaviour
             Slab(new Vector3(0, -0.5f, s * (half + 6)), new Vector3(Size, 1, 12), floor);
             Slab(new Vector3(s * (half + 12), 4, 0), new Vector3(1, 10, Size + 25), floor * 1.3f);
             Slab(new Vector3(0, 4, s * (half + 12)), new Vector3(Size + 25, 10, 1), floor * 1.3f);
-            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, 0), new Vector3(0.5f, 4, 10), new Color(0.1f, 0.5f, 0.8f), 0.4f, transform);
+            // Painel de wall run: chapa escura com trilhos de luz.
+            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, 0), new Vector3(0.5f, 4, 10), new Color(0.2f, 0.25f, 0.36f), 0, transform);
+            var light = new Color(0.2f, 0.75f, 1f);
+            foreach (float y in new[] { 1.15f, 2.4f, 4.85f })
+                Object.Destroy(Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), y, 0), new Vector3(0.56f, 0.07f, 9.6f), light, 0.9f, transform).GetComponent<Collider>());
+            foreach (float z in new[] { -5.05f, 5.05f })
+                Object.Destroy(Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, z), new Vector3(0.62f, 4.1f, 0.16f), light * 0.6f, 0.4f, transform).GetComponent<Collider>());
             // Paredes do poço.
             var wallY = -(Depth + 1) / 2f;
             var deep = new Color(0.14f, 0.13f, 0.16f);
@@ -187,12 +193,29 @@ public class World : MonoBehaviour
     {
         var cell = Get(p);
         if (cell == null || cell.View) return;
-        if (!materials.TryGetValue(cell.Type, out var material))
+        var key = (cell.Type, p.y / LayerHeight);
+        if (!materials.TryGetValue(key, out var material))
         {
-            material = Models.Surface(cell.Type.Color, cell.Type.Glow, Skin.Rock);
+            // Minério é rocha tingida: quem brilha são os cristais, senão vira um quadrado de neon.
+            var type = cell.Type;
+            var color = type.Color;
+            float glow = type.Glow;
+            if (type.Ore && !type.Treasure)
+            {
+                var rock = Rocks[Mathf.Clamp(p.y / LayerHeight, 0, Rocks.Length - 1)].Color;
+                color = Color.Lerp(rock, type.Color, 0.28f);
+                glow = type.Glow * 0.04f;
+            }
+            else if (!type.Lava && glow > 0.3f)
+            {
+                color = type.Color * 0.6f;
+                glow = 0.22f;
+            }
+            else if (type.Lava) glow = 0.9f;
+            material = Models.Surface(color, glow, Skin.Rock);
             material.SetFloat("_Edge", 1);
             material.SetFloat("_Local", 0);
-            materials[cell.Type] = material;
+            materials[key] = material;
         }
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.transform.SetParent(transform, false);
