@@ -22,7 +22,7 @@ public class BlockType
 }
 
 // A mina inteira existe como dados; só os blocos expostos viram objetos na cena.
-public class World : MonoBehaviour
+public partial class World : MonoBehaviour
 {
     public const int Size = 24, Depth = 50, LayerHeight = 10;
     public readonly List<Block> Blocks = new List<Block>();
@@ -164,18 +164,20 @@ public class World : MonoBehaviour
                 p += Sides[Random.Range(0, Sides.Length)];
             }
         }
+        // Abre os vazios antes de garantir objetivo, arcas e relíquias, para não perdê-los.
+        Carve();
         // Garante, com folga, o minério do objetivo na camada do setor. Sem isso,
         // a cota dos setores fundos não cabia numa mina só.
         var goal = Ores[Sector.Index];
         int have = 0;
         foreach (var cell in cells)
-            if (cell.Type == goal) have++;
+            if (cell != null && cell.Type == goal) have++;
         while (have < Sector.Current.Quota * 13 / 10)
         {
             var p = new Vector3Int(Random.Range(0, Size), Mathf.Min(Sector.Index, Rocks.Length - 1) * LayerHeight + Random.Range(0, LayerHeight), Random.Range(0, Size));
             for (int n = Random.Range(3, 9); n > 0; n--)
             {
-                if (Inside(p) && cells[p.x, p.y, p.z].Type != goal)
+                if (Inside(p) && cells[p.x, p.y, p.z] != null && cells[p.x, p.y, p.z].Type != goal)
                 {
                     cells[p.x, p.y, p.z] = new Cell { Type = goal, Health = goal.Health * tier, MaxHealth = goal.Health * tier };
                     have++;
@@ -187,6 +189,7 @@ public class World : MonoBehaviour
         for (int i = 0; i < 14; i++)
         {
             var p = new Vector3Int(Random.Range(0, Size), Random.Range(6, Depth), Random.Range(0, Size));
+            if (hollow.ContainsKey(p)) { i--; continue; }
             cells[p.x, p.y, p.z] = new Cell { Type = Chest, Health = Chest.Health * tier, MaxHealth = Chest.Health * tier };
         }
         // Relíquias que ainda faltam neste setor, cada uma numa faixa de profundidade.
@@ -194,6 +197,7 @@ public class World : MonoBehaviour
         {
             if (Relics.Has(Sector.Index, k)) continue;
             var p = new Vector3Int(Random.Range(0, Size), 12 + k * 13 + Random.Range(0, 10), Random.Range(0, Size));
+            while (hollow.ContainsKey(p)) p = new Vector3Int(Random.Range(0, Size), 12 + k * 13 + Random.Range(0, 10), Random.Range(0, Size));
             cells[p.x, p.y, p.z] = new Cell { Type = RelicBlocks[k], Health = RelicBlocks[k].Health * tier, MaxHealth = RelicBlocks[k].Health * tier };
         }
         for (int x = 0; x < Size; x++)
@@ -323,7 +327,11 @@ public class World : MonoBehaviour
                 if (cell.Type.Ore) Effects.Flash(Position(p), cell.Type.Color, 2.5f);
             }
             Game.I.Reward(cell.Type, byPlayer, Position(p));
-            foreach (var side in Sides) Expose(p + side);
+            foreach (var side in Sides)
+            {
+                if (hollow.TryGetValue(p + side, out var cavern)) Open(cavern);
+                else Expose(p + side);
+            }
 
             if (cell.Type.Gas)
             {

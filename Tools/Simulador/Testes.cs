@@ -105,6 +105,7 @@ public static partial class Testes
         Machines();
         Automation();
         Foundry();
+        Grottoes();
         Vaults();
         Menus();
         Bosses();
@@ -303,6 +304,31 @@ public static partial class Testes
         save.alloy = 8;
         Sim.Press(KeyCode.B);
         Sim.Check(Game.I.Boss != null && save.alloy == 8, "com ligas o guardião aparece, sem gastar antes da vitória");
+    }
+
+    static void Grottoes()
+    {
+        Console.WriteLine("Grutas");
+        Fresh();
+        var world = Game.I.World;
+        var save = Game.I.Save;
+        Sim.Check(world.Caverns >= 7, $"grutas escondidas na mina ({world.Caverns})");
+        Sim.Check(world.OresNear(Vector3.zero, 999).Count(o => o.type.Name == Sector.Current.Ore) >= Sector.Current.Quota, "o objetivo do setor continua cabendo na mina");
+        int lair = Enumerable.Range(0, world.Caverns).First(i => world.CavernKind(i) == World.Lair);
+        Sim.Check(!world.CavernOpen(lair), "a gruta começa fechada");
+        for (int i = 0; i < world.Caverns; i++)
+            if (!world.CavernOpen(i)) world.DamageAt(world.CavernWall(i), 1e9f, 0, false);
+        Sim.Run(0.5f);
+        Sim.Check(Enumerable.Range(0, world.Caverns).All(world.CavernOpen), "quebrar a parede revela a gruta");
+        var nests = UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).ToList();
+        Sim.Check(nests.Count >= 1, $"há casulos nos ninhos ({nests.Count})");
+        int ore = save.ore, coal = save.coal;
+        nests[0].Hurt(1e9f);
+        Sim.Run(0.2f);
+        Sim.Check(save.ore > ore && save.coal >= coal + 6, "destruir o casulo dá o prêmio");
+        world.Build();
+        Sim.Run(0.2f);
+        Sim.Check(UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).Length == 0, "mina nova começa sem casulos à solta");
     }
 
     static Machine Place(int kind, Vector3 position)

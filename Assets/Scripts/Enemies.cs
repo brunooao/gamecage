@@ -106,6 +106,12 @@ public class Spawner : MonoBehaviour
         position.x = Mathf.Clamp(position.x, -limit, limit);
         position.z = Mathf.Clamp(position.z, -limit, limit);
         position.y = Mathf.Clamp(position.y, -World.Depth + 1, -1);
+        Spawn(position, level);
+    }
+
+    // Também usado pelos casulos das grutas.
+    public static void Spawn(Vector3 position, int level)
+    {
         // Do setor 2 em diante há blindados; do 3 em diante, cuspidores.
         bool armored = Sector.Index >= 1 && Random.value < 0.25f;
         bool spitter = !armored && Sector.Index >= 2 && Random.value < 0.3f;

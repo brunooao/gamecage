@@ -200,8 +200,8 @@ public partial class Game : MonoBehaviour
         if (block) World.Damage(block, damage, 2.5f);
         var boss = hit.collider.GetComponentInParent<Boss>();
         if (boss) boss.Hurt(damage);
-        var pylon = hit.collider.GetComponent<Pylon>();
-        if (pylon) pylon.Hurt(damage);
+        var other = hit.collider.GetComponent<Breakable>();
+        if (other) other.Hurt(damage);
         foreach (var enemy in Enemy.All.ToArray())
             if (Vector3.Distance(enemy.transform.position, hit.point) < 4) enemy.Hurt(damage);
         World.Burst(hit.point, new Color(1f, 0.6f, 0.1f), 40);

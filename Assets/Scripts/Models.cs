@@ -306,6 +306,30 @@ public static class Models
         top.GetComponent<MeshFilter>().sharedMesh = Shard();
     }
 
+    // Vegetação das grutas, em cima (chão) ou embaixo (teto) de um bloco.
+    public static void Grow(Transform block, int kind, Color color, bool hanging)
+    {
+        float side = hanging ? -1 : 1;
+        var at = new Vector3(Random.Range(-0.3f, 0.3f), 0, Random.Range(-0.3f, 0.3f));
+        if (kind == World.Fungus && !hanging)
+        {
+            float tall = Random.Range(0.18f, 0.5f);
+            Part(block, PrimitiveType.Cylinder, at + Vector3.up * (0.5f + tall / 2), new Vector3(0.07f, tall / 2, 0.07f), new Color(0.75f, 0.8f, 0.7f), 0.15f);
+            Part(block, PrimitiveType.Sphere, at + Vector3.up * (0.5f + tall), new Vector3(tall * 0.8f, tall * 0.35f, tall * 0.8f), color, 1.1f);
+            return;
+        }
+        // Cristais brilham; nas outras grutas são estalagmites de pedra.
+        bool shine = kind == World.Crystal;
+        for (int i = 0; i < 2; i++)
+        {
+            float tall = Random.Range(0.25f, shine ? 0.8f : 0.55f) * (i == 0 ? 1 : 0.6f);
+            var offset = at + new Vector3(i * 0.14f, side * (0.5f + tall / 2), i * 0.09f);
+            var shard = Part(block, PrimitiveType.Cube, offset, new Vector3(0.14f, tall, 0.14f), shine ? color : new Color(0.22f, 0.18f, 0.2f), shine ? 1.2f : 0);
+            shard.GetComponent<MeshFilter>().sharedMesh = Shard();
+            shard.localRotation = Quaternion.Euler((hanging ? 180 : 0) + Random.Range(-18f, 18f), Random.Range(0, 90), Random.Range(-18f, 18f));
+        }
+    }
+
     public static void Chest(Transform block)
     {
         var iron = new Color(0.22f, 0.18f, 0.16f);

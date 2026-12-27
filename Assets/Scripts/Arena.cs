@@ -1,11 +1,9 @@
 using UnityEngine;
 
 // Cristal que sustenta o escudo do boss final.
-public class Pylon : MonoBehaviour
+public class Pylon : Breakable
 {
-    public float Health;
-
-    public void Hurt(float damage)
+    public override void Hurt(float damage)
     {
         Health -= damage;
         Game.I.HitMarker();
