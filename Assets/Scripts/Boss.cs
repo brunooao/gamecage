@@ -29,12 +29,19 @@ public class Boss : MonoBehaviour
     GameObject warning;
     Vector3 slamPoint;
 
+    // Cada guardião tem a sua cor.
+    public static readonly Color[] Tints =
+    {
+        new Color(1f, 0.15f, 0.3f), new Color(1f, 0.55f, 0.1f), new Color(0.2f, 0.9f, 0.55f), new Color(0.25f, 0.6f, 1f), new Color(0.85f, 0.2f, 1f),
+    };
+    BossArt art;
+
     void Start()
     {
         maxHealth = Health = 7000 + 9000 * Game.I.Save.bossTier;
         transform.position = new Vector3(0, 6, 0);
         arena = Arena.Build(Game.I.Save.bossTier);
-        core = Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, new Color(1f, 0.15f, 0.3f), 0.8f, transform).GetComponent<Renderer>();
+        core = Game.Shape(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 2.5f, Tints[Mathf.Min(Game.I.Save.bossTier, Tints.Length - 1)], 0.8f, transform).GetComponent<Renderer>();
         normal = core.sharedMaterial;
         var sample = Game.Shape(PrimitiveType.Cube, Vector3.down * 100, Vector3.one, new Color(1f, 0.95f, 0.4f), 1.6f);
         open = sample.GetComponent<Renderer>().sharedMaterial;
@@ -69,6 +76,8 @@ public class Boss : MonoBehaviour
                 Destroy(piece.GetComponent<Collider>());
             }
         }
+        art = gameObject.AddComponent<BossArt>();
+        art.Build(this, shell, Mathf.Min(Game.I.Save.bossTier, Tints.Length - 1));
     }
 
     void Update()
@@ -85,6 +94,8 @@ public class Boss : MonoBehaviour
         exposed -= Time.deltaTime;
         core.sharedMaterial = Exposed ? open : normal;
         if (!Exposed) shotTimer -= Time.deltaTime;
+        // Avisa o disparo com um brilho crescendo.
+        if (art) { art.Charging = Exposed ? 0 : Mathf.Clamp01(1 - shotTimer / 0.45f); art.Slamming = warning ? 1 : 0; }
         if (shotTimer <= 0)
         {
             shotTimer = enraged ? 0.7f : 1.3f;
@@ -147,6 +158,7 @@ public class Boss : MonoBehaviour
         Game.I.HitMarker();
         if (Health > 0) return;
         World.Burst(transform.position, Color.magenta, 60);
+        Wreck.Spawn(transform.position, Tints[Mathf.Min(Game.I.Save.bossTier, Tints.Length - 1)]);
         Destroy(gameObject);
         Game.I.BossDefeated();
     }

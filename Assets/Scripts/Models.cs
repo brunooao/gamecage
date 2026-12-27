@@ -225,7 +225,7 @@ public static class Models
     // Ferramenta presa à câmera: corpo, empunhadura, cano, bobinas, tanque e luzes.
     public static Transform Tool(Transform camera)
     {
-        var root = new GameObject("Ferramenta").transform;
+        var root = new GameObject("Laser").transform;
         root.SetParent(camera, false);
         root.localScale = Vector3.one * 0.8f;
         var metal = new Color(0.30f, 0.34f, 0.42f);
@@ -250,10 +250,50 @@ public static class Models
         {
             var coil = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.19f + i * 0.042f), new Vector3(0.076f, 0.007f, 0.076f), accent, 0.45f);
             coil.localRotation = Quaternion.Euler(90, 0, 0);
+            coil.name = "Bobina";
         }
         var tank = Part(root, PrimitiveType.Cylinder, new Vector3(0, -0.055f, 0.06f), new Vector3(0.05f, 0.05f, 0.05f), accent * 0.7f, 0);
         tank.localRotation = Quaternion.Euler(90, 0, 0);
         Part(root, PrimitiveType.Cube, new Vector3(0, 0.083f, -0.1f), new Vector3(0.035f, 0.022f, 0.004f), new Color(0.3f, 1f, 0.6f), 1f);
+        return root;
+    }
+
+    // Arca enterrada: cintas de metal, fecho e frestas acesas.
+    public static void Chest(Transform block)
+    {
+        var iron = new Color(0.22f, 0.18f, 0.16f);
+        var gold = new Color(1f, 0.82f, 0.3f);
+        foreach (int s in new[] { -1, 1 })
+        {
+            Part(block, PrimitiveType.Cube, new Vector3(s * 0.28f, 0, 0), new Vector3(0.12f, 1.04f, 1.04f), iron, 0);
+            Part(block, PrimitiveType.Cube, new Vector3(0, 0.16f, s * 0.515f), new Vector3(0.96f, 0.05f, 0.02f), gold, 1.3f);
+            Part(block, PrimitiveType.Cube, new Vector3(0, 0.1f, s * 0.53f), new Vector3(0.18f, 0.24f, 0.05f), gold, 0.4f);
+        }
+    }
+
+    // Canhão de pulso: mais curto e grosso, com êmbolo que recua e três células de energia.
+    public static Transform Cannon(Transform parent)
+    {
+        var root = new GameObject("Canhao").transform;
+        root.SetParent(parent, false);
+        root.localScale = Vector3.one * 0.8f;
+        var metal = new Color(0.26f, 0.3f, 0.4f);
+        var dark = new Color(0.1f, 0.11f, 0.15f);
+        var energy = new Color(0.3f, 0.75f, 1f);
+        Part(root, PrimitiveType.Cube, new Vector3(0, 0, -0.01f), new Vector3(0.15f, 0.12f, 0.24f), metal, 0);
+        var grip = Part(root, PrimitiveType.Cube, new Vector3(0, -0.12f, -0.09f), new Vector3(0.06f, 0.15f, 0.075f), dark, 0);
+        grip.localRotation = Quaternion.Euler(15, 0, 0);
+        var mouth = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.19f), new Vector3(0.14f, 0.08f, 0.14f), dark, 0);
+        mouth.localRotation = Quaternion.Euler(90, 0, 0);
+        var ring = Part(root, PrimitiveType.Cylinder, new Vector3(0, 0, 0.275f), new Vector3(0.155f, 0.012f, 0.155f), energy, 0.8f);
+        ring.localRotation = Quaternion.Euler(90, 0, 0);
+        var core = Part(root, PrimitiveType.Sphere, new Vector3(0, 0, 0.27f), Vector3.one * 0.07f, energy, 1.6f);
+        core.name = "Nucleo";
+        var pump = Part(root, PrimitiveType.Cube, new Vector3(0, 0.075f, 0.02f), new Vector3(0.09f, 0.035f, 0.14f), new Color(1f, 0.5f, 0.15f) * 0.8f, 0);
+        pump.name = "Embolo";
+        for (int i = 0; i < 3; i++)
+            foreach (int s in new[] { -1, 1 })
+                Part(root, PrimitiveType.Cube, new Vector3(s * 0.078f, -0.01f, -0.09f + i * 0.065f), new Vector3(0.01f, 0.05f, 0.04f), energy, 0.7f);
         return root;
     }
 
@@ -312,11 +352,16 @@ public class Tail : MonoBehaviour
     void Update()
     {
         var leader = transform.position;
-        foreach (var part in parts)
+        var side = transform.right;
+        for (int i = 0; i < parts.Length; i++)
         {
+            var part = parts[i];
             if (!part) continue;
             var away = part.position - leader;
             if (away.magnitude > 0.3f) part.position = leader + away.normalized * 0.3f;
+            // Ondulação que corre da cabeça para a ponta.
+            part.position += side * (Mathf.Sin(Time.time * 9 - i * 1.3f) * 0.45f * Time.deltaTime);
+            part.Rotate(0, 0, 90 * Time.deltaTime);
             leader = part.position;
         }
     }

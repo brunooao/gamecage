@@ -63,6 +63,17 @@ namespace UnityEngine
             }
             return default;
         }
+        public T[] GetComponentsInChildren<T>()
+        {
+            var list = new List<T>();
+            void Walk(Transform t)
+            {
+                foreach (var c in t.gameObject.components) if (c is T match) list.Add(match);
+                foreach (var child in t.children) Walk(child);
+            }
+            Walk(transform);
+            return list.ToArray();
+        }
         public T GetComponentInChildren<T>()
         {
             var c = GetComponent<T>();
@@ -308,6 +319,14 @@ namespace UnityEngine
             var u = new Vector3(q.x, q.y, q.z);
             var t = Vector3.Cross(u, v) * 2;
             return v + t * q.w + Vector3.Cross(u, t);
+        }
+        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float sign = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -1 : 1;
+            var q = new Quaternion(Mathf.Lerp(a.x, b.x * sign, t), Mathf.Lerp(a.y, b.y * sign, t), Mathf.Lerp(a.z, b.z * sign, t), Mathf.Lerp(a.w, b.w * sign, t));
+            float m = MathF.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+            return new Quaternion(q.x / m, q.y / m, q.z / m, q.w / m);
         }
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
         public static Quaternion FromToRotation(Vector3 from, Vector3 to)

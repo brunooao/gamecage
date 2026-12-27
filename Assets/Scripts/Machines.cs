@@ -27,7 +27,11 @@ public class Machine : MonoBehaviour
     public MachineData Data;
     float timer, beamTime, fuel;
     LineRenderer beam;
-    Transform head;
+    MachineArt art;
+    Color color;
+
+    public bool Burning => fuel > 0;
+    public Vector3? Target { get; private set; } // para onde a torre aponta
 
     void OnEnable() => All.Add(this);
     void OnDisable() => All.Remove(this);
@@ -45,22 +49,9 @@ public class Machine : MonoBehaviour
     void Start()
     {
         if (Data.kind == Belt) { BuildBelt(); return; }
-        bool drill = Data.kind == Drill;
-        var color = drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : Data.kind == Refinery ? new Color(1f, 0.35f, 0.7f) : new Color(0.3f, 1f, 0.5f);
-        Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.6f, 0.4f, 0.6f), color * 0.5f, 0);
-        head = Part(drill ? PrimitiveType.Cylinder : PrimitiveType.Sphere, Vector3.up * 0.4f, Vector3.one * 0.35f, color, 0.6f);
-        var steel = new Color(0.2f, 0.23f, 0.3f);
-        // Quatro pés.
-        foreach (int x in new[] { -1, 1 })
-            foreach (int z in new[] { -1, 1 })
-                Part(PrimitiveType.Cube, new Vector3(x * 0.32f, -0.12f, z * 0.32f), new Vector3(0.14f, 0.14f, 0.14f), steel, 0);
-        if (Data.kind == Turret)
-            foreach (int s in new[] { -1, 1 })
-                Child(PrimitiveType.Cube, new Vector3(0.3f * s, 0, 0.8f), new Vector3(0.18f, 0.18f, 1.3f), steel);
-        else
-            for (int i = 0; i < 3; i++)
-                Child(drill ? PrimitiveType.Cube : PrimitiveType.Cylinder, new Vector3(0, 0.6f + i * 0.45f, 0),
-                    drill ? Vector3.one * (0.8f - i * 0.22f) : new Vector3(1.5f, 0.07f, 1.5f), drill ? steel : color);
+        color = Data.kind == Drill ? new Color(1f, 0.7f, 0.1f) : Data.kind == Turret ? new Color(0.3f, 0.6f, 1f) : Data.kind == Refinery ? new Color(1f, 0.35f, 0.7f) : new Color(0.3f, 1f, 0.5f);
+        art = gameObject.AddComponent<MachineArt>();
+        art.Build(this, Data.kind);
         ShowLevel();
         beam = gameObject.AddComponent<LineRenderer>();
         beam.material = new Material(Resources.Load<Shader>("Beam")) { color = color };
@@ -89,13 +80,7 @@ public class Machine : MonoBehaviour
     void ShowLevel()
     {
         for (int i = 0; i < Data.level; i++)
-            Part(PrimitiveType.Cube, new Vector3(-0.15f + i * 0.3f, 0.05f, 0.34f), Vector3.one * 0.1f, new Color(1f, 0.95f, 0.3f), 1.6f);
-    }
-
-    void Child(PrimitiveType type, Vector3 position, Vector3 scale, Color color)
-    {
-        var part = Game.Shape(type, position, scale, color, 0.2f, head);
-        Destroy(part.GetComponent<Collider>());
+            Part(PrimitiveType.Cube, new Vector3(-0.15f + i * 0.3f, 0.01f, 0.37f), Vector3.one * 0.09f, new Color(1f, 0.95f, 0.3f), 1.6f);
     }
 
     Transform Part(PrimitiveType type, Vector3 position, Vector3 scale, Color color, float glow)
@@ -120,7 +105,6 @@ public class Machine : MonoBehaviour
         beamTime -= dt;
         if (beamTime <= 0) beam.enabled = false;
         bool powered = Powered;
-        if (Data.kind != Turret) head.Rotate(0, (powered ? 540 : 180) * dt, 0);
 
         bool ground = Settle(dt, out var hit);
 
@@ -145,7 +129,7 @@ public class Machine : MonoBehaviour
         if (Data.kind == Drill)
         {
             timer = 1.5f;
-            var block = ground ? hit.collider.GetComponent<Block>() : null;
+            var block = ground && hit.collider ? hit.collider.GetComponent<Block>() : null;
             if (!block) return;
             Fire(block.transform.position);
             Game.I.Feeding = this;
@@ -163,6 +147,8 @@ public class Machine : MonoBehaviour
                 if (distance < best) { best = distance; target = enemy; }
             }
             float damage = (8 + Game.I.Save.laser * 2) * Power;
+            Target = target ? target.transform.position
+                : Game.I.Boss && Vector3.Distance(transform.position, Game.I.Boss.transform.position) < 20 ? Game.I.Boss.transform.position : (Vector3?)null;
             if (target) { Fire(target.transform.position); target.Hurt(damage); }
             else if (Game.I.Boss && Vector3.Distance(transform.position, Game.I.Boss.transform.position) < 20)
             {
@@ -189,9 +175,9 @@ public class Machine : MonoBehaviour
 
     void Fire(Vector3 target)
     {
-        if (Data.kind == Turret) head.LookAt(target);
+        art.Work(target);
         beam.enabled = true;
-        beam.SetPosition(0, head.position);
+        beam.SetPosition(0, art.Muzzle.position);
         beam.SetPosition(1, target);
         beamTime = 0.15f;
     }

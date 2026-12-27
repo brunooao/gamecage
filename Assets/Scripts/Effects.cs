@@ -9,6 +9,7 @@ public class Effects : MonoBehaviour
         public Transform View;
         public Vector3 Velocity, Spin;
         public float Life, Size;
+        public bool Rise;
     }
 
     const int Limit = 220;
@@ -30,6 +31,21 @@ public class Effects : MonoBehaviour
     {
         for (int i = 0; i < count; i++) I.Emit(position, color, speed, size);
     }
+
+    // Fumaça das refinarias: cubinhos escuros que sobem e somem.
+    public static void Smoke(Vector3 position)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            I.Emit(position, new Color(0.25f, 0.23f, 0.25f), 0.5f, 0.14f);
+            var chunk = I.last;
+            chunk.Velocity = Vector3.up * Random.Range(0.6f, 1.1f) + Random.insideUnitSphere * 0.2f;
+            chunk.Rise = true;
+            chunk.Life = 1.4f;
+        }
+    }
+
+    Chunk last;
 
     public static void Flash(Vector3 position, Color color, float intensity)
     {
@@ -62,6 +78,8 @@ public class Effects : MonoBehaviour
             chunk = chunks[next];
             next = (next + 1) % Limit;
         }
+        last = chunk;
+        chunk.Rise = false;
         chunk.View.gameObject.SetActive(true);
         chunk.View.GetComponent<Renderer>().sharedMaterial = Game.Paint(color, 0.6f);
         chunk.View.position = position + Random.insideUnitSphere * 0.3f;
@@ -84,7 +102,7 @@ public class Effects : MonoBehaviour
                 chunk.View.gameObject.SetActive(false);
                 continue;
             }
-            chunk.Velocity += Vector3.down * 16 * dt;
+            if (!chunk.Rise) chunk.Velocity += Vector3.down * 16 * dt;
             chunk.View.position += chunk.Velocity * dt;
             chunk.View.Rotate(chunk.Spin * dt, chunk.Spin.magnitude * dt);
             chunk.View.localScale = Vector3.one * chunk.Size * Mathf.Clamp01(chunk.Life * 2.5f);

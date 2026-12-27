@@ -36,6 +36,7 @@ public class Enemy : MonoBehaviour
             var shot = Game.Shape(PrimitiveType.Sphere, transform.position, Vector3.one * 0.3f, new Color(0.6f, 1f, 0.2f), 1f);
             Destroy(shot.GetComponent<Collider>());
             shot.AddComponent<Shot>().Velocity = to.normalized * 9;
+            GetComponent<Creature>()?.Recoil();
         }
         float keep = Spitter ? 6 : 1;
         if (to.magnitude > keep) transform.position += to.normalized * (1.8f + Level * 0.4f) * Time.deltaTime;
@@ -59,6 +60,7 @@ public class Enemy : MonoBehaviour
         if (Health <= 0) return;
         Health -= damage;
         Game.I.HitMarker();
+        GetComponent<Creature>()?.Hit();
         // Recuo: o impacto empurra o verme.
         transform.position += (transform.position - Game.I.Player.transform.position).normalized * 0.25f;
         if (Health > 0) return;
@@ -79,6 +81,7 @@ public class Enemy : MonoBehaviour
             var small = body.AddComponent<Enemy>();
             small.Level = Level + 1;
             small.Health = 15 * (Level + 1) * Sector.Current.Hardness;
+            body.AddComponent<Creature>().Build(small, new Color(0.3f, 0.9f, 1f), false);
         }
     }
 }
@@ -114,31 +117,14 @@ public class Spawner : MonoBehaviour
         var color = splitter ? new Color(0.3f, 0.9f, 1f) : phantom ? new Color(0.7f, 0.4f, 1f) : bomber ? new Color(1f, 0.55f, 0.05f) : armored ? new Color(0.55f, 0.6f, 0.7f) : spitter ? new Color(0.5f, 0.9f, 0.2f) : new Color(1f, 0.2f, 0.45f);
         var body = Game.Shape(armored ? PrimitiveType.Cube : PrimitiveType.Sphere, position, Vector3.one * (armored ? 1f : 0.7f), color, armored ? 0.15f : 0.5f, null, armored ? Skin.Metal : Skin.Rock);
         var enemy = body.AddComponent<Enemy>();
-        if (!armored)
-        {
-            body.GetComponent<MeshFilter>().sharedMesh = Models.Rock(Random.Range(0, 6));
-            // Espinhos nas costas.
-            for (int i = 0; i < 5; i++)
-            {
-                var out_ = new Vector3(Random.Range(-0.7f, 0.7f), Random.Range(0.3f, 1f), Random.Range(-1f, 0.2f)).normalized;
-                var spine = Game.Shape(PrimitiveType.Cube, out_ * 0.45f, new Vector3(0.12f, 0.36f, 0.12f), color * 0.6f, 0.3f, body.transform);
-                spine.transform.localRotation = Quaternion.FromToRotation(Vector3.up, out_);
-                spine.GetComponent<MeshFilter>().sharedMesh = Models.Shard();
-                Destroy(spine.GetComponent<Collider>());
-            }
-        }
         body.AddComponent<Tail>().Build(color);
-        // Olhos, sempre voltados para onde o verme olha.
-        foreach (int s in new[] { -1, 1 })
-        {
-            var eye = Game.Shape(PrimitiveType.Sphere, new Vector3(0.18f * s, 0.12f, 0.45f), Vector3.one * 0.17f, new Color(1f, 0.95f, 0.5f), 1.6f, body.transform);
-            Destroy(eye.GetComponent<Collider>());
-        }
         enemy.Level = level;
         enemy.Spitter = spitter;
         enemy.Bomber = bomber;
         enemy.Splitter = splitter;
         enemy.Phantom = phantom;
+        // Depois das marcas de tipo: a anatomia depende delas.
+        body.AddComponent<Creature>().Build(enemy, color, armored);
         enemy.Health = 30 * (level + 1) * Sector.Current.Hardness * (armored ? 3 : 1);
     }
 }

@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Animação da ferramenta na mão: balanço, atraso ao olhar, recuo, corrida, pouso, troca de arma.
+public class ViewModel : MonoBehaviour
+{
+    Transform laser, cannon;
+    readonly List<Transform> coils = new List<Transform>();
+    Transform pump;
+    Light muzzle;
+    Vector3 sway;
+    float stride, kick, dip, fall, swap = 1, spin;
+    bool wasCannon, wasGrounded = true;
+
+    static readonly Vector3 Rest = new Vector3(0.23f, -0.19f, 0.5f);
+
+    public static ViewModel Create(Transform camera)
+    {
+        var root = new GameObject("Ferramenta").transform;
+        root.SetParent(camera, false);
+        root.localPosition = Rest;
+        var view = root.gameObject.AddComponent<ViewModel>();
+        view.laser = Models.Tool(root);
+        view.cannon = Models.Cannon(root);
+        view.cannon.gameObject.SetActive(false);
+        foreach (var child in view.laser.GetComponentsInChildren<Transform>())
+            if (child.name == "Bobina") view.coils.Add(child);
+        foreach (var child in view.cannon.GetComponentsInChildren<Transform>())
+            if (child.name == "Embolo") view.pump = child;
+        view.muzzle = new GameObject("Boca").AddComponent<Light>();
+        view.muzzle.type = LightType.Point;
+        view.muzzle.range = 4;
+        view.muzzle.intensity = 0;
+        view.muzzle.transform.SetParent(root, false);
+        view.muzzle.transform.localPosition = new Vector3(0, 0, 0.34f);
+        return view;
+    }
+
+    // Coice de um disparo.
+    public void Fire(float strength)
+    {
+        kick = Mathf.Max(kick, strength);
+        muzzle.intensity = strength > 0.5f ? 3 : 0.9f;
+        muzzle.color = strength > 0.5f ? new Color(0.5f, 0.8f, 1f) : new Color(1f, 0.35f, 0.4f);
+    }
+
+    void Update()
+    {
+        var player = Game.I.Player;
+        float dt = Time.deltaTime;
+        if (dt <= 0) return;
+
+        if (player.Cannon != wasCannon)
+        {
+            wasCannon = player.Cannon;
+            swap = 0;
+        }
+        swap = Mathf.Min(1, swap + dt * 3.5f);
+        // Na primeira metade a arma antiga desce; depois a nova sobe.
+        bool showCannon = swap < 0.5f ? !player.Cannon : player.Cannon;
+        laser.gameObject.SetActive(!showCannon);
+        cannon.gameObject.SetActive(showCannon);
+
+        var velocity = player.Velocity;
+        float speed = player.Grounded && !player.Sliding ? Mathf.Min(new Vector2(velocity.x, velocity.z).magnitude, 11) : 0;
+        stride += dt * (4 + speed * 1.1f) * (speed > 0.5f ? 1 : 0);
+        var bob = new Vector3(Mathf.Sin(stride) * 0.0016f, -Mathf.Abs(Mathf.Cos(stride)) * 0.0018f, 0) * speed;
+
+        // Atraso ao girar a câmera.
+        var look = Controls.Look;
+        var target = new Vector3(Mathf.Clamp(-look.x * 0.004f, -0.035f, 0.035f), Mathf.Clamp(-look.y * 0.004f, -0.03f, 0.03f), 0);
+        sway = Vector3.Lerp(sway, target, 9 * dt);
+
+        if (player.Grounded && !wasGrounded) dip = Mathf.Clamp(-fall * 0.004f, 0, 0.07f);
+        wasGrounded = player.Grounded;
+        fall = velocity.y;
+        dip = Mathf.Lerp(dip, 0, 7 * dt);
+        kick = Mathf.MoveTowards(kick, 0, dt * (player.Cannon ? 2.2f : 5));
+        muzzle.intensity = Mathf.MoveTowards(muzzle.intensity, 0, dt * 12);
+
+        bool running = speed > 8.5f && !Controls.Fire;
+        float lower = (1 - Mathf.Abs(swap - 0.5f) * 2) * 0.22f;
+        var offset = bob + sway + new Vector3(0, -dip - lower + (player.Grounded ? 0 : Mathf.Clamp(-velocity.y * 0.002f, -0.03f, 0.03f)), 0);
+        offset.z -= kick * (player.Cannon ? 0.14f : 0.05f);
+        if (running) offset += new Vector3(-0.04f, -0.05f, -0.03f);
+        if (player.Sliding) offset += new Vector3(-0.03f, -0.02f, 0);
+        if (player.Overheated) offset += Random.insideUnitSphere * 0.004f;
+        transform.localPosition = Vector3.Lerp(transform.localPosition, Rest + offset, 22 * dt);
+
+        var tilt = Quaternion.Euler(
+            -kick * (player.Cannon ? 22 : 4) + sway.y * 160 + (running ? 14 : 0) + lower * 120,
+            -sway.x * 180 + (running ? -26 : 0),
+            sway.x * 220 + (player.Sliding ? 22 : 0));
+        transform.localRotation = tilt;
+
+        // Bobinas giram e pulsam com o calor.
+        spin += dt * (80 + player.Heat * 900);
+        for (int i = 0; i < coils.Count; i++)
+        {
+            coils[i].localRotation = Quaternion.Euler(90, 0, 0) * Quaternion.Euler(0, spin * (i % 2 == 0 ? 1 : -1), 0);
+            float grow = 1 + player.Heat * 0.25f * Mathf.Sin(Time.time * 24 + i * 2);
+            coils[i].localScale = new Vector3(0.076f * grow, 0.007f, 0.076f * grow);
+            coils[i].GetComponent<Renderer>().sharedMaterial = player.Overheated
+                ? Game.Paint(new Color(1f, 0.1f, 0.05f), 1.4f) : Game.Paint(new Color(1f, 0.5f, 0.15f), 0.45f + Mathf.RoundToInt(player.Heat * 4) * 0.25f);
+        }
+        if (pump) pump.localPosition = new Vector3(0, 0.075f, 0.02f - kick * 0.09f);
+    }
+}

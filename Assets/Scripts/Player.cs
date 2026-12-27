@@ -15,10 +15,14 @@ public class Player : MonoBehaviour
     Camera cam;
     Light headlamp;
     Transform tool;
-    float kick;
+    ViewModel view;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
     public float Sensitivity = 1;
+    public Vector3 Velocity => velocity;
+    public bool Grounded => body.isGrounded;
+    public bool Sliding => sliding;
+    public float HurtAt = -10; // para a moldura vermelha da interface
     public bool Cannon;
     public float Heat;
     public bool Overheated;
@@ -56,7 +60,8 @@ public class Player : MonoBehaviour
         lamp.color = new Color(1f, 0.85f, 0.65f);
         lamp.shadows = LightShadows.Soft;
         headlamp = lamp;
-        tool = Models.Tool(cam.transform);
+        view = ViewModel.Create(cam.transform);
+        tool = view.transform;
         cam.gameObject.AddComponent<Dust>();
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
@@ -108,6 +113,7 @@ public class Player : MonoBehaviour
         Health -= damage;
         invulnerable = 0.4f;
         shake = 0.25f;
+        HurtAt = Time.time;
         Game.I.Sound.Hurt();
         if (Health > 0) return;
         Game.I.Save.deaths++;
@@ -146,11 +152,6 @@ public class Player : MonoBehaviour
         if (Game.I.Save.bossTier == 0) Cannon = false;
         if (Cannon) Blast(dt);
         else Shoot(dt);
-        kick = Mathf.Lerp(kick, Controls.Fire && !Overheated ? (Cannon ? 0.02f : 0.012f) : 0, 14 * dt);
-        if (Cannon && fireTimer > 0.55f) kick = 0.09f;
-        float speed = body.isGrounded ? Mathf.Min(new Vector2(velocity.x, velocity.z).magnitude, 11) : 0;
-        float bob = Mathf.Sin(Time.time * 11) * speed * 0.0012f;
-        tool.localPosition = new Vector3(0.23f, -0.19f + bob, 0.5f - kick);
         if (Controls.Surface && !Game.I.Boss) Return();
         Health = Mathf.Min(MaxHealth, Health + dt * 2);
         if (transform.position.y < -World.Depth - 10) Respawn();
@@ -307,7 +308,7 @@ public class Player : MonoBehaviour
         if (!found || fireTimer > 0) return;
         fireTimer = 0.12f;
         Effects.Burst(hit.point + hit.normal * 0.1f, new Color(1f, 0.6f, 0.3f), 2, 2.5f, 0.05f);
-        kick = 0.03f;
+        view.Fire(0.3f);
         float damage = 10 + Game.I.Save.laser * 6;
         if (block)
         {
@@ -337,6 +338,7 @@ public class Player : MonoBehaviour
         if (!Controls.Fire || fireTimer > 0) return;
         fireTimer = 0.7f;
         Shake(0.15f);
+        view.Fire(1);
         Game.I.Sound.Boom();
         Effects.Flash(cam.transform.position + cam.transform.forward, new Color(0.5f, 0.8f, 1f), 4);
         float damage = 14 + Game.I.Save.laser * 5;
