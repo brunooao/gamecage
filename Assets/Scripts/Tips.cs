@@ -12,6 +12,10 @@ public partial class Game
         "Segure 5 perto da perfuratriz para criar uma esteira. Termine numa refinaria (4).",
         "Blocos verdes explodem. Eles abrem caminho, mas fique longe.",
         "Prepare-se: torres (2) e kits (H) ajudam contra o guardião.",
+        "Falta carvão? Instale um extrator (7) fora da mina: ele produz sozinho.",
+        "O guardião pede ligas. A fundição (8) faz ligas com carvão e cobre.",
+        "A escavadeira (6) cava sozinha sobre a mina. Deixe-a abastecida de carvão.",
+        "Há grutas escondidas lá embaixo. Algumas têm ninhos com prêmio.",
     };
 
     int tip = -1;
@@ -24,7 +28,11 @@ public partial class Game
         : i == 3 ? Save.ore >= 120 && Save.coal >= 10
         : i == 4 ? Save.machines.Count > 0 && Save.ore >= 60
         : i == 5 ? Player.transform.position.y < -5
-        : BossReady;
+        : i == 6 ? BossReady
+        : i == 7 ? Save.ore >= 500 && Save.coal < 8
+        : i == 8 ? Sector.Current.Alloy > 0
+        : i == 9 ? Save.ore >= 900 && Save.copper >= 40
+        : Player.transform.position.y < -8;
 
     void CheckTips()
     {

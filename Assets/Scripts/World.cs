@@ -25,7 +25,7 @@ public class BlockType
 public partial class World : MonoBehaviour
 {
     public const int Size = 24, Depth = 50, LayerHeight = 10;
-    public readonly List<Block> Blocks = new List<Block>();
+    public readonly HashSet<Block> Blocks = new HashSet<Block>(); // conjunto: remover é imediato
 
     static readonly BlockType[] Rocks =
     {

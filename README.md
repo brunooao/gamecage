@@ -35,6 +35,7 @@ céu do setor, minérios que iluminam a caverna e cor linear (ajustada sozinha a
 | Trocar arma (canhão vem do 1º guardião) | V |
 | Kit de reparo (40 minério + 3 carvão) | H |
 | Upgrades | Tab |
+| Pausa: volume, mouse, qualidade gráfica e FPS | Esc |
 | Pausa (volume, sensibilidade) | Esc |
 | Invocar boss | B (carga 100%) |
 

@@ -193,11 +193,26 @@ public partial class Game
         if (Button(x + 180, y + 440, 260, 40, "Voltar")) page = 0;
     }
 
+    // Média suave; se ficar baixa por muito tempo jogando, avisa uma vez onde ajustar.
+    float fps = 60, slowFor;
+    bool warned;
+
+    void MeasureFps()
+    {
+        float dt = Time.unscaledDeltaTime;
+        if (dt <= 0) return;
+        fps = Mathf.Lerp(fps, 1 / dt, Mathf.Clamp01(dt * 2));
+        slowFor = !MenuOpen && fps < 28 ? slowFor + dt : 0;
+        if (warned || slowFor < 8 || GraphicsLevel.Current == GraphicsLevel.Low) return;
+        warned = true;
+        Banner("FPS BAIXO: Esc → Gráficos");
+    }
+
     void PauseScreen()
     {
         if (page == 1) { HelpScreen(); return; }
         if (page == 2) { FeatScreen(); return; }
-        Window(380, 440, "PAUSA", out float x, out float y);
+        Window(380, 540, "PAUSA", out float x, out float y);
         if (Button(x + 40, y + 62, 300, 44, "Continuar")) SetPaused(false);
         Write(new Rect(x + 40, y + 122, 300, 24), "Volume", text, Soft);
         AudioListener.volume = GUI.HorizontalSlider(new Rect(x + 40, y + 150, 300, 20), AudioListener.volume, 0, 1);
@@ -205,7 +220,9 @@ public partial class Game
         Player.Sensitivity = GUI.HorizontalSlider(new Rect(x + 40, y + 206, 300, 20), Player.Sensitivity, 0.2f, 3);
         if (Button(x + 40, y + 248, 300, 44, "Controles")) page = 1;
         if (Button(x + 40, y + 304, 300, 44, "Conquistas")) page = 2;
-        if (!Button(x + 40, y + 372, 300, 44, "Voltar ao título")) return;
+        if (Button(x + 40, y + 360, 300, 44, "Gráficos: " + GraphicsLevel.Names[GraphicsLevel.Current])) GraphicsLevel.Next();
+        Write(new Rect(x + 40, y + 410, 300, 22), $"{fps:0} quadros por segundo", center, fps < 30 ? Accent : Soft);
+        if (!Button(x + 40, y + 456, 300, 44, "Voltar ao título")) return;
         SetPaused(false);
         title = true;
         Lock(false);

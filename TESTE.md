@@ -39,3 +39,8 @@
 - Setores 6 a 8: a dureza dos blocos fica cansativa?
 - Achou alguma gruta? Os enfeites e a luz ficaram bons, e o casulo deu pra destruir sem sufoco?
 - Cair dentro de uma gruta deixou você preso?
+
+## Desempenho (primeira coisa a ver)
+1. Jogue em "Altos", desça um pouco na mina e abra a pausa (Esc): anote os quadros por segundo.
+2. Se estiver abaixo de 30, troque em "Gráficos" para Médios ou Baixos e anote de novo.
+- Limites: 6 extratores, 4 escavadeiras, 4 fundições.

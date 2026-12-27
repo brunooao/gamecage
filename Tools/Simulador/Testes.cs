@@ -106,6 +106,7 @@ public static partial class Testes
         Automation();
         Foundry();
         Grottoes();
+        Persistence();
         Vaults();
         Menus();
         Bosses();
@@ -329,6 +330,24 @@ public static partial class Testes
         world.Build();
         Sim.Run(0.2f);
         Sim.Check(UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).Length == 0, "mina nova começa sem casulos à solta");
+    }
+
+    static void Persistence()
+    {
+        Console.WriteLine("Salvar e recarregar");
+        Fresh();
+        var save = Game.I.Save;
+        save.alloy = 17; save.overclock = 3; save.relics = Relics.Bit(2, 1); save.bossTier = 2; save.coal = 100; save.ore = 5000; save.copper = 100;
+        save.machines.Add(new MachineData { kind = Machine.Foundry, position = new Vector3(0, 0.2f, -15), level = 1 });
+        Game.I.Persist();
+        foreach (var go in GameObject.all.ToArray()) UnityEngine.Object.Destroy(go);
+        UnityEngine.Object.Flush();
+        Game.I = null;
+        Sim.Boot();
+        var loaded = Game.I.Save;
+        Sim.Run(0.2f);
+        Sim.Check(loaded.overclock == 3 && loaded.relics == Relics.Bit(2, 1) && loaded.bossTier == 2 && loaded.alloy >= 17, "ligas, overclock, relíquias e setor voltam do save");
+        Sim.Check(Machine.All.Count == 1 && Machine.All[0].Data.kind == Machine.Foundry && Machine.All[0].Data.level == 1, "a fundição volta instalada e melhorada");
     }
 
     static Machine Place(int kind, Vector3 position)

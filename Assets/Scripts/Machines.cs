@@ -17,6 +17,8 @@ public class Machine : MonoBehaviour
     public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4, Excavator = 5, Extractor = 6, Foundry = 7;
     readonly Transform[] arrows = new Transform[3];
     public const int MaxLevel = 2;
+    public static int Limit(int kind) => kind == Extractor ? 6 : kind == Excavator || kind == Foundry ? 4 : 0; // 0 = sem limite
+
     public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery || kind == Excavator || kind == Foundry;
     public static int UpgradeCost(int level) => 200 * (level + 1) * Sector.Current.ValueMultiplier;
     float Power => 1 + Data.level;

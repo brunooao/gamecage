@@ -405,11 +405,11 @@ namespace UnityEngine
     public enum RenderTextureFormat { Default }
     public class Texture : Object { }
     public class RenderTexture : Texture { public int width, height; public RenderTextureFormat format; public static RenderTexture GetTemporary(int w, int h, int d, RenderTextureFormat f) => new RenderTexture(); public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(); public static void ReleaseTemporary(RenderTexture r) { } }
-    public class Texture2D : Texture { public Texture2D() { } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } public static Texture2D whiteTexture = new Texture2D(); }
-    public static class Graphics { public static void Blit(Texture s, RenderTexture d, Material m, int pass) { } }
-    public enum ShadowQuality { All }
+    public class Texture2D : Texture { public Texture2D() { } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } public static Texture2D blackTexture; public static Texture2D whiteTexture = new Texture2D(); }
+    public static class Graphics { public static void Blit(Texture s, RenderTexture d) { } public static void Blit(Texture s, RenderTexture d, Material m, int pass) { } }
+    public enum ShadowQuality { All, Disable }
     public static class QualitySettings { public static ShadowQuality shadows; public static int pixelLightCount, antiAliasing; public static AnisotropicFiltering anisotropicFiltering; public static float shadowDistance; public static ShadowResolution shadowResolution; public static int shadowCascades; }
-    public enum ShadowResolution { Low, VeryHigh }
+    public enum ShadowResolution { Low, VeryHigh, High }
     public static class Resources { public static T Load<T>(string p) where T : Object { var o = (T)Activator.CreateInstance(typeof(T)); o.name = p; return o; } }
     public class Camera : Behaviour
     { public Matrix4x4 worldToCameraMatrix;
@@ -430,6 +430,7 @@ namespace UnityEngine
     public static class PlayerPrefs
     {
         static readonly Dictionary<string, float> values = new Dictionary<string, float>();
+        public static int GetInt(string k, int d) => (int)GetFloat(k, d); public static void SetInt(string k, int v) => SetFloat(k, v);
         public static float GetFloat(string k, float d) => values.TryGetValue(k, out var v) ? v : d;
         public static void SetFloat(string k, float v) => values[k] = v;
     }

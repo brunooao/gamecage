@@ -48,16 +48,23 @@ public class Post : MonoBehaviour
         int w = Mathf.Max(1, source.width / 2), h = Mathf.Max(1, source.height / 2);
         var raw = RenderTexture.GetTemporary(w, h, 0);
         var soft = RenderTexture.GetTemporary(w, h, 0);
-        Graphics.Blit(source, raw, material, 4);
-        Graphics.Blit(raw, soft, material, 1);
+        bool occlusion = GraphicsLevel.Current > GraphicsLevel.Low, haze = GraphicsLevel.Current == GraphicsLevel.High;
+        if (occlusion)
+        {
+            Graphics.Blit(source, raw, material, 4);
+            Graphics.Blit(raw, soft, material, 1);
+        }
 
         var scatter = RenderTexture.GetTemporary(w, h, 0, source.format);
         var volume = RenderTexture.GetTemporary(w, h, 0, source.format);
-        material.SetFloat("_LightCount", Lamps(GetComponent<Camera>()));
-        material.SetVectorArray("_LightPos", lightPositions);
-        material.SetVectorArray("_LightColor", lightColors);
-        Graphics.Blit(source, scatter, material, 5);
-        Graphics.Blit(scatter, volume, material, 1);
+        if (haze)
+        {
+            material.SetFloat("_LightCount", Lamps(GetComponent<Camera>()));
+            material.SetVectorArray("_LightPos", lightPositions);
+            material.SetVectorArray("_LightColor", lightColors);
+            Graphics.Blit(source, scatter, material, 5);
+            Graphics.Blit(scatter, volume, material, 1);
+        }
 
         for (int i = 0; i < levels.Length; i++)
         {
@@ -66,12 +73,13 @@ public class Post : MonoBehaviour
         }
         for (int i = levels.Length - 2; i >= 0; i--) Graphics.Blit(levels[i + 1], levels[i], material, 2);
         material.SetTexture("_Bloom", levels[0]);
-        material.SetTexture("_AO", soft);
+        material.SetTexture("_AO", occlusion ? (Texture)soft : Texture2D.whiteTexture);
         material.SetFloat("_Grain", Time.unscaledTime % 10);
-        material.SetTexture("_Volume", volume);
+        material.SetTexture("_Volume", haze ? (Texture)volume : Texture2D.blackTexture);
         var graded = RenderTexture.GetTemporary(source.width, source.height, 0);
         Graphics.Blit(source, graded, material, 3);
-        Graphics.Blit(graded, destination, material, 6);
+        if (occlusion) Graphics.Blit(graded, destination, material, 6);
+        else Graphics.Blit(graded, destination);
         RenderTexture.ReleaseTemporary(graded);
         RenderTexture.ReleaseTemporary(scatter);
         RenderTexture.ReleaseTemporary(volume);

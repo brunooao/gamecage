@@ -84,10 +84,6 @@ public partial class Game : MonoBehaviour
         sun.shadows = LightShadows.Soft;
         sun.color = new Color(1f, 0.82f, 0.65f);
         sun.intensity = 1.2f;
-        QualitySettings.shadows = ShadowQuality.All;
-        QualitySettings.shadowDistance = 70;
-        QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
-        QualitySettings.shadowCascades = 4;
         sun.transform.rotation = Quaternion.Euler(55, -30, 0);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.42f, 0.48f, 0.66f);
@@ -95,8 +91,7 @@ public partial class Game : MonoBehaviour
         RenderSettings.fogColor = new Color(0.03f, 0.05f, 0.08f);
         RenderSettings.fogMode = FogMode.Exponential;
         RenderSettings.fogDensity = 0.015f;
-        QualitySettings.pixelLightCount = 12;
-        QualitySettings.antiAliasing = 4;
+        GraphicsLevel.Load();
         QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
 
         Sound = gameObject.AddComponent<Sound>();
@@ -123,6 +118,7 @@ public partial class Game : MonoBehaviour
 
     void Update()
     {
+        MeasureFps();
         if (title || won) return;
         if (Save.choosing) { Lock(false); return; }
         if (Controls.Pause) { SetPaused(!paused); return; }
@@ -231,6 +227,14 @@ public partial class Game : MonoBehaviour
         // A escavadeira cava: só na mina. O extrator precisa de rocha firme: só fora dela.
         if (kind == Machine.Excavator && !inPit) { Banner("A ESCAVADEIRA SÓ FUNCIONA SOBRE A MINA"); return; }
         if (kind == Machine.Extractor && inPit) { Banner("O EXTRATOR VAI FORA DA MINA, EM CHÃO FIRME"); return; }
+        // Limite das máquinas que produzem sozinhas: sem isso, o fim do jogo virava spam.
+        if (Machine.Limit(kind) > 0)
+        {
+            int count = 0;
+            foreach (var other in Machine.All)
+                if (other.Data.kind == kind) count++;
+            if (count >= Machine.Limit(kind)) { Banner($"LIMITE ATINGIDO: {Machine.Limit(kind)} desse tipo"); return; }
+        }
         // Uma máquina por lugar (esteiras podem passar por baixo).
         if (kind != Machine.Belt)
             foreach (var other in Machine.All)
