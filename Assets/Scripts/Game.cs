@@ -17,6 +17,7 @@ public class SaveData
     public int relics; // um bit por relíquia achada
     public int alloy; // ligas da Fundição
     public int overclock; // melhoria global das máquinas, paga em ligas
+    public int research; // Laboratório: dois bits por pesquisa
     public float charge;
     public int contract, contractProgress, deepest;
     public int tips;
@@ -126,7 +127,7 @@ public partial class Game : MonoBehaviour
         if (Save.choosing) { Lock(false); return; }
         if (Controls.Pause) { SetPaused(!paused); return; }
         if (paused) return;
-        if (Controls.Menu) { menu = !menu; Lock(!menu); }
+        if (Controls.Menu) { menu = !menu; lab = false; Lock(!menu); }
         if (menu) return;
         if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         Save.playSeconds += Time.deltaTime;

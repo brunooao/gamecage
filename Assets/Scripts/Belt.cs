@@ -103,7 +103,7 @@ public class BeltItem : MonoBehaviour
             if (throwTime >= 1) goal = top + Belts.Directions[belt.Data.direction];
             return;
         }
-        float speed = belt.Powered ? 4 : 2;
+        float speed = (belt.Powered ? 4 : 2) * (1 + 0.5f * Research.Level(Research.Logistics));
         transform.position = Vector3.MoveTowards(transform.position, goal, speed * Time.deltaTime);
         if (Vector3.Distance(transform.position, goal) > 0.05f) return;
 

@@ -17,7 +17,12 @@ public class Machine : MonoBehaviour
     public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4, Excavator = 5, Extractor = 6, Foundry = 7;
     readonly Transform[] arrows = new Transform[3];
     public const int MaxLevel = 2;
-    public static int Limit(int kind) => kind == Extractor ? 6 : kind == Excavator || kind == Foundry ? 4 : 0; // 0 = sem limite
+    // 0 = sem limite. A pesquisa de Expansão industrial aumenta os limites.
+    public static int Limit(int kind)
+    {
+        int limit = kind == Extractor ? 6 : kind == Excavator || kind == Foundry ? 4 : 0;
+        return limit == 0 ? 0 : limit + 2 * Research.Level(Research.Industry);
+    }
 
     public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery || kind == Excavator || kind == Foundry;
     public static int UpgradeCost(int level) => 200 * (level + 1) * Sector.Current.ValueMultiplier;
@@ -128,16 +133,17 @@ public class Machine : MonoBehaviour
         {
             // Puxa combustível e cobre dos veios fundos: alimenta todo o resto.
             timer = 6;
-            Game.I.Save.coal += 1 + Data.level;
-            Meter.Add(Meter.Coal, 1 + Data.level);
-            if (++charges % 2 == 0) { Game.I.Save.copper += 1 + Data.level; Meter.Add(Meter.Copper, 1 + Data.level); }
+            int load = 1 + Data.level + Research.Level(Research.Deep);
+            Game.I.Save.coal += load;
+            Meter.Add(Meter.Coal, load);
+            if (++charges % 2 == 0) { Game.I.Save.copper += load; Meter.Add(Meter.Copper, load); }
             art.Work(transform.position);
             Effects.Smoke(transform.position + Vector3.up * 1.6f);
             return;
         }
         if (Data.kind == Foundry)
         {
-            timer = 10;
+            timer = 10 / (1 + 0.3f * Research.Level(Research.Metallurgy));
             var save = Game.I.Save;
             Idle = save.coal < 2 || save.copper < 1;
             if (Idle) return;
@@ -172,7 +178,7 @@ public class Machine : MonoBehaviour
             if (!block) return;
             Fire(block.transform.position);
             Game.I.Feeding = this;
-            Game.I.World.Damage(block, (15 + Game.I.Save.laser * 4) * Power, 0, false);
+            Game.I.World.Damage(block, (15 + Game.I.Save.laser * 4) * Power, Research.Level(Research.WideDrill), false);
             Game.I.Feeding = null;
         }
         else

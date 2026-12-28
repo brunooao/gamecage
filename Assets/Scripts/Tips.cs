@@ -16,6 +16,7 @@ public partial class Game
         "O guardião pede ligas. A fundição (8) faz ligas com carvão e cobre.",
         "A escavadeira (6) cava sozinha sobre a mina. Deixe-a abastecida de carvão.",
         "Há grutas escondidas lá embaixo. Algumas têm ninhos com prêmio.",
+        "Sobrando recursos? Tab > Laboratório: pesquisas permanentes para as máquinas.",
     };
 
     int tip = -1;
@@ -32,7 +33,8 @@ public partial class Game
         : i == 7 ? Save.ore >= 500 && Save.coal < 8
         : i == 8 ? Sector.Current.Alloy > 0
         : i == 9 ? Save.ore >= 900 && Save.copper >= 40
-        : Player.transform.position.y < -8;
+        : i == 10 ? Player.transform.position.y < -8
+        : Save.alloy >= 8 && Save.ore >= 1500 && Save.research == 0;
 
     void CheckTips()
     {

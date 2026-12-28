@@ -106,6 +106,7 @@ public static partial class Testes
         Automation();
         Foundry();
         Grottoes();
+        Laboratory();
         EndlessDepths();
         Persistence();
         Load();
@@ -336,6 +337,26 @@ public static partial class Testes
         world.Build();
         Sim.Run(0.2f);
         Sim.Check(UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).Length == 0, "mina nova começa sem casulos à solta");
+    }
+
+    static void Laboratory()
+    {
+        Console.WriteLine("Laboratório");
+        Fresh();
+        var save = Game.I.Save;
+        Sim.Check(!Research.Buy(Research.Industry), "sem recursos não pesquisa");
+        save.ore = save.coal = save.copper = save.alloy = 100000;
+        int limit = Machine.Limit(Machine.Extractor);
+        Sim.Press(KeyCode.Tab);
+        Sim.Check(Sim.Click("Laboratório"), "abrir o Laboratório");
+        Sim.Check(Sim.Click("Expansão industrial"), "comprar pesquisa pela tela");
+        Sim.Check(Research.Level(Research.Industry) == 1 && Machine.Limit(Machine.Extractor) == limit + 2 && save.ore == 98500, $"Expansão industrial aumenta o limite ({Machine.Limit(Machine.Extractor)})");
+        for (int project = 0; project < Research.Count; project++)
+            while (Research.Buy(project)) { }
+        Sim.Check(Enumerable.Range(0, Research.Count).All(p => Research.Level(p) == Research.Max(p)), "todas as pesquisas chegam ao máximo sem invadir os bits vizinhos");
+        Sim.Check(Machine.Limit(Machine.Belt) == 0, "esteira continua sem limite");
+        Sim.Check(Sim.Click("Voltar"), "voltar para os upgrades");
+        Sim.Press(KeyCode.Tab);
     }
 
     static void EndlessDepths()

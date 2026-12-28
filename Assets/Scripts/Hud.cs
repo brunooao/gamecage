@@ -420,8 +420,30 @@ public partial class Game
 
     float wipeArmed;
 
+    bool lab; // o Laboratório é uma segunda página da tela de upgrades
+
+    void LabScreen()
+    {
+        Window(620, 540, "LABORATÓRIO", out float x, out float y);
+        Write(new Rect(x + 20, y + 52, 580, 24), $"{Save.ore} minério · {Save.coal} carvão · {Save.copper} cobre · {Save.alloy} ligas", center, Accent);
+        for (int i = 0; i < Research.Count; i++)
+        {
+            int level = Research.Level(i);
+            string price = level >= Research.Max(i) ? "COMPLETA" : Research.Cost(i);
+            GUI.enabled = Research.CanBuy(i);
+            if (Button(x + 20, y + 84 + i * 64, 580, 56, $"{Research.Names[i]} {level}/{Research.Max(i)}  ·  {price}\n{Research.Effects[i]}") && Research.Buy(i))
+            {
+                Sound.Sting();
+                Persist();
+            }
+        }
+        GUI.enabled = true;
+        if (Button(x + 180, y + 480, 260, 40, "Voltar")) lab = false;
+    }
+
     void UpgradeScreen()
     {
+        if (lab) { LabScreen(); return; }
         Window(520, 618, "UPGRADES", out float x, out float y);
         int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
@@ -446,8 +468,9 @@ public partial class Game
         for (int i = 0; i < Save.sectorMinutes.Count; i++) times += $"   S{i + 1}: {Save.sectorMinutes[i]:0}";
         Write(new Rect(x + 30, y + 442, 460, 24), times, center, Soft);
         Write(new Rect(x + 30, y + 460, 460, 18), $"Relíquias {Relics.Found}/{Relics.Total}  ·  dano +{Relics.Count(0) * 10}%  ·  valor +{Relics.Count(1) * 10}%  ·  calor -{Relics.Count(2) * 8}%", tiny, Accent);
+        if (Button(x + 30, y + 478, 225, 46, "Laboratório")) lab = true;
         GUI.enabled = Boss == null;
-        if (Button(x + 30, y + 478, 460, 46, "Nova escavação (refaz a mina)"))
+        if (Button(x + 265, y + 478, 225, 46, "Nova escavação"))
         {
             menu = false;
             Lock(true);

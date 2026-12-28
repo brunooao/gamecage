@@ -28,7 +28,7 @@ public class Drone : MonoBehaviour
         if (timer > 0.6f) beam.SetPosition(0, transform.position);
         else beam.enabled = false;
         if (timer > 0) return;
-        timer = 0.8f;
+        timer = 0.8f / (1 + 0.4f * Research.Level(Research.Swarm));
 
         Block best = null;
         float bestDistance = 8;

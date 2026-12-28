@@ -83,3 +83,6 @@ Depois do oitavo guardião o Coração continua: cada vitória deixa os blocos 2
 
 ## Medidor de automação
 O painel à esquerda mostra o saldo do último minuto de minério, carvão, cobre e ligas vindos das máquinas.
+
+## Laboratório
+Na tela do Tab: seis pesquisas permanentes (16 níveis) pagas com minério, carvão, cobre e ligas. Aceleram esteiras, fundições e drones, aumentam os limites de máquinas, a carga dos extratores e a área das perfuratrizes. É o destino de longo prazo do que a automação produz. Custos ainda sem ajuste de ritmo em jogo real.
