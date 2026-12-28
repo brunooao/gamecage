@@ -15,6 +15,9 @@ O executável sai em `Build/CoreBreaker.exe` (leve a pasta `Build` inteira se fo
 ## Laboratório (Tab)
 - Os preços parecem alcançáveis ou distantes demais? Dá para sentir o efeito de cada pesquisa?
 
+## Guardiões 6 a 8 (mais tarde)
+- O aviso de cada ataque dá tempo de reagir? O feixe dá para pular? O puxão dá para vencer correndo ou com dash?
+
 ## Se não rodar
 - Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
 - Tela rosa: erro de shader. Mande a mensagem do Console.

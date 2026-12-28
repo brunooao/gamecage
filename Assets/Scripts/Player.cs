@@ -106,6 +106,9 @@ public class Player : MonoBehaviour
 
     public void Shake(float amount) => shake = Mathf.Max(shake, amount);
 
+    // Puxão do guardião: move sem mexer na velocidade, então dá para lutar contra.
+    public void Drag(Vector3 motion) => body.Move(motion);
+
     public void Hurt(float damage)
     {
         if (Modules.Has(Modules.Armor)) damage *= 0.75f;

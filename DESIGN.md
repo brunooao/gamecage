@@ -86,3 +86,8 @@ O painel à esquerda mostra o saldo do último minuto de minério, carvão, cobr
 
 ## Laboratório
 Na tela do Tab: seis pesquisas permanentes (16 níveis) pagas com minério, carvão, cobre e ligas. Aceleram esteiras, fundições e drones, aumentam os limites de máquinas, a carga dos extratores e a área das perfuratrizes. É o destino de longo prazo do que a automação produz. Custos ainda sem ajuste de ritmo em jogo real.
+
+## Ataques dos últimos guardiões
+- 6º: varredura, um feixe rasteiro que dá a volta na arena. Pule.
+- 7º: chuva de meteoros em áreas marcadas, além da varredura.
+- 8º: colapso, que puxa para o centro e explode, além dos dois anteriores.

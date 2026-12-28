@@ -106,6 +106,7 @@ public static partial class Testes
         Automation();
         Foundry();
         Grottoes();
+        BossSpecials();
         Laboratory();
         EndlessDepths();
         Persistence();
@@ -337,6 +338,35 @@ public static partial class Testes
         world.Build();
         Sim.Run(0.2f);
         Sim.Check(UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).Length == 0, "mina nova começa sem casulos à solta");
+    }
+
+    static void BossSpecials()
+    {
+        Console.WriteLine("Ataques dos últimos guardiões");
+        Fresh();
+        var save = Game.I.Save;
+        save.bossTier = Boss.CollapseTier;
+        save.health = 40;
+        save.charge = 1;
+        save.quotaOre = 9999;
+        save.alloy = 999;
+        Game.I.World.Build();
+        var player = Game.I.Player;
+        player.Respawn();
+        Sim.Press(KeyCode.B);
+        var boss = Game.I.Boss;
+        var seen = new System.Collections.Generic.HashSet<int>();
+        for (float time = 0; time < 40 && Game.I.Boss; time += Sim.Dt)
+        {
+            player.Health = player.MaxHealth;
+            Sim.Frame();
+            if (boss.Attack >= 0) seen.Add(boss.Attack);
+        }
+        Sim.Check(seen.Count == 3, $"o último guardião usa os três ataques especiais ({seen.Count})");
+        UnityEngine.Object.Destroy(boss.gameObject);
+        Game.I.Boss = null;
+        Sim.Run(3);
+        Sim.Check(UnityEngine.Object.FindObjectsByType<Danger>(FindObjectsSortMode.None).Length == 0, "meteoros não ficam para trás");
     }
 
     static void Laboratory()

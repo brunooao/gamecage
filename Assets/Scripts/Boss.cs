@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Guardião geométrico: projéteis e, abaixo da metade da vida, ondas telegrafadas no chão.
-public class Boss : MonoBehaviour
+public partial class Boss : MonoBehaviour
 {
     public float Health;
     public bool Exposed => exposed > 0 && !Shielded;
@@ -121,6 +121,8 @@ public class Boss : MonoBehaviour
             }
         }
 
+        Specials(player);
+
         if (!enraged) return;
         slamTimer -= Time.deltaTime;
         if (slamTimer <= 1.2f && !warning)
@@ -167,6 +169,7 @@ public class Boss : MonoBehaviour
     void OnDestroy()
     {
         if (warning) Destroy(warning);
+        ClearSpecials();
         if (arena) Destroy(arena.gameObject);
     }
 }

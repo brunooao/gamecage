@@ -226,6 +226,7 @@ namespace UnityEngine
     {
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
+        public static Vector2 zero => new Vector2(0, 0);
         [JsonIgnore] public float magnitude => MathF.Sqrt(x * x + y * y);
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
         public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
@@ -240,6 +241,7 @@ namespace UnityEngine
         public float x, y, z;
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
         public static Vector3 zero => new Vector3(0, 0, 0);
+        public static Vector3 operator -(Vector3 a) => new Vector3(-a.x, -a.y, -a.z);
         public static Vector3 one => new Vector3(1, 1, 1);
         public static Vector3 up => new Vector3(0, 1, 0);
         public static Vector3 down => new Vector3(0, -1, 0);
@@ -352,7 +354,9 @@ namespace UnityEngine
 
     public static class Mathf
     {
-        public const float PI = MathF.PI;
+        public const float PI = MathF.PI, Deg2Rad = MathF.PI / 180, Rad2Deg = 180 / MathF.PI;
+        public static float Atan2(float y, float x) => MathF.Atan2(y, x);
+        public static float DeltaAngle(float a, float b) { float d = (b - a) % 360; return d > 180 ? d - 360 : d < -180 ? d + 360 : d; }
         public static float Min(float a, float b) => Math.Min(a, b);
         public static int Min(int a, int b) => Math.Min(a, b);
         public static float Max(float a, float b) => Math.Max(a, b);
@@ -378,6 +382,7 @@ namespace UnityEngine
     {
         public static System.Random Source = new System.Random(1);
         public static float value => (float)Source.NextDouble();
+        public static Vector2 insideUnitCircle { get { float a = value * MathF.PI * 2, r = MathF.Sqrt(value); return new Vector2(MathF.Cos(a) * r, MathF.Sin(a) * r); } }
         public static float Range(float a, float b) => a + (b - a) * value;
         public static int Range(int a, int b) => Source.Next(a, b);
         public static Vector3 onUnitSphere
