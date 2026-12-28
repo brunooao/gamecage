@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0108;CS0114;CS0649;CS8981;CS0661;CS0660</NoWarn></PropertyGroup>
+  <ItemGroup><Compile Include="Motor.cs;Fisica.cs;Testes.cs;Robo.cs;Retrato.cs;../../Assets/Scripts/*.cs" /></ItemGroup>
+</Project>

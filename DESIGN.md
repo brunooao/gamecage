@@ -1,0 +1,88 @@
+# Core Breaker: direção do jogo
+
+Meta: 5 a 10 horas. Primeira pessoa, mineração como 70% do jogo.
+
+## Pilares
+1. Minerar é gostoso e exige decisões (calor, combo, veios, gás).
+2. Máquinas tiram o trabalho repetitivo, não a diversão.
+3. Combate interrompe a mineração em doses curtas.
+4. Nada de diálogos nem tutoriais longos. Morrer não apaga progresso.
+
+## Direção de arte
+Sci-fi escuro e geométrico. Rochas foscas e frias; minérios emissivos; luz quente da lanterna contra o azul da superfície.
+
+## Regras para toda mecânica nova
+- Progresso é permanente; nunca zerar o que o jogador conquistou.
+- Inventário sem burocracia: nada de comparar atributos ou gerenciar peso.
+- Combate por posição, leitura do inimigo e ferramentas; sem parry de timing milimétrico nem inimigo esponja.
+- Chefes pedem preparação (torres, kits, arma) e dão recompensa única.
+- Puzzles espaciais e físicos, ligados a movimento e máquinas.
+- História só pelo ambiente.
+
+## Situação
+O autor só terá PC em 5 de janeiro de 2027. Até lá o código não é executado: manter mudanças compiláveis e de baixo risco. Migração para URP e pacotes de modelos ficam para depois do primeiro teste.
+
+## Como trabalhar
+O autor pede rodadas longas a cada "continua": várias entregas, cada uma compilada (contra stubs da API) e enviada antes da próxima.
+
+## Fila das próximas rodadas
+Feitos: cofres por setor, arenas, boss final em fases, máquinas, refinaria, música, perigos e inimigos por setor, habilidades dos guardiões, conquistas, ajuda, esteiras, dicas.
+Há conteúdo demais sem teste. Antes de adicionar mais: revisar lógica, balancear custos e esperar o teste (TESTE.md).
+
+## Arco planejado
+| Setor | Horas | Novidade |
+| --- | --- | --- |
+| 1. Crosta | 0-1,5 | laser, veios, perfuratriz, primeiro boss |
+| 2. Basalto | 1,5-3 | broca de carga, torres, inimigos blindados |
+| 3. Geodo | 3-5 | energia e esteiras, cristais instáveis |
+| 4. Manto | 5-7 | lava, refinaria, módulos de ferramenta |
+| 5. Núcleo | 7-9 | boss final em fases |
+
+## Já no código (não testado)
+Movimento, mineração, upgrades, perfuratriz, torre, carga sísmica, oito setores (dureza, valor e inimigos), tela inicial, vitória, cota de minério por setor e salvamento automático, gerador de energia, recolher máquinas, gráficos (shader de rocha, lanterna, bloom, ACES).
+
+## Próximos passos, em ordem
+1. Abrir na Unity e corrigir o que aparecer. Compilado só contra uma imitação da API; nunca executado.
+2. Recursos separados para os demais minérios.
+3. Setores com mina, boss e inimigos próprios.
+4. Arenas e inimigos próprios por setor (módulos e ataques de boss já feitos).
+5. Refinaria e esteiras (energia já feita).
+6. Interface e áudio melhores, menu e pausa.
+7. Balanceamento para 5-10 horas. O menu Tab mostra os minutos por setor: usar esses dados dos testes (meta: 1 a 2 h por setor).
+
+## Medições do simulador (26/12)
+Medição antiga: robô perfeito minerava cinco setores em cerca de 12 min (hoje, oito em 55 min); um jogador real deve levar de
+2 a 3 vezes isso, mais bosses e cofres. **A meta de 5-10 h não foi atingida.** Só aumentar
+cotas viraria repetição: a duração precisa vir de conteúdo novo, calibrado depois do
+primeiro teste.
+
+## Relíquias
+Cada setor esconde três, em faixas de profundidade diferentes. O scanner as encontra.
+Fúria: +10% de dano. Fortuna: +10% de valor do minério. Gelo: -8% de aquecimento.
+São permanentes e voltam a aparecer em minas novas enquanto não forem achadas.
+
+## Automação e mapa (27/12)
+Mina de 24x24x50 (antes 16x16x40); cotas de 240 a 800.
+Escavadeira (tecla 6): cava sozinha uma coluna 3x3, gasta carvão, entrega na esteira.
+Extrator (tecla 7): fora da mina, produz carvão e cobre; abastece o resto.
+Mineração mínima medida pelo robô: 23 min (antes 12). Ainda longe de 5 a 10 horas.
+
+## Oito setores e Fundição (27/12)
+Novos: Abismo, Fornalha e Coração, com minério, cor e guardião próprios.
+Fundição (tecla 8): 2 carvão + 1 cobre = 1 liga. O guardião exige ligas (0, 8, 20, 35, 50, 70, 95, 120),
+gastas só na vitória. Ligas também pagam o Overclock (+15% de velocidade nas máquinas, até nv 10).
+Módulos novos: Mestre de obras, Couraça, Alquimia.
+Robô: 55 min de mineração mínima, sem contar ligas, combate nem exploração. Meta de 5 a 10 h ainda não atingida.
+
+## Grutas (27/12)
+Nove vazios fechados por mina: cristais, fungos e ninhos. Abrem quando um bloco da parede quebra.
+O ninho tem um casulo que solta vermes até ser destruído; dá minério, carvão, cobre e ligas.
+
+## Profundidades sem fim
+Depois do oitavo guardião o Coração continua: cada vitória deixa os blocos 25% mais duros (sobre a base), o minério mais valioso e pede mais ligas.
+
+## Medidor de automação
+O painel à esquerda mostra o saldo do último minuto de minério, carvão, cobre e ligas vindos das máquinas.
+
+## Laboratório
+Na tela do Tab: seis pesquisas permanentes (16 níveis) pagas com minério, carvão, cobre e ligas. Aceleram esteiras, fundições e drones, aumentam os limites de máquinas, a carga dos extratores e a área das perfuratrizes. É o destino de longo prazo do que a automação produz. Custos ainda sem ajuste de ritmo em jogo real.

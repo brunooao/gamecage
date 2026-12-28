@@ -1,0 +1,367 @@
+using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class Player : MonoBehaviour
+{
+    public float Health;
+    public float MaxHealth => 100 + Game.I.Save.health * 25;
+
+    // Raio da explosão por nível: vizinhos, arestas, cantos e depois a segunda camada.
+    public static readonly float[] BlastRadius = { 0, 1f, 1.42f, 1.75f, 2f };
+    // Os vizinhos levam só parte do dano: o raio ajuda, mas não varre a mina.
+    public const float Splash = 0.35f;
+
+    CharacterController body;
+    Camera cam;
+    Light headlamp;
+    Transform tool;
+    ViewModel view;
+    LineRenderer beam, rope;
+    Vector3 velocity, hookPoint, wallNormal;
+    public float Sensitivity = 1;
+    public Vector3 Velocity => velocity;
+    public bool Grounded => body.isGrounded;
+    public bool Sliding => sliding;
+    public float HurtAt = -10; // para a moldura vermelha da interface
+    public bool Cannon;
+    public float Heat;
+    public bool Overheated;
+    public string Target = "";
+    float coyote, shake, pitch, roll, dashTime, dashCooldown, invulnerable, fireTimer;
+    int jumps;
+    bool slamming;
+    int dashes = 1;
+    // Habilidades ganhas dos guardiões.
+    public bool CanSlam => Game.I.Save.bossTier >= 2;
+    public bool CanGlide => Game.I.Save.bossTier >= 3;
+    int MaxDashes => Game.I.Save.bossTier >= 4 ? 2 : 1;
+    int AirJumps => Modules.Has(Modules.Jump) ? 2 : 1;
+    bool hooked, sliding, wallRunning;
+
+    void Awake()
+    {
+        body = GetComponent<CharacterController>();
+        body.height = 1.8f;
+        body.radius = 0.35f;
+        cam = new GameObject("Camera").AddComponent<Camera>();
+        cam.tag = "MainCamera";
+        cam.clearFlags = CameraClearFlags.Skybox;
+        cam.farClipPlane = 120;
+        cam.allowMSAA = true;
+        cam.backgroundColor = new Color(0.03f, 0.05f, 0.08f);
+        cam.nearClipPlane = 0.05f;
+        cam.allowHDR = true;
+        cam.gameObject.AddComponent<Post>();
+        // Lanterna do capacete.
+        var lamp = cam.gameObject.AddComponent<Light>();
+        lamp.type = LightType.Spot;
+        lamp.spotAngle = 85;
+        lamp.range = 22;
+        lamp.color = new Color(1f, 0.85f, 0.65f);
+        lamp.shadows = LightShadows.Soft;
+        headlamp = lamp;
+        view = ViewModel.Create(cam.transform);
+        tool = view.transform;
+        cam.gameObject.AddComponent<Dust>();
+        cam.gameObject.AddComponent<AudioListener>();
+        cam.transform.SetParent(transform, false);
+        cam.transform.localPosition = Vector3.up * 0.6f;
+        Sensitivity = PlayerPrefs.GetFloat("sensitivity", 1);
+        beam = Line("Laser", new Color(1f, 0.2f, 0.4f), 0.04f);
+        rope = Line("Gancho", new Color(0.2f, 0.9f, 1f), 0.025f);
+    }
+
+    void Start() => Respawn();
+
+    LineRenderer Line(string label, Color color, float width)
+    {
+        var line = new GameObject(label).AddComponent<LineRenderer>();
+        line.sharedMaterial = Game.Beam(color, 1.5f);
+        line.widthMultiplier = width;
+        line.enabled = false;
+        return line;
+    }
+
+    void Return()
+    {
+        float health = Health;
+        Respawn();
+        Health = health;
+    }
+
+    public void Respawn()
+    {
+        body.enabled = false;
+        transform.position = new Vector3(0, 2, -World.Size / 2f - 2);
+        body.enabled = true;
+        velocity = Vector3.zero;
+        hooked = false;
+        slamming = false;
+        sliding = false;
+        dashTime = 0;
+        Heat = 0;
+        Overheated = false;
+        Health = MaxHealth;
+    }
+
+    public void Shake(float amount) => shake = Mathf.Max(shake, amount);
+
+    public void Hurt(float damage)
+    {
+        if (Modules.Has(Modules.Armor)) damage *= 0.75f;
+        if (invulnerable > 0) return;
+        Health -= damage;
+        invulnerable = 0.4f;
+        shake = 0.25f;
+        HurtAt = Time.time;
+        Game.I.Sound.Hurt();
+        if (Health > 0) return;
+        Game.I.Save.deaths++;
+        Game.I.Announce("VOCÊ CAIU: nada foi perdido");
+        if (Game.I.Boss) { Destroy(Game.I.Boss.gameObject); Game.I.Boss = null; Game.I.Charge = 1; }
+        foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
+        Shot.Clear();
+        Respawn(); // minério e upgrades permanecem
+    }
+
+    void Update()
+    {
+        beam.enabled = false;
+        rope.enabled = false;
+        tool.gameObject.SetActive(!Game.I.Title);
+        if (Game.I.Title)
+        {
+            // Câmera do título: gira devagar ao redor da mina.
+            float angle = Time.unscaledTime * 0.09f;
+            cam.transform.position = new Vector3(Mathf.Sin(angle) * 22, 12, Mathf.Cos(angle) * 22);
+            cam.transform.LookAt(Vector3.down * 2);
+            return;
+        }
+        if (Game.I.MenuOpen) return;
+        float dt = Time.deltaTime;
+        dashCooldown -= dt;
+        invulnerable -= dt;
+        Look();
+        Move(dt);
+        // Quanto mais fundo, mais escuro, com mais poeira e mais lanterna.
+        float deep = Mathf.Clamp01(-transform.position.y / 12);
+        headlamp.intensity = Mathf.Lerp(0.3f, 2.2f, deep);
+        RenderSettings.ambientLight = Color.Lerp(new Color(0.42f, 0.48f, 0.66f), new Color(0.16f, 0.16f, 0.23f), deep);
+        RenderSettings.fogDensity = Mathf.Lerp(0.012f, 0.045f, deep);
+        if (Controls.Swap && Game.I.Save.bossTier >= 1) { Cannon = !Cannon; Game.I.Sound.Click(); }
+        if (Game.I.Save.bossTier == 0) Cannon = false;
+        if (Cannon) Blast(dt);
+        else Shoot(dt);
+        if (Controls.Surface && !Game.I.Boss) Return();
+        Health = Mathf.Min(MaxHealth, Health + dt * 2);
+        if (transform.position.y < -World.Depth - 10) Respawn();
+    }
+
+    void Look()
+    {
+        Vector2 look = Controls.Look * Sensitivity;
+        transform.Rotate(0, look.x, 0);
+        pitch = Mathf.Clamp(pitch - look.y, -89, 89);
+        cam.transform.localRotation = Quaternion.Euler(pitch, 0, roll);
+        shake = Mathf.Max(0, shake - Time.deltaTime);
+        cam.transform.localPosition = Vector3.up * 0.6f + Random.insideUnitSphere * shake * 0.3f;
+    }
+
+    void Move(float dt)
+    {
+        Vector2 input = Vector2.ClampMagnitude(Controls.Move, 1);
+        Vector3 wish = transform.right * input.x + transform.forward * input.y;
+        bool grounded = body.isGrounded;
+        coyote = grounded ? 0.12f : coyote - dt;
+        if (grounded) { jumps = AirJumps; if (velocity.y < 0 && !hooked) velocity.y = -2; }
+
+        Vector3 flat = new Vector3(velocity.x, 0, velocity.z);
+
+        // Deslize: ganha impulso ao começar e perde aos poucos.
+        // Começa só ao apertar; segurando, continua enquanto houver embalo.
+        bool wantSlide = Controls.Slide && grounded && (sliding ? flat.magnitude > 4 : Controls.SlidePressed && flat.magnitude > 5);
+        if (wantSlide && !sliding) flat = flat.normalized * (flat.magnitude + 5);
+        sliding = wantSlide;
+
+        float speed = Controls.Sprint ? 11 : 7;
+        float control = sliding ? 0.7f : grounded ? 12 : 2.5f;
+        Vector3 target = sliding ? Vector3.zero : wish * speed;
+        // No ar, sem comando, o embalo é mantido.
+        if (dashTime <= 0 && (grounded || wish.sqrMagnitude > 0)) flat = Vector3.Lerp(flat, target, control * dt);
+        velocity.x = flat.x;
+        velocity.z = flat.z;
+
+        // Wall run: no ar, correndo para a frente, encostado numa parede.
+        wallRunning = false;
+        float side = 0;
+        if (!grounded && input.y > 0)
+            foreach (int s in new[] { -1, 1 })
+                if (Physics.Raycast(transform.position, transform.right * s, out var hit, 0.9f) && Mathf.Abs(hit.normal.y) < 0.1f && !hit.collider.GetComponent<Block>())
+                {
+                    wallRunning = true;
+                    wallNormal = hit.normal;
+                    side = s;
+                    jumps = AirJumps;
+                }
+        roll = Mathf.Lerp(roll, side * 12, 8 * dt);
+
+        if (Controls.Jump)
+        {
+            if (wallRunning) velocity = wallNormal * 8 + transform.forward * 9 + Vector3.up * 8;
+            else if (coyote > 0) { velocity.y = 8; coyote = 0; }
+            else if (jumps > 0) { velocity.y = 8; jumps--; }
+        }
+
+        velocity.y -= (wallRunning && velocity.y < 0 ? 4 : 22) * dt;
+        if (wallRunning) velocity.y = Mathf.Max(velocity.y, -1.5f);
+
+        float mobility = 1 + Game.I.Save.mobility * 0.15f;
+        if (dashCooldown <= 0 && dashes < MaxDashes)
+        {
+            dashes++;
+            if (dashes < MaxDashes) dashCooldown = 1.2f / mobility;
+        }
+        if (Controls.Dash && dashes > 0 && dashTime <= 0)
+        {
+            Vector3 dir = wish.sqrMagnitude > 0 ? wish.normalized : transform.forward;
+            velocity = dir * 24 * mobility;
+            dashTime = 0.18f;
+            invulnerable = 0.35f;
+            if (dashes == MaxDashes) dashCooldown = 1.2f / mobility;
+            dashes--;
+        }
+        if (dashTime > 0)
+        {
+            dashTime -= dt;
+            velocity.y = 0;
+            if (dashTime <= 0) velocity = Vector3.ClampMagnitude(velocity, 12);
+        }
+
+        Hook(dt, mobility);
+        // Planar: segure o pulo durante a queda.
+        if (CanGlide && !grounded && !hooked && Controls.JumpHeld && velocity.y < -3) velocity.y = -3;
+        // Impacto: agache no ar para descer como um martelo e abrir o chão.
+        if (CanSlam && !grounded && Controls.SlidePressed && !slamming)
+        {
+            slamming = true;
+            hooked = false;
+        }
+        if (slamming) velocity = new Vector3(0, -34, 0);
+        var carrier = grounded ? Belts.At(transform.position + Vector3.down * 0.7f) : null;
+        if (carrier) body.Move(Belts.Directions[carrier.Data.direction] * (carrier.Powered ? 6 : 3) * dt);
+        var flags = body.Move(velocity * dt);
+        if (slamming && (flags & CollisionFlags.Below) != 0) Slam();
+        if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0;
+        if ((flags & CollisionFlags.Sides) != 0) { velocity.x = body.velocity.x; velocity.z = body.velocity.z; }
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 75 + Mathf.Min(velocity.magnitude, 30) * 0.6f, 6 * dt);
+    }
+
+    void Slam()
+    {
+        slamming = false;
+        velocity = Vector3.zero;
+        invulnerable = 0.3f;
+        Shake(0.45f);
+        Game.I.Sound.Boom();
+        float damage = (80 + Game.I.Save.laser * 20) * Relics.Damage;
+        Effects.Burst(transform.position + Vector3.down * 0.8f, new Color(1f, 0.7f, 0.3f), 25, 7);
+        if (Physics.Raycast(transform.position, Vector3.down, out var hit, 2))
+        {
+            var block = hit.collider.GetComponent<Block>();
+            if (block) Game.I.World.Damage(block, damage, 1.6f);
+        }
+        foreach (var enemy in Enemy.All.ToArray())
+            if (Vector3.Distance(enemy.transform.position, transform.position) < 3.5f) enemy.Hurt(damage);
+    }
+
+    void Hook(float dt, float mobility)
+    {
+        if (Controls.Hook && Physics.Raycast(cam.transform.position, cam.transform.forward, out var hit, 30 * mobility))
+        {
+            hooked = true;
+            hookPoint = hit.point;
+            if (body.isGrounded) velocity.y = 6;
+        }
+        if (!Controls.HookHeld) hooked = false;
+        if (!hooked) return;
+        Vector3 to = hookPoint - transform.position;
+        if (to.magnitude < 1.5f) { hooked = false; return; }
+        velocity += to.normalized * 55 * mobility * dt;
+        velocity = Vector3.ClampMagnitude(velocity, 28 * mobility);
+        Draw(rope, hookPoint, -0.25f);
+    }
+
+    void Shoot(float dt)
+    {
+        fireTimer -= dt;
+        bool firing = Controls.Fire && !Overheated;
+        Heat = Mathf.Clamp01(Heat + (firing ? (Modules.Has(Modules.Cooling) ? 0.132f : 0.22f) * Relics.Heat : -0.6f) * dt);
+        if (Heat >= 1) Overheated = true;
+        if (Heat < 0.3f) Overheated = false;
+
+        var ray = new Ray(cam.transform.position, cam.transform.forward);
+        bool found = Physics.Raycast(ray, out var hit, 40);
+        var block = found ? hit.collider.GetComponent<Block>() : null;
+        Target = block ? Game.I.World.Describe(block) : "";
+        if (!firing) return;
+        Draw(beam, found ? hit.point : ray.GetPoint(40), 0.25f);
+        if (!found || fireTimer > 0) return;
+        fireTimer = 0.12f;
+        Effects.Burst(hit.point + hit.normal * 0.1f, new Color(1f, 0.6f, 0.3f), 2, 2.5f, 0.05f);
+        view.Fire(0.3f);
+        float damage = (10 + Game.I.Save.laser * 6) * Relics.Damage;
+        if (block)
+        {
+            var cell = block.Cell;
+            // Na grade, o eixo y cresce para baixo.
+            var behind = cell + new Vector3Int(-Mathf.RoundToInt(hit.normal.x), Mathf.RoundToInt(hit.normal.y), -Mathf.RoundToInt(hit.normal.z));
+            Game.I.World.Damage(block, damage, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)], true, Splash);
+            if (Modules.Has(Modules.Pierce)) Game.I.World.DamageAt(behind, damage, 0, true);
+        }
+        var boss = hit.collider.GetComponentInParent<Boss>();
+        if (boss) boss.Hurt(damage);
+        var enemy = hit.collider.GetComponent<Enemy>();
+        if (enemy) enemy.Hurt(damage);
+        var target = hit.collider.GetComponent<Switch>();
+        if (target) target.Activate();
+        var other = hit.collider.GetComponent<Breakable>();
+        if (other) other.Hurt(damage);
+    }
+
+    // Canhão de pulso: rajada curta e forte para combate; não minera.
+    void Blast(float dt)
+    {
+        fireTimer -= dt;
+        Heat = Mathf.Clamp01(Heat - 0.6f * dt);
+        if (Heat < 0.3f) Overheated = false;
+        Target = "";
+        if (!Controls.Fire || fireTimer > 0) return;
+        fireTimer = 0.7f;
+        Shake(0.15f);
+        view.Fire(1);
+        Game.I.Sound.Boom();
+        Effects.Flash(cam.transform.position + cam.transform.forward, new Color(0.5f, 0.8f, 1f), 4);
+        float damage = (14 + Game.I.Save.laser * 5) * Relics.Damage;
+        for (int i = 0; i < 7; i++)
+        {
+            var direction = (cam.transform.forward + Random.insideUnitSphere * 0.07f).normalized;
+            if (!Physics.Raycast(cam.transform.position, direction, out var hit, 25)) continue;
+            World.Burst(hit.point, new Color(0.4f, 0.8f, 1f), 1);
+            var boss = hit.collider.GetComponentInParent<Boss>();
+            if (boss) boss.Hurt(damage);
+            var enemy = hit.collider.GetComponent<Enemy>();
+            if (enemy) enemy.Hurt(damage);
+            var target = hit.collider.GetComponent<Switch>();
+            if (target) target.Activate();
+            var other = hit.collider.GetComponent<Breakable>();
+            if (other) other.Hurt(damage);
+        }
+    }
+
+    void Draw(LineRenderer line, Vector3 end, float side)
+    {
+        line.enabled = true;
+        line.SetPosition(0, side > 0 ? tool.TransformPoint(0, 0, 0.3f) : cam.transform.TransformPoint(side, -0.2f, 0.4f));
+        line.SetPosition(1, end);
+    }
+}

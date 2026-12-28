@@ -1,0 +1,533 @@
+// Testes de fumaça e um robô que joga. Uso: dotnet run -c Release
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+
+public static class Sim
+{
+    public const float Dt = 0.05f;
+    public static int Failures;
+
+    public static void Frame()
+    {
+        Time.unscaledDeltaTime = Dt;
+        Time.unscaledTime += Dt;
+        Time.deltaTime = Dt * Time.timeScale;
+        Time.time += Time.deltaTime;
+        var frame = MonoBehaviour.live.ToArray();
+        foreach (var m in frame)
+            if (!m.dead && !m.started && m.gameObject.Active) { m.started = true; m.Call("Start"); }
+        foreach (var m in frame)
+            if (!m.dead && m.started && m.enabled && m.gameObject.Active) m.Call("Update");
+        GUI.Drawn.Clear();
+        foreach (var m in frame)
+            if (!m.dead) m.Call("OnGUI");
+        UnityEngine.Object.Flush();
+        Input.Pressed.Clear();
+        Input.Mouse1Down = false;
+    }
+
+    public static void Run(float seconds) { for (int i = 0; i < seconds / Dt; i++) Frame(); }
+
+    // Fecha o jogo atual e abre outro, como fechar e abrir o executável.
+    public static void Boot(bool play = true)
+    {
+        if (Game.I) foreach (var m in MonoBehaviour.live.ToArray()) if (m is Game) m.Call("OnApplicationQuit");
+        foreach (var go in GameObject.all.ToArray()) UnityEngine.Object.Destroy(go);
+        UnityEngine.Object.Flush();
+        Time.timeScale = 1;
+        Input.Held.Clear();
+        Input.Mouse0 = Input.Mouse1 = false;
+        typeof(Game).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+        Frame();
+        if (play) Click("JOGAR", "CONTINUAR");
+    }
+
+    public static bool Click(params string[] labels)
+    {
+        foreach (var label in labels)
+        {
+            GUI.Click = label;
+            Frame();
+            if (GUI.Click == null) return true;
+        }
+        GUI.Click = null;
+        return false;
+    }
+
+    public static void Press(KeyCode key) { Input.Pressed.Add(key); Frame(); }
+
+    const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    public static T Get<T>(object o, string name) =>
+        o.GetType().GetField(name, Any) is FieldInfo f ? (T)f.GetValue(o) : (T)o.GetType().GetProperty(name, Any).GetValue(o);
+    public static void Set(object o, string name, object value) => o.GetType().GetField(name, Any).SetValue(o, value);
+    public static object Call(object o, string name, params object[] args) => o.GetType().GetMethod(name, Any).Invoke(o, args);
+
+    public static void Teleport(Vector3 position)
+    {
+        Game.I.Player.transform.position = position;
+        Set(Game.I.Player, "velocity", Vector3.zero);
+    }
+
+    public static void Aim(Vector3 target)
+    {
+        var d = (target - Camera.main.transform.position).normalized;
+        Game.I.Player.transform.rotation = Quaternion.Euler(0, Mathf.RoundToInt(0) + MathF.Atan2(d.x, d.z) * 180 / MathF.PI, 0);
+        float pitch = -MathF.Asin(Mathf.Clamp(d.y, -1, 1)) * 180 / MathF.PI;
+        Set(Game.I.Player, "pitch", pitch);
+        Camera.main.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+    }
+
+    public static void Check(bool ok, string what)
+    {
+        if (!ok) Failures++;
+        Console.WriteLine((ok ? "  ok    " : "  FALHA ") + what);
+    }
+
+    public static void Rich()
+    {
+        var s = Game.I.Save;
+        s.ore = 100000; s.coal = 500; s.copper = 500;
+    }
+}
+
+public static partial class Testes
+{
+    public static int Main(string[] args)
+    {
+        Application.persistentDataPath = System.IO.Directory.CreateTempSubdirectory("cb").FullName;
+        if (args.Length > 1 && args[0] == "retrato") { Portraits(args[1]); return 0; }
+        Basics();
+        Explosions();
+        RelicHunt();
+        Machines();
+        Automation();
+        Foundry();
+        Grottoes();
+        Laboratory();
+        EndlessDepths();
+        Persistence();
+        Load();
+        Vaults();
+        Menus();
+        Bosses();
+        Playthrough();
+        foreach (var e in MonoBehaviour.Errors) Console.WriteLine($"EXCEÇÃO x{e.Value}: {e.Key}");
+        Console.WriteLine($"\n{Sim.Failures} falhas, {MonoBehaviour.Errors.Count} exceções diferentes");
+        return Sim.Failures + MonoBehaviour.Errors.Count == 0 ? 0 : 1;
+    }
+
+    static void Fresh()
+    {
+        System.IO.Directory.Delete(Application.persistentDataPath, true);
+        System.IO.Directory.CreateDirectory(Application.persistentDataPath);
+        foreach (var go in GameObject.all.ToArray()) UnityEngine.Object.Destroy(go);
+        UnityEngine.Object.Flush();
+        Game.I = null;
+        Sim.Boot();
+    }
+
+    static void Basics()
+    {
+        Console.WriteLine("Básico");
+        Fresh();
+        var player = Game.I.Player;
+        Sim.Run(2);
+        Sim.Check(Mathf.Abs(player.transform.position.y - 0.9f) < 0.3f, $"jogador parado no chão ({player.transform.position})");
+        var start = player.transform.position;
+        Input.Held.Add(KeyCode.W);
+        Sim.Run(0.5f);
+        Sim.Check(player.transform.position.z > start.z + 1, $"andar para a frente ({player.transform.position})");
+        Input.Held.Clear();
+        Sim.Press(KeyCode.Space);
+        Sim.Run(0.2f);
+        Sim.Check(player.transform.position.y > 1.5f, "pular");
+        Sim.Run(1.5f);
+        Sim.Press(KeyCode.Q);
+        Sim.Run(0.3f);
+
+        // Cavar reto para baixo.
+        Sim.Teleport(new Vector3(0.5f, 1, 0.5f));
+        Sim.Run(0.5f);
+        Input.Mouse0 = true;
+        Sim.Aim(new Vector3(0.5f, -5, 0.6f));
+        float deepest = 0;
+        for (int i = 0; i < 200; i++) { Sim.Frame(); Sim.Aim(player.transform.position + new Vector3(0.05f, -3, 0.05f)); deepest = Math.Min(deepest, player.transform.position.y); }
+        Input.Mouse0 = false;
+        Sim.Check(Game.I.Save.blocksMined >= 4 && deepest < -4, $"10 s de laser para baixo: {Game.I.Save.blocksMined} blocos, profundidade {-deepest:0.0} m, minério {Game.I.Save.ore}");
+
+        // Gancho de volta para cima e R.
+        Sim.Press(KeyCode.R);
+        Sim.Run(0.5f);
+        Sim.Check(player.transform.position.y > 0, "R volta ao topo");
+    }
+
+    // Explodir um gás não pode levar a mina junto.
+    static void Explosions()
+    {
+        Console.WriteLine("Explosões");
+        for (int sector = 0; sector < 3; sector++)
+        {
+            Fresh();
+            Game.I.Save.bossTier = sector;
+            var world = Game.I.World;
+            int worst = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                world.Build();
+                UnityEngine.Object.Flush();
+                var volatileCell = world.OresNear(new Vector3(UnityEngine.Random.Range(-6f, 6f), -20, UnityEngine.Random.Range(-6f, 6f)), 8).FirstOrDefault(o => o.type.Gas);
+                if (volatileCell.type == null) continue;
+                var p = volatileCell.position;
+                var cell = new Vector3Int(Mathf.RoundToInt(p.x + World.Size / 2f - 0.5f), Mathf.RoundToInt(-p.y - 0.5f), Mathf.RoundToInt(p.z + World.Size / 2f - 0.5f));
+                int before = Game.I.Save.blocksMined;
+                world.DamageAt(cell, 100000, 0, false);
+                worst = Math.Max(worst, Game.I.Save.blocksMined - before);
+                UnityEngine.Object.Flush();
+            }
+            Sim.Check(worst > 0 && worst < 300, $"setor {sector + 1}: a pior explosão quebrou {worst} blocos");
+        }
+    }
+
+    static void Machines()
+    {
+        Console.WriteLine("Máquinas");
+        Fresh();
+        Sim.Rich();
+        var player = Game.I.Player;
+        void PlaceAt(Vector3 stand, Vector3 aim, KeyCode key)
+        {
+            Sim.Teleport(stand);
+            Sim.Run(0.3f);
+            Sim.Aim(aim);
+            Sim.Press(key);
+            Sim.Run(0.1f);
+        }
+        PlaceAt(new Vector3(-2.5f, 1, -3.5f), new Vector3(-2.3f, 0, -0.3f), KeyCode.Alpha1);
+        Sim.Check(Machine.All.Count == 1, "instalar perfuratriz");
+        PlaceAt(new Vector3(-2.5f, 1, -3.5f), new Vector3(-2.3f, 0, -0.3f), KeyCode.Alpha1);
+        Sim.Check(Machine.All.Count == 1, "não empilhar duas no mesmo lugar");
+        // Linha de esteiras saindo de perto da perfuratriz até a refinaria, no sentido +x.
+        for (int x = -2; x < 2; x++) PlaceAt(new Vector3(x - 1.5f, 1, 1.5f), new Vector3(x + 0.5f, 0, 1.5f), KeyCode.Alpha5);
+        PlaceAt(new Vector3(-1.5f, 1, 2.5f), new Vector3(2.5f, 0, 2.5f), KeyCode.Alpha4);
+        Sim.Check(Machine.All.Count == 6, $"esteiras e refinaria ({Machine.All.Count} máquinas)");
+        int copper = Game.I.Save.coal;
+        Sim.Teleport(new Vector3(0, 1, -10));
+        int before = Game.I.Save.ore, items = 0;
+        for (int i = 0; i < 2400; i++) { Sim.Frame(); items = Math.Max(items, BeltItem.All.Count); }
+        var drill = Machine.All.Find(m => m.Data.kind == Machine.Drill);
+        Sim.Check(drill != null && drill.transform.position.y < -1, $"perfuratriz desceu ({drill.transform.position})");
+        Sim.Check(Game.I.Save.ore > before, $"2 min de automação renderam {Game.I.Save.ore - before}; itens na esteira: até {items}");
+
+        // U melhora a máquina mesmo com esteira mais perto.
+        Sim.Teleport(new Vector3(2.5f, 1, 1.5f));
+        Sim.Press(KeyCode.U);
+        var refinery = Machine.All.Find(m => m.Data.kind == Machine.Refinery);
+        Sim.Check(refinery.Data.level == 1, "U melhora a refinaria ao lado de uma esteira");
+        int count = Machine.All.Count;
+        Sim.Press(KeyCode.X);
+        Sim.Run(0.1f);
+        Sim.Check(Machine.All.Count == count - 1, "X recolhe");
+
+        // Fechar e abrir: máquinas voltam, nenhuma dentro da rocha.
+        int saved = Game.I.Save.machines.Count;
+        Sim.Boot();
+        Sim.Run(3);
+        Sim.Check(Machine.All.Count == saved && Machine.All.All(m => m.transform.position.y > -1.5f),
+            $"recarregar mantém {saved} máquinas acima da rocha ({string.Join(" ", Machine.All.Select(m => m.transform.position.y.ToString("0.0")))})");
+
+        // Save corrompido cai na cópia.
+        int ore = Game.I.Save.ore;
+        Game.I.Persist();
+        Game.I.Persist();
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "savegame.json"), "{lixo");
+        foreach (var go in GameObject.all.ToArray()) UnityEngine.Object.Destroy(go);
+        UnityEngine.Object.Flush();
+        Game.I = null;
+        Sim.Boot();
+        Sim.Check(Game.I.Save.ore == ore, "save corrompido recupera a cópia");
+    }
+
+    static void RelicHunt()
+    {
+        Console.WriteLine("Relíquias");
+        Fresh();
+        var world = Game.I.World;
+        var relics = world.OresNear(Vector3.zero, 999).Where(o => o.type.Relic >= 0).ToList();
+        Sim.Check(relics.Count == 3, $"três relíquias enterradas no setor (há {relics.Count})");
+        foreach (var (position, type) in relics)
+        {
+            var cell = new Vector3Int(Mathf.RoundToInt(position.x + World.Size / 2f - 0.5f), Mathf.RoundToInt(-position.y - 0.5f), Mathf.RoundToInt(position.z + World.Size / 2f - 0.5f));
+            world.DamageAt(cell, 1e9f, 0, false);
+        }
+        Sim.Run(0.2f);
+        Sim.Check(Relics.Found == 3 && Relics.Damage > 1.09f && Relics.Value > 1.09f && Relics.Heat < 0.93f, "quebrar as três dá os três bônus");
+        world.Build();
+        Sim.Check(world.OresNear(Vector3.zero, 999).All(o => o.type.Relic < 0), "relíquia achada não volta numa mina nova");
+        Game.I.Save.bossTier = 1;
+        world.Build();
+        Sim.Check(world.OresNear(Vector3.zero, 999).Count(o => o.type.Relic >= 0) == 3, "o setor seguinte tem as próprias relíquias");
+    }
+
+    static void Automation()
+    {
+        Console.WriteLine("Automação");
+        Fresh();
+        var save = Game.I.Save;
+        save.coal = 5;
+        var rig = Place(Machine.Excavator, new Vector3(0.5f, 0.2f, 0.5f));
+        int blocks = save.blocksMined;
+        Sim.Run(20);
+        Sim.Check(save.blocksMined > blocks + 15, $"escavadeira cava sozinha ({save.blocksMined - blocks} blocos em 20 s)");
+        Sim.Check(Mathf.Abs(rig.transform.position.y - 0.2f) < 0.05f, "escavadeira continua apoiada sobre o buraco");
+        // Ela pode cavar carvão e se reabastecer sozinha; aqui o carvão é retirado sempre.
+        for (int second = 0; second < 30 * 4; second++) { save.coal = 0; Sim.Run(0.25f); }
+        Sim.Check(rig.Idle, "sem carvão a escavadeira para");
+        int copper = save.copper;
+        Place(Machine.Extractor, new Vector3(0.5f, 0.2f, -15));
+        Sim.Run(30);
+        Sim.Check(save.coal > 0 && save.copper > copper, $"extrator produz carvão e cobre ({save.coal}, {save.copper - copper})");
+        Sim.Check(!rig.Idle, "o extrator volta a abastecer a escavadeira");
+        Sim.Check(Meter.PerMinute(Meter.Copper) > 0 && Meter.PerMinute(Meter.Ore) > 0, $"medidor conta a automação (minério {Meter.PerMinute(Meter.Ore)}, carvão {Meter.PerMinute(Meter.Coal)}, cobre {Meter.PerMinute(Meter.Copper)} por minuto)");
+        foreach (var machine in Machine.All.ToArray()) UnityEngine.Object.Destroy(machine.gameObject);
+        Sim.Run(70);
+        Sim.Check(Meter.PerMinute(Meter.Copper) == 0, "sem máquinas o medidor zera depois de um minuto");
+    }
+
+    static void Foundry()
+    {
+        Console.WriteLine("Fundição");
+        Fresh();
+        var save = Game.I.Save;
+        save.coal = 20; save.copper = 5;
+        Place(Machine.Foundry, new Vector3(0.5f, 0.2f, -15));
+        Sim.Run(35);
+        Sim.Check(save.alloy >= 3 && save.coal <= 14, $"fundição transforma carvão e cobre em ligas ({save.alloy})");
+        save.bossTier = 1; save.quotaOre = 9999; save.charge = 1; save.alloy = 7;
+        Game.I.World.Build();
+        Sim.Press(KeyCode.B);
+        Sim.Check(Game.I.Boss == null, "sem ligas o guardião não aparece");
+        save.alloy = 8;
+        Sim.Press(KeyCode.B);
+        Sim.Check(Game.I.Boss != null && save.alloy == 8, "com ligas o guardião aparece, sem gastar antes da vitória");
+    }
+
+    static void Grottoes()
+    {
+        Console.WriteLine("Grutas");
+        Fresh();
+        var world = Game.I.World;
+        var save = Game.I.Save;
+        Sim.Check(world.Caverns >= 7, $"grutas escondidas na mina ({world.Caverns})");
+        Sim.Check(world.OresNear(Vector3.zero, 999).Count(o => o.type.Name == Sector.Current.Ore) >= Sector.Current.Quota, "o objetivo do setor continua cabendo na mina");
+        int lair = Enumerable.Range(0, world.Caverns).First(i => world.CavernKind(i) == World.Lair);
+        Sim.Check(!world.CavernOpen(lair), "a gruta começa fechada");
+        for (int i = 0; i < world.Caverns; i++)
+            if (!world.CavernOpen(i)) world.DamageAt(world.CavernWall(i), 1e9f, 0, false);
+        Sim.Run(0.5f);
+        Sim.Check(Enumerable.Range(0, world.Caverns).All(world.CavernOpen), "quebrar a parede revela a gruta");
+        var nests = UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).ToList();
+        Sim.Check(nests.Count >= 1, $"há casulos nos ninhos ({nests.Count})");
+        int ore = save.ore, coal = save.coal;
+        nests[0].Hurt(1e9f);
+        Sim.Run(0.2f);
+        Sim.Check(save.ore > ore && save.coal >= coal + 6, "destruir o casulo dá o prêmio");
+        world.Build();
+        Sim.Run(0.2f);
+        Sim.Check(UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).Length == 0, "mina nova começa sem casulos à solta");
+    }
+
+    static void Laboratory()
+    {
+        Console.WriteLine("Laboratório");
+        Fresh();
+        var save = Game.I.Save;
+        Sim.Check(!Research.Buy(Research.Industry), "sem recursos não pesquisa");
+        save.ore = save.coal = save.copper = save.alloy = 100000;
+        int limit = Machine.Limit(Machine.Extractor);
+        Sim.Press(KeyCode.Tab);
+        Sim.Check(Sim.Click("Laboratório"), "abrir o Laboratório");
+        Sim.Check(Sim.Click("Expansão industrial"), "comprar pesquisa pela tela");
+        Sim.Check(Research.Level(Research.Industry) == 1 && Machine.Limit(Machine.Extractor) == limit + 2 && save.ore == 98500, $"Expansão industrial aumenta o limite ({Machine.Limit(Machine.Extractor)})");
+        for (int project = 0; project < Research.Count; project++)
+            while (Research.Buy(project)) { }
+        Sim.Check(Enumerable.Range(0, Research.Count).All(p => Research.Level(p) == Research.Max(p)), "todas as pesquisas chegam ao máximo sem invadir os bits vizinhos");
+        Sim.Check(Machine.Limit(Machine.Belt) == 0, "esteira continua sem limite");
+        Sim.Check(Sim.Click("Voltar"), "voltar para os upgrades");
+        Sim.Press(KeyCode.Tab);
+    }
+
+    static void EndlessDepths()
+    {
+        Console.WriteLine("Profundidades sem fim");
+        Fresh();
+        var save = Game.I.Save;
+        save.bossTier = Sector.All.Length - 1;
+        var last = Sector.Current;
+        save.bossTier = Sector.All.Length + 2;
+        var deep = Sector.Current;
+        Sim.Check(deep.Hardness > last.Hardness && deep.ValueMultiplier > last.ValueMultiplier && deep.Alloy > last.Alloy && deep.Ore == last.Ore, $"depois do fim o setor fica mais duro e mais valioso ({deep.Name})");
+        typeof(Game).GetMethod("NewMine", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Game.I, null);
+        Sim.Run(1);
+        Sim.Check(Game.I.World.OresNear(Vector3.zero, 999).Count(o => o.type.Name == deep.Ore) >= deep.Quota, "a mina do fundo sem fim comporta o objetivo");
+    }
+
+    static void Persistence()
+    {
+        Console.WriteLine("Salvar e recarregar");
+        Fresh();
+        var save = Game.I.Save;
+        save.alloy = 17; save.overclock = 3; save.relics = Relics.Bit(2, 1); save.bossTier = 2; save.coal = 100; save.ore = 5000; save.copper = 100;
+        save.machines.Add(new MachineData { kind = Machine.Foundry, position = new Vector3(0, 0.2f, -15), level = 1 });
+        Game.I.Persist();
+        foreach (var go in GameObject.all.ToArray()) UnityEngine.Object.Destroy(go);
+        UnityEngine.Object.Flush();
+        Game.I = null;
+        Sim.Boot();
+        var loaded = Game.I.Save;
+        Sim.Run(0.2f);
+        Sim.Check(loaded.overclock == 3 && loaded.relics == Relics.Bit(2, 1) && loaded.bossTier == 2 && loaded.alloy >= 17, "ligas, overclock, relíquias e setor voltam do save");
+        Sim.Check(Machine.All.Count == 1 && Machine.All[0].Data.kind == Machine.Foundry && Machine.All[0].Data.level == 1, "a fundição volta instalada e melhorada");
+    }
+
+    // Mede o que pesa por quadro e o que cresce com o tempo de jogo.
+    static void Load()
+    {
+        Console.WriteLine("Carga e vazamentos");
+        Fresh();
+        Console.WriteLine($"        peças desenhadas na mina nova: {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
+        var world = Game.I.World;
+        for (int round = 0; round < 6; round++)
+        {
+            for (int i = 0; i < world.Caverns; i++)
+                if (!world.CavernOpen(i)) world.DamageAt(world.CavernWall(i), 1e9f, 0, false);
+            Sim.Run(0.2f);
+            world.Build();
+        }
+        Sim.Check(Models.CachedBoxes < 150, $"cache de malhas não cresce com o tempo ({Models.CachedBoxes} após 6 minas)");
+    }
+
+    static Machine Place(int kind, Vector3 position)
+    {
+        var machine = new GameObject("Machine").AddComponent<Machine>();
+        machine.transform.position = position;
+        machine.Data = new MachineData { kind = kind, position = position };
+        return machine;
+    }
+
+    static void Vaults()
+    {
+        Console.WriteLine("Cofres");
+        for (int sector = 0; sector < 5; sector++)
+        {
+            Fresh();
+            Sim.Rich();
+            Game.I.Save.bossTier = sector;
+            Game.I.World.Build();
+            Sim.Run(0.2f);
+            var vault = GameObject.all.Select(g => g.GetComponent<Vault>()).First(v => v);
+            var plates = Sim.Get<List<(Vector3 position, Renderer view)>>(vault, "plates").Select(p => p.position).ToList();
+            var switches = Sim.Get<List<(Switch target, Renderer view)>>(vault, "switches").Select(p => p.target).ToList();
+            var player = Game.I.Player;
+            // Máquinas nas placas (todas menos a última, onde o jogador fica), mirando de perto.
+            bool placed = true;
+            for (int i = 0; i < plates.Count - 1; i++)
+            {
+                var p = plates[i];
+                Sim.Teleport(p + new Vector3(0, 2.5f, -2.5f));
+                Sim.Aim(p + Vector3.up * 0.1f);
+                int n = Machine.All.Count;
+                Sim.Press(i % 2 == 0 ? KeyCode.Alpha1 : KeyCode.Alpha3);
+                placed &= Machine.All.Count == n + 1;
+            }
+            if (plates.Count > 0) Sim.Teleport(plates[plates.Count - 1] + Vector3.up * 1.2f);
+            else Sim.Teleport(new Vector3(0, 1, -10));
+            Sim.Run(1);
+            // Alvos: gira e atira em cada um.
+            float taken = 0;
+            foreach (var target in switches)
+            {
+                Input.Mouse0 = true;
+                for (int i = 0; i < 40 && target.Lit <= 0; i++) { Sim.Aim(target.transform.position); Sim.Frame(); taken += Sim.Dt; }
+                Input.Mouse0 = false;
+            }
+            Sim.Run(0.2f);
+            Sim.Check(Game.I.Save.vaultsOpened == sector + 1, $"cofre {sector + 1}: {plates.Count} placas, {switches.Count} alvos" + (placed ? "" : " (não deu para instalar máquina numa placa)"));
+        }
+    }
+
+    static void Menus()
+    {
+        Console.WriteLine("Menus");
+        Fresh();
+        Sim.Rich();
+        Sim.Press(KeyCode.Escape);
+        Sim.Check(Time.timeScale == 0 && Sim.Click("Controles") && Sim.Click("Voltar") && Sim.Click("Conquistas") && Sim.Click("Voltar") && Sim.Click("Continuar") && Time.timeScale == 1, "pausa, controles e conquistas");
+        Sim.Press(KeyCode.Tab);
+        for (int i = 0; i < 7; i++) Sim.Click("Raio de explosão");
+        Sim.Check(Game.I.Save.radius == 4, $"raio para no nível 4 ({Game.I.Save.radius})");
+        Sim.Check(Sim.Click("Mini-drone") && Sim.Click("Mobilidade") && Sim.Click("Dano do laser") && Sim.Click("Vida máxima"), "comprar os outros upgrades");
+        Sim.Check(Sim.Click("Nova escavação"), "nova escavação");
+        Sim.Run(20);
+        Sim.Check(Game.I.Save.blocksMined > 0, $"drone minera sozinho ({Game.I.Save.blocksMined} blocos)");
+        Sim.Press(KeyCode.Tab);
+        Sim.Click("Apagar save");
+        Sim.Check(Game.I.Save.radius == 4, "um clique não apaga");
+        Sim.Click("Clique de novo");
+        Sim.Run(0.5f);
+        Sim.Check(Game.I.Save.radius == 0 && Game.I.Save.ore < 1000 && Machine.All.Count == 0, "segundo clique apaga");
+    }
+
+    // Luta parado andando de lado, com torres e sem esquivar de propósito: um jogador mediano.
+    static void Bosses()
+    {
+        Console.WriteLine("Bosses (robô com laser nv = 7 + 4 x guardiões, vida nv 2 x guardiões, sem torres)");
+        for (int tier = 0; tier < Sector.All.Length; tier++)
+        {
+            Fresh();
+            var save = Game.I.Save;
+            save.bossTier = tier;
+            save.laser = 7 + tier * 4;
+            save.health = tier * 2;
+            save.charge = 1;
+            save.quotaOre = 9999;
+            save.coal = 100; save.ore = 2000; save.copper = 100; save.alloy = 999;
+            Game.I.World.Build();
+            var player = Game.I.Player;
+            player.Respawn();
+            Sim.Press(KeyCode.B);
+            Sim.Check(Game.I.Boss != null, $"invocar guardião {tier + 1}");
+            float time = 0;
+            int deaths = save.deaths, kits = 0;
+            while (save.bossTier == tier && time < 600)
+            {
+                if (!Game.I.Boss)
+                {
+                    // Caiu: tenta de novo.
+                    save.charge = 1;
+                    Sim.Press(KeyCode.B);
+                }
+                var boss = Game.I.Boss;
+                var target = boss.transform.position;
+                if (boss.Shielded)
+                {
+                    var pylon = UnityEngine.Object.FindObjectsByType<Pylon>(FindObjectsSortMode.None).FirstOrDefault(p => p.gameObject.activeSelf);
+                    if (pylon) target = pylon.transform.position;
+                }
+                Sim.Aim(target);
+                Input.Mouse0 = true;
+                Input.Held.Clear();
+                Input.Held.Add((int)(time / 1.2f) % 2 == 0 ? KeyCode.A : KeyCode.D);
+                if (player.Health < player.MaxHealth - 60 && save.ore >= 40 && save.coal >= 3) { int c = save.coal; Sim.Press(KeyCode.H); if (save.coal < c) kits++; }
+                Sim.Frame();
+                time += Sim.Dt;
+            }
+            Input.Mouse0 = false;
+            Input.Held.Clear();
+            Console.WriteLine($"        guardião {tier + 1}: {(save.bossTier > tier ? "vencido" : "NÃO vencido")} em {time:0} s, quedas {save.deaths - deaths}, kits {kits}");
+            if (save.bossTier > tier && save.choosing) { Sim.Frame(); if (tier == Sector.All.Length - 1) Sim.Click("CONTINUAR"); Sim.Check(Sim.Click("Laser", "Dissipador", "Sifão", "Veio", "Propulsor", "Fortuna", "Mestre", "Couraça", "Alquimia"), "escolher módulo"); }
+        }
+    }
+}

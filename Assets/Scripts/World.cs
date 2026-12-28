@@ -1,0 +1,385 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Block : MonoBehaviour
+{
+    public Vector3Int Cell;
+}
+
+public class BlockType
+{
+    public string Name;
+    public Color Color;
+    public float Health, Glow;
+    public int Value;
+    public bool Ore, Gas, Lava, Treasure;
+    public int Relic = -1; // qual bônus guarda, se for uma relíquia
+
+    public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
+    {
+        Name = name; Color = color; Health = health; Value = value; Glow = glow; Ore = ore; Gas = gas;
+    }
+}
+
+// A mina inteira existe como dados; só os blocos expostos viram objetos na cena.
+public partial class World : MonoBehaviour
+{
+    public const int Size = 24, Depth = 50, LayerHeight = 10;
+    public readonly HashSet<Block> Blocks = new HashSet<Block>(); // conjunto: remover é imediato
+
+    static readonly BlockType[] Rocks =
+    {
+        new BlockType("Terra", new Color(0.36f, 0.24f, 0.15f), 20, 1),
+        new BlockType("Rocha", new Color(0.30f, 0.32f, 0.37f), 45, 1),
+        new BlockType("Basalto", new Color(0.18f, 0.18f, 0.24f), 80, 2),
+        new BlockType("Geodo", new Color(0.10f, 0.25f, 0.30f), 130, 2),
+        new BlockType("Manto", new Color(0.28f, 0.08f, 0.12f), 200, 3),
+    };
+    static readonly BlockType[] Ores =
+    {
+        new BlockType("Carvão", new Color(0.05f, 0.05f, 0.05f), 30, 4, 0, true),
+        new BlockType("Cobre", new Color(0.90f, 0.45f, 0.15f), 60, 9, 0.3f, true),
+        new BlockType("Ouro", new Color(1f, 0.82f, 0.15f), 100, 18, 0.5f, true),
+        new BlockType("Cristal neon", new Color(0.15f, 0.9f, 1f), 160, 35, 0.9f, true),
+        new BlockType("Núcleo cósmico", new Color(0.75f, 0.2f, 1f), 260, 80, 1.2f, true),
+        // Os três últimos só aparecem como objetivo dos setores finais, no fundo da mina.
+        new BlockType("Ferro estelar", new Color(0.65f, 0.8f, 1f), 260, 90, 0.8f, true),
+        new BlockType("Rubi vivo", new Color(1f, 0.08f, 0.2f), 260, 100, 1.1f, true),
+        new BlockType("Matéria primordial", new Color(1f, 0.95f, 0.85f), 260, 120, 1.4f, true),
+    };
+    static readonly BlockType Gas = new BlockType("Gás", new Color(0.45f, 0.9f, 0.1f), 10, 0, 0.6f, false, true);
+    // Blocos próprios de setor.
+    static readonly BlockType Obsidian = new BlockType("Obsidiana", new Color(0.12f, 0.05f, 0.2f), 300, 15, 0.1f);
+    static readonly BlockType Unstable = new BlockType("Cristal instável", new Color(1f, 0.3f, 0.8f), 60, 25, 1f, false, true);
+    static readonly BlockType Lava = new BlockType("Lava", new Color(1f, 0.3f, 0.02f), 90, 0, 1.6f) { Lava = true };
+    float lavaTimer;
+    static readonly BlockType[] RelicBlocks =
+    {
+        new BlockType(Relics.Names[0], Relics.Colors[0], 220, 100, 1.5f) { Relic = 0 },
+        new BlockType(Relics.Names[1], Relics.Colors[1], 220, 100, 1.5f) { Relic = 1 },
+        new BlockType(Relics.Names[2], Relics.Colors[2], 220, 100, 1.5f) { Relic = 2 },
+    };
+    static readonly BlockType Chest = new BlockType("Arca de cristal", new Color(1f, 0.95f, 0.7f), 160, 60, 1.4f, true) { Treasure = true };
+    static readonly Vector3Int[] Sides =
+    {
+        Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down,
+        new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1),
+    };
+
+    class Cell
+    {
+        public BlockType Type;
+        public float Health, MaxHealth;
+        public Block View;
+    }
+
+    Cell[,,] cells;
+    readonly Dictionary<(BlockType, int), Material> materials = new Dictionary<(BlockType, int), Material>();
+
+    void Start()
+    {
+        BuildArena();
+        Build();
+        gameObject.AddComponent<OreGlow>();
+    }
+
+    // Encostar em lava queima.
+    void Update()
+    {
+        if (Game.I.MenuOpen) return;
+        lavaTimer -= Time.deltaTime;
+        if (lavaTimer > 0) return;
+        lavaTimer = 0.5f;
+        var player = Game.I.Player.transform.position;
+        foreach (var block in Blocks)
+        {
+            var cell = Get(block.Cell);
+            if (cell == null || !cell.Type.Lava || Vector3.Distance(player, block.transform.position) > 1.6f) continue;
+            Game.I.Player.Hurt(12);
+            return;
+        }
+    }
+
+    void BuildArena()
+    {
+        var floor = new Color(0.16f, 0.19f, 0.27f);
+        float half = Size / 2f;
+        foreach (int s in new[] { -1, 1 })
+        {
+            // Borda, muralhas e painéis para wall run.
+            Slab(new Vector3(s * (half + 6), -0.5f, 0), new Vector3(12, 1, Size + 24), floor);
+            Slab(new Vector3(0, -0.5f, s * (half + 6)), new Vector3(Size, 1, 12), floor);
+            Slab(new Vector3(s * (half + 12), 4, 0), new Vector3(1, 10, Size + 25), floor * 1.3f);
+            Slab(new Vector3(0, 4, s * (half + 12)), new Vector3(Size + 25, 10, 1), floor * 1.3f);
+            // Painel de wall run: chapa escura com trilhos de luz.
+            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, 0), new Vector3(0.5f, 4, 10), new Color(0.2f, 0.25f, 0.36f), 0, transform);
+            var light = new Color(0.2f, 0.75f, 1f);
+            foreach (float y in new[] { 1.15f, 2.4f, 4.85f })
+                Object.Destroy(Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), y, 0), new Vector3(0.56f, 0.07f, 9.6f), light, 0.9f, transform).GetComponent<Collider>());
+            foreach (float z in new[] { -5.05f, 5.05f })
+                Object.Destroy(Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, z), new Vector3(0.62f, 4.1f, 0.16f), light * 0.6f, 0.4f, transform).GetComponent<Collider>());
+            // Paredes do poço.
+            var wallY = -(Depth + 1) / 2f;
+            var deep = new Color(0.14f, 0.13f, 0.16f);
+            Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 0.5f), wallY, 0), new Vector3(1, Depth - 1, Size + 2), deep, 0, transform, Skin.Rock);
+            Game.Shape(PrimitiveType.Cube, new Vector3(0, wallY, s * (half + 0.5f)), new Vector3(Size, Depth - 1, 1), deep, 0, transform, Skin.Rock);
+        }
+        Game.Shape(PrimitiveType.Cube, new Vector3(0, -Depth - 0.5f, 0), new Vector3(Size + 2, 1, Size + 2), floor, 0, transform, Skin.Rock);
+        Scenery.Build(transform, half);
+    }
+
+    void Slab(Vector3 position, Vector3 size, Color color) =>
+        Game.Shape(PrimitiveType.Cube, position, size, color, 0, transform, Skin.Floor);
+
+    public void Build()
+    {
+        foreach (var b in Blocks) if (b) Destroy(b.gameObject);
+        Blocks.Clear();
+        cells = new Cell[Size, Depth, Size];
+        float tier = Sector.Current.Hardness;
+        RenderSettings.fogColor = Sector.Current.Fog;
+        if (Camera.main) Camera.main.backgroundColor = Sector.Current.Fog;
+        Scenery.Tint(Sector.Current.Fog);
+        for (int x = 0; x < Size; x++)
+        for (int y = 0; y < Depth; y++)
+        for (int z = 0; z < Size; z++)
+        {
+            int layer = y / LayerHeight;
+            var type = y > 3 && Random.value < 0.025f ? Gas : Rocks[layer];
+            // Basalto: obsidiana. Geodo: cristais que explodem. Manto e Núcleo: lava.
+            var special = Sector.Index == 1 ? Obsidian : Sector.Index == 2 ? Unstable : Sector.Index >= 3 ? Lava : null;
+            if (special != null && y > 2 && Random.value < (special == Unstable ? 0.025f : 0.04f)) type = special;
+            cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
+        }
+        // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).
+        for (int v = 0; v < 650; v++)
+        {
+            var p = new Vector3Int(Random.Range(0, Size), Random.Range(0, Depth), Random.Range(0, Size));
+            int layer = p.y / LayerHeight;
+            if (Random.value < 0.1f) layer = Mathf.Min(layer + 1, Rocks.Length - 1);
+            var ore = Ores[layer];
+            for (int n = Random.Range(3, 9); n > 0; n--)
+            {
+                if (Inside(p)) cells[p.x, p.y, p.z] = new Cell { Type = ore, Health = ore.Health * tier, MaxHealth = ore.Health * tier };
+                p += Sides[Random.Range(0, Sides.Length)];
+            }
+        }
+        // Abre os vazios antes de garantir objetivo, arcas e relíquias, para não perdê-los.
+        Carve();
+        // Garante, com folga, o minério do objetivo na camada do setor. Sem isso,
+        // a cota dos setores fundos não cabia numa mina só.
+        var goal = Ores[Sector.Index];
+        int have = 0;
+        foreach (var cell in cells)
+            if (cell != null && cell.Type == goal) have++;
+        while (have < Sector.Current.Quota * 13 / 10)
+        {
+            var p = new Vector3Int(Random.Range(0, Size), Mathf.Min(Sector.Index, Rocks.Length - 1) * LayerHeight + Random.Range(0, LayerHeight), Random.Range(0, Size));
+            for (int n = Random.Range(3, 9); n > 0; n--)
+            {
+                if (Inside(p) && cells[p.x, p.y, p.z] != null && cells[p.x, p.y, p.z].Type != goal)
+                {
+                    cells[p.x, p.y, p.z] = new Cell { Type = goal, Health = goal.Health * tier, MaxHealth = goal.Health * tier };
+                    have++;
+                }
+                p += Sides[Random.Range(0, Sides.Length)];
+            }
+        }
+        // Poucas arcas por mina, longe da superfície: valem a exploração (e o scanner).
+        for (int i = 0; i < 14; i++)
+        {
+            var p = new Vector3Int(Random.Range(0, Size), Random.Range(6, Depth), Random.Range(0, Size));
+            if (hollow.ContainsKey(p)) { i--; continue; }
+            cells[p.x, p.y, p.z] = new Cell { Type = Chest, Health = Chest.Health * tier, MaxHealth = Chest.Health * tier };
+        }
+        // Relíquias que ainda faltam neste setor, cada uma numa faixa de profundidade.
+        for (int k = 0; k < Relics.PerSector; k++)
+        {
+            if (Relics.Has(Sector.Index, k)) continue;
+            var p = new Vector3Int(Random.Range(0, Size), 12 + k * 13 + Random.Range(0, 10), Random.Range(0, Size));
+            while (hollow.ContainsKey(p)) p = new Vector3Int(Random.Range(0, Size), 12 + k * 13 + Random.Range(0, 10), Random.Range(0, Size));
+            cells[p.x, p.y, p.z] = new Cell { Type = RelicBlocks[k], Health = RelicBlocks[k].Health * tier, MaxHealth = RelicBlocks[k].Health * tier };
+        }
+        for (int x = 0; x < Size; x++)
+        for (int z = 0; z < Size; z++)
+            Expose(new Vector3Int(x, 0, z));
+    }
+
+    static bool Inside(Vector3Int p) => p.x >= 0 && p.x < Size && p.y >= 0 && p.y < Depth && p.z >= 0 && p.z < Size;
+
+    Cell Get(Vector3Int p) => Inside(p) ? cells[p.x, p.y, p.z] : null;
+
+    static Vector3 Position(Vector3Int p) => new Vector3(p.x - Size / 2f + 0.5f, -p.y - 0.5f, p.z - Size / 2f + 0.5f);
+
+    void Expose(Vector3Int p)
+    {
+        var cell = Get(p);
+        if (cell == null || cell.View) return;
+        var key = (cell.Type, p.y / LayerHeight);
+        if (!materials.TryGetValue(key, out var material))
+        {
+            // Minério é rocha tingida: quem brilha são os cristais, senão vira um quadrado de neon.
+            var type = cell.Type;
+            var color = type.Color;
+            float glow = type.Glow;
+            if (type.Ore && !type.Treasure)
+            {
+                var rock = Rocks[Mathf.Clamp(p.y / LayerHeight, 0, Rocks.Length - 1)].Color;
+                color = Color.Lerp(rock, type.Color, 0.28f);
+                glow = type.Glow * 0.04f;
+            }
+            else if (!type.Lava && glow > 0.3f)
+            {
+                color = type.Color * 0.6f;
+                glow = 0.22f;
+            }
+            else if (type.Lava) glow = 0.9f;
+            material = Models.Surface(color, glow, Skin.Rock);
+            material.SetFloat("_Edge", 1);
+            material.SetFloat("_Local", 0);
+            if (type.Lava) material.SetFloat("_Flow", 1);
+            materials[key] = material;
+        }
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = Position(p);
+        go.transform.localScale = Vector3.one * 0.96f;
+        go.GetComponent<Renderer>().sharedMaterial = material;
+        // A colisão continua sendo a caixa; só o desenho vira pedra.
+        go.GetComponent<MeshFilter>().sharedMesh = Models.Rock(p.x * 7 + p.y * 13 + p.z * 3);
+        if (cell.Type.Relic >= 0) Models.Relic(go.transform, cell.Type.Color);
+        else if (cell.Type.Treasure) Models.Chest(go.transform);
+        else if (cell.Type.Ore) Models.Crystals(go.transform, cell.Type.Color, cell.Type.Glow);
+        cell.View = go.AddComponent<Block>();
+        cell.View.Cell = p;
+        Blocks.Add(cell.View);
+    }
+
+    // Retorna o nome do bloco mirado e quanto resta dele.
+    public string Describe(Block block)
+    {
+        var cell = Get(block.Cell);
+        return cell == null ? "" : $"{cell.Type.Name}  {Mathf.CeilToInt(100 * cell.Health / cell.MaxHealth)}%";
+    }
+
+    // Blocos que emitem luz (minérios, gás, lava).
+    public bool Glows(Block block, out Color color)
+    {
+        var cell = block ? Get(block.Cell) : null;
+        color = cell != null ? cell.Type.Color : Color.white;
+        return cell != null && cell.Type.Glow >= 0.3f;
+    }
+
+    // Gás e cristal instável: explodem ao quebrar.
+    public bool Explosive(Block block)
+    {
+        var cell = Get(block.Cell);
+        return cell != null && cell.Type.Gas;
+    }
+
+    // Escavadeira: fere o bloco mais alto da área 3x3 abaixo do ponto. Trabalha direto
+    // nos dados, então nada na frente (jogador, outra máquina) a atrapalha.
+    public bool Dig(Vector3 origin, float amount, out Vector3 target)
+    {
+        int cx = Mathf.FloorToInt(origin.x + Size / 2f), cz = Mathf.FloorToInt(origin.z + Size / 2f);
+        var best = new Vector3Int(0, Depth, 0);
+        for (int x = cx - 1; x <= cx + 1; x++)
+        for (int z = cz - 1; z <= cz + 1; z++)
+        for (int y = 0; y < best.y; y++)
+        {
+            if (Get(new Vector3Int(x, y, z)) == null) continue;
+            best = new Vector3Int(x, y, z);
+            break;
+        }
+        target = Position(best);
+        if (best.y == Depth) return false;
+        DamageAt(best, amount, 0, false);
+        return true;
+    }
+
+    public void Damage(Block block, float amount, float radius, bool byPlayer = true, float splash = 1) => DamageAt(block.Cell, amount, radius, byPlayer, splash);
+
+    // splash: fração do dano que chega aos blocos em volta do centro.
+    public void DamageAt(Vector3Int center, float amount, float radius, bool byPlayer, float splash = 1)
+    {
+        var broken = new Queue<Vector3Int>();
+        int r = Mathf.CeilToInt(radius);
+        for (int x = -r; x <= r; x++)
+        for (int y = -r; y <= r; y++)
+        for (int z = -r; z <= r; z++)
+        {
+            var offset = new Vector3Int(x, y, z);
+            if (offset != Vector3Int.zero && offset.magnitude > radius) continue;
+            Hit(center + offset, offset == Vector3Int.zero ? amount : amount * splash, broken);
+        }
+
+        while (broken.Count > 0)
+        {
+            var p = broken.Dequeue();
+            var cell = Get(p);
+            if (cell == null) continue;
+            cells[p.x, p.y, p.z] = null;
+            if (cell.View)
+            {
+                Blocks.Remove(cell.View);
+                Destroy(cell.View.gameObject);
+                Burst(Position(p), cell.Type.Color, cell.Type.Ore ? 10 : 4);
+                if (cell.Type.Ore) Effects.Flash(Position(p), cell.Type.Color, 2.5f);
+            }
+            Game.I.Reward(cell.Type, byPlayer, Position(p));
+            foreach (var side in Sides)
+            {
+                if (hollow.TryGetValue(p + side, out var cavern)) Open(cavern);
+                else Expose(p + side);
+            }
+
+            if (cell.Type.Gas)
+            {
+                // Só os 26 vizinhos: com um raio maior, um gás acendia outro e a mina inteira ia junto.
+                for (int x = -1; x <= 1; x++)
+                for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++)
+                    Hit(p + new Vector3Int(x, y, z), 100 * Sector.Current.Hardness, broken);
+                Burst(Position(p), cell.Type.Color, 30);
+                Game.I.Sound.Boom();
+                Effects.Flash(Position(p), cell.Type.Color, 6);
+                Game.I.Player.Shake(0.3f);
+                if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 3.5f) Game.I.Player.Hurt(30);
+            }
+            // Reação em cadeia: o veio inteiro racha junto.
+            if (cell.Type.Ore && byPlayer)
+                foreach (var side in Sides)
+                {
+                    var next = Get(p + side);
+                    if (next != null && next.Type == cell.Type) Hit(p + side, next.MaxHealth * (Modules.Has(Modules.Unstable) ? 1.1f : 0.6f), broken);
+                }
+        }
+    }
+
+    void Hit(Vector3Int p, float amount, Queue<Vector3Int> broken)
+    {
+        var cell = Get(p);
+        if (cell == null || cell.Health <= 0) return;
+        cell.Health -= amount;
+        if (cell.Health <= 0) broken.Enqueue(p);
+        else if (cell.View) cell.View.transform.localScale = Vector3.one * Mathf.Lerp(0.7f, 0.96f, cell.Health / cell.MaxHealth);
+    }
+
+    // Minérios ao redor, inclusive os escondidos (usado pelo scanner).
+    public List<(Vector3 position, BlockType type)> OresNear(Vector3 origin, float radius)
+    {
+        var found = new List<(Vector3, BlockType)>();
+        for (int x = 0; x < Size; x++)
+        for (int y = 0; y < Depth; y++)
+        for (int z = 0; z < Size; z++)
+        {
+            var cell = cells[x, y, z];
+            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0)) continue;
+            var position = Position(new Vector3Int(x, y, z));
+            if (Vector3.Distance(origin, position) < radius) found.Add((position, cell.Type));
+        }
+        return found;
+    }
+
+    public static void Burst(Vector3 pos, Color color, int count = 5) => Effects.Burst(pos, color, count);
+}

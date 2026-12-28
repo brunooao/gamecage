@@ -1,6 +1,0 @@
-{
-  "name": "Core Breaker 3D",
-  "description": "Jogo 3D de escavação voxel, drones autônomos, upgrades permanentes e boss fight em Godot 4.x com prévia jogável em Three.js.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

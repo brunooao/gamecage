@@ -1,0 +1,58 @@
+# Primeiro teste (5 de janeiro)
+
+## Abrir
+1. Instale o Unity Hub e o Unity 6.
+2. Baixe a branch `unity-fps` (Code > Download ZIP) e extraia.
+3. No Hub: Add > Add project from disk. Abra e aperte **Play** numa cena vazia.
+4. Se perguntar sobre o novo Input System, aceite (o editor reinicia).
+
+5. Na primeira abertura o Unity importa as texturas e muda para cor linear (pode levar um minuto).
+
+## Gerar o .exe (Windows)
+Depois que o jogo rodar no editor, saia do Play e use o menu **GameCage > Gerar jogo para Windows**.
+O executável sai em `Build/CoreBreaker.exe` (leve a pasta `Build` inteira se for copiar). Ainda não testado num Unity de verdade.
+
+## Laboratório (Tab)
+- Os preços parecem alcançáveis ou distantes demais? Dá para sentir o efeito de cada pesquisa?
+
+## Se não rodar
+- Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
+- Tela rosa: erro de shader. Mande a mensagem do Console.
+
+## Se rodar, me diga (10 a 20 minutos de jogo)
+1. Um print da superfície e um de dentro da mina.
+2. Andar, pular, gancho e dash: o que parece estranho?
+3. Minerar está gostoso? O laser superaquece cedo demais?
+4. Está escuro ou claro demais? A interface dá para ler?
+5. Quanto tempo levou para invocar o primeiro boss?
+6. Monte uma perfuratriz, uma esteira (segure 5) e uma refinaria: o minério chega? A esteira aponta para o lado esperado?
+7. O que foi chato?
+8. Gráficos: algo rosa, piscando ou com manchas pretas? O FPS (janela Game > Stats) fica acima de 60?
+
+## Animações e arte (conferir no Unity)
+
+- Os vermes abrem as mandíbulas, incham ao surgir e piscam branco ao levar dano?
+- A ferramenta na mão balança, dá coice e as bobinas ficam vermelhas ao superaquecer?
+- Perfuratriz sobe e desce, torre gira até o alvo, gerador roda só com carvão, refinaria solta fumaça?
+- O guardião surge crescendo, brilha antes de atirar e abre a carapaça quando exposto?
+- Ícones e logo aparecem nítidos (sem borrão) e a borda fica vermelha ao levar dano?
+- Achou alguma relíquia (bloco com quinas douradas e um cristal em cima)? Deu pra perceber o bônus?
+
+## Mapa maior, automação e luz (conferir no Unity)
+- O FPS se mantém com a mina maior? (se cair, anotar onde)
+- Escavadeira (6) sobre a mina e extrator (7) fora dela funcionam? As teclas fazem sentido?
+- Os halos das luminárias ficam bonitos ou embaçam demais? A lava se mexe?
+- Fundição (8): deu pra entender que o guardião pede ligas? Esperar por elas foi chato ou deu pra ir fazendo outra coisa?
+- Setores 6 a 8: a dureza dos blocos fica cansativa?
+- Achou alguma gruta? Os enfeites e a luz ficaram bons, e o casulo deu pra destruir sem sufoco?
+- Cair dentro de uma gruta deixou você preso?
+
+## Desempenho (primeira coisa a ver)
+1. Jogue em "Altos", desça um pouco na mina e abra a pausa (Esc): anote os quadros por segundo.
+2. Se estiver abaixo de 30, troque em "Gráficos" para Médios ou Baixos e anote de novo.
+- Limites: 6 extratores, 4 escavadeiras, 4 fundições.
+
+## Memória e engasgos
+- Jogue 20 minutos trocando de mina algumas vezes: o FPS do começo se mantém?
+- Se souber abrir o Profiler (Window > Analysis > Profiler), anote a memória no começo e no fim.
+- Ainda há engasgo ao explodir muitos blocos de uma vez? (os blocos ainda não são reaproveitados)
