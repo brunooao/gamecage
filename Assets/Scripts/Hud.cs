@@ -158,9 +158,16 @@ public partial class Game
         string line = won ? $"Tempo total: {(int)(Save.playSeconds / 60)} min"
             : Save.playSeconds > 0 ? $"Setor {Sector.Index + 1}: {Sector.Current.Name}  ·  {(int)(Save.playSeconds / 60)} min jogados" : "Cave fundo. Fique mais forte. Parta o núcleo.";
         Write(new Rect(0, H * 0.22f + 90, W, 30), line, center, Soft);
+        QuitButton(H * 0.62f + 72);
         if (!Button(W / 2 - 130, H * 0.62f, 260, 56, won ? "CONTINUAR" : Save.playSeconds > 0 ? "CONTINUAR ESCAVANDO" : "JOGAR")) return;
         title = won = false;
         Lock(true);
+    }
+
+    // No editor quem encerra é o botão Play.
+    void QuitButton(float y)
+    {
+        if (!Application.isEditor && Button(W / 2 - 130, y, 260, 40, "Sair do jogo")) Application.Quit();
     }
 
     int page; // 0 menu, 1 controles, 2 conquistas
@@ -270,6 +277,27 @@ public partial class Game
         }
     }
 
+    static readonly string[] RateNames = { "minério", "carvão", "cobre", "liga" };
+    readonly int[] shownRates = new int[4];
+    string ratesText = "";
+
+    // Só monta o texto de novo quando algum número muda, para não gerar lixo a cada quadro.
+    string Rates()
+    {
+        bool changed = false;
+        for (int kind = 0; kind < 4; kind++)
+        {
+            int value = Meter.PerMinute(kind);
+            changed |= value != shownRates[kind];
+            shownRates[kind] = value;
+        }
+        if (!changed) return ratesText;
+        ratesText = "";
+        for (int kind = 0; kind < 4; kind++)
+            if (shownRates[kind] != 0) ratesText += $"{(shownRates[kind] > 0 ? "+" : "")}{shownRates[kind]} {RateNames[kind]}  ";
+        return ratesText;
+    }
+
     void Status()
     {
         // Vida e recursos. A barra clara atrás mostra quanto acabou de ser perdido.
@@ -296,7 +324,14 @@ public partial class Game
         Write(new Rect(28, 136, 230, 22), "CONTRATO", small, Accent);
         Write(new Rect(28, 156, 230, 22), ContractText, small, Color.white);
 
-        if (vault.Hint.Length > 0) Write(new Rect(16, 188, 420, 22), vault.Hint, small, Soft);
+        string rates = Rates();
+        if (rates.Length > 0)
+        {
+            Box(new Rect(16, 188, 250, 50), Panel);
+            Write(new Rect(28, 192, 230, 22), "AUTOMAÇÃO · último minuto", small, Accent);
+            Write(new Rect(28, 212, 230, 22), rates, small, Color.white);
+        }
+        if (vault.Hint.Length > 0) Write(new Rect(16, rates.Length > 0 ? 244 : 188, 420, 22), vault.Hint, small, Soft);
 
         // Setor, profundidade e combo.
         int depth = Mathf.Max(0, Mathf.RoundToInt(-Player.transform.position.y));

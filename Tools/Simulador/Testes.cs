@@ -288,6 +288,10 @@ public static partial class Testes
         Sim.Run(30);
         Sim.Check(save.coal > 0 && save.copper > copper, $"extrator produz carvão e cobre ({save.coal}, {save.copper - copper})");
         Sim.Check(!rig.Idle, "o extrator volta a abastecer a escavadeira");
+        Sim.Check(Meter.PerMinute(Meter.Copper) > 0 && Meter.PerMinute(Meter.Ore) > 0, $"medidor conta a automação (minério {Meter.PerMinute(Meter.Ore)}, carvão {Meter.PerMinute(Meter.Coal)}, cobre {Meter.PerMinute(Meter.Copper)} por minuto)");
+        foreach (var machine in Machine.All.ToArray()) UnityEngine.Object.Destroy(machine.gameObject);
+        Sim.Run(70);
+        Sim.Check(Meter.PerMinute(Meter.Copper) == 0, "sem máquinas o medidor zera depois de um minuto");
     }
 
     static void Foundry()

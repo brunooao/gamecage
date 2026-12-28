@@ -76,6 +76,8 @@ public partial class Game : MonoBehaviour
     {
         I = this;
         Save = Load();
+        Time.timeScale = 1; // pode ter ficado parado se o Play foi encerrado na pausa
+        Meter.Reset();
         foreach (var cam in FindObjectsByType<Camera>(FindObjectsSortMode.None)) Destroy(cam.gameObject);
         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) Destroy(l.gameObject);
 
@@ -347,12 +349,16 @@ public partial class Game : MonoBehaviour
             item.Value = gain;
             item.Launch(Feeding.transform.position + Vector3.up, belt);
         }
-        else Save.ore += gain;
+        else
+        {
+            Save.ore += gain;
+            if (!byPlayer) Meter.Add(Meter.Ore, gain);
+        }
         if (type.Ore && !belt) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
         Sound.Break(type.Ore);
         if (type.Name == Sector.Current.Ore && ++Save.quotaOre == Sector.Current.Quota) Banner("OBJETIVO COMPLETO");
-        if (type.Name == "Carvão") Save.coal++;
-        if (type.Name == "Cobre") Save.copper++;
+        if (type.Name == "Carvão") { Save.coal++; if (!byPlayer) Meter.Add(Meter.Coal, 1); }
+        if (type.Name == "Cobre") { Save.copper++; if (!byPlayer) Meter.Add(Meter.Copper, 1); }
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
     }
 

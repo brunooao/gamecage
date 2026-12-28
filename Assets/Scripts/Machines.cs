@@ -117,7 +117,7 @@ public class Machine : MonoBehaviour
         if (Data.kind == Generator)
         {
             fuel -= dt;
-            if (fuel <= 0 && Game.I.Save.coal > 0) { Game.I.Save.coal--; fuel = 20 * Power; }
+            if (fuel <= 0 && Game.I.Save.coal > 0) { Game.I.Save.coal--; Meter.Add(Meter.Coal, -1); fuel = 20 * Power; }
             return;
         }
         float overclock = (1 + Game.I.Save.overclock * 0.15f) * (Modules.Has(Modules.Foreman) ? 1.3f : 1);
@@ -129,7 +129,8 @@ public class Machine : MonoBehaviour
             // Puxa combustível e cobre dos veios fundos: alimenta todo o resto.
             timer = 6;
             Game.I.Save.coal += 1 + Data.level;
-            if (++charges % 2 == 0) Game.I.Save.copper += 1 + Data.level;
+            Meter.Add(Meter.Coal, 1 + Data.level);
+            if (++charges % 2 == 0) { Game.I.Save.copper += 1 + Data.level; Meter.Add(Meter.Copper, 1 + Data.level); }
             art.Work(transform.position);
             Effects.Smoke(transform.position + Vector3.up * 1.6f);
             return;
@@ -142,7 +143,11 @@ public class Machine : MonoBehaviour
             if (Idle) return;
             save.coal -= 2;
             save.copper--;
-            save.alloy += Modules.Has(Modules.Alchemy) ? 2 : 1;
+            int made = Modules.Has(Modules.Alchemy) ? 2 : 1;
+            save.alloy += made;
+            Meter.Add(Meter.Coal, -2);
+            Meter.Add(Meter.Copper, -1);
+            Meter.Add(Meter.Alloy, made);
             art.Work(transform.position);
             Effects.Flash(transform.position + Vector3.up, new Color(1f, 0.6f, 0.2f), 4);
             return;
@@ -153,7 +158,10 @@ public class Machine : MonoBehaviour
             timer = 8;
             if (Game.I.Save.coal <= 0) return;
             Game.I.Save.coal--;
-            Game.I.Save.ore += Mathf.RoundToInt(15 * Power * Sector.Current.ValueMultiplier);
+            int sold = Mathf.RoundToInt(15 * Power * Sector.Current.ValueMultiplier);
+            Game.I.Save.ore += sold;
+            Meter.Add(Meter.Coal, -1);
+            Meter.Add(Meter.Ore, sold);
             Fire(transform.position + Vector3.up * 2.5f);
             return;
         }
@@ -197,6 +205,7 @@ public class Machine : MonoBehaviour
             Idle = Game.I.Save.coal <= 0;
             if (Idle) return;
             Game.I.Save.coal--;
+            Meter.Add(Meter.Coal, -1);
             charges = 14 + Data.level * 4;
         }
         Game.I.Feeding = this;

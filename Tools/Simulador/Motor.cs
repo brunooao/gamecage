@@ -472,7 +472,7 @@ namespace UnityEngine
         public static float HorizontalSlider(Rect r, float v, float a, float b) => v;
         public static void DrawTexture(Rect r, Texture t) { }
     }
-    public static class Application { public static string persistentDataPath; }
+    public static class Application { public static string persistentDataPath; public static bool isEditor; public static void Quit() {} }
     public static class JsonUtility
     {
         static readonly JsonSerializerOptions options = new JsonSerializerOptions { IncludeFields = true };

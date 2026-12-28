@@ -118,6 +118,7 @@ public class BeltItem : MonoBehaviour
     {
         int gain = Mathf.RoundToInt(Value * multiplier);
         Game.I.Save.ore += gain;
+        Meter.Add(Meter.Ore, gain);
         if (multiplier > 1) Game.I.Popup(transform.position, $"+{gain}", multiplier >= 2 ? new Color(1f, 0.4f, 0.8f) : Color.white);
         Value = 0;
         gameObject.SetActive(false);
