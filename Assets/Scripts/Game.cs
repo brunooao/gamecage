@@ -383,7 +383,7 @@ public partial class Game : MonoBehaviour
         Save.ore += 100 * Save.bossTier;
         string[] rewards = { "CANHÃO DE PULSO OBTIDO (tecla V)", "IMPACTO OBTIDO (Ctrl no ar)", "PLANADOR OBTIDO (segure Espaço)", "DASH DUPLO OBTIDO",
             "O ABISMO SE ABRIU", "A FORNALHA SE ABRIU", "O CORAÇÃO SE ABRIU", "GUARDIÃO DESTRUÍDO" };
-        Banner(rewards[Mathf.Min(Save.bossTier, rewards.Length) - 1]);
+        Banner(Save.bossTier > Sector.All.Length ? $"PROFUNDIDADE +{Sector.Endless} SE ABRIU" : rewards[Save.bossTier - 1]);
         Sound.Boom();
         Boss = null;
         if (Save.bossTier == Sector.All.Length) { won = true; Lock(false); }

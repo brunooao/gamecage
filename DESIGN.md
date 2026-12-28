@@ -77,3 +77,9 @@ Robô: 55 min de mineração mínima, sem contar ligas, combate nem exploração
 ## Grutas (27/12)
 Nove vazios fechados por mina: cristais, fungos e ninhos. Abrem quando um bloco da parede quebra.
 O ninho tem um casulo que solta vermes até ser destruído; dá minério, carvão, cobre e ligas.
+
+## Profundidades sem fim
+Depois do oitavo guardião o Coração continua: cada vitória deixa os blocos 25% mais duros (sobre a base), o minério mais valioso e pede mais ligas.
+
+## Medidor de automação
+O painel à esquerda mostra o saldo do último minuto de minério, carvão, cobre e ligas vindos das máquinas.

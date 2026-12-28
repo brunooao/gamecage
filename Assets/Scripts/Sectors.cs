@@ -29,5 +29,25 @@ public class Sector
     };
 
     public static int Index => Mathf.Min(Game.I.Save.bossTier, All.Length - 1);
-    public static Sector Current => All[Index];
+    // Depois do último guardião o Coração continua, cada vez mais duro e mais valioso.
+    public static int Endless => Mathf.Max(0, Game.I.Save.bossTier - All.Length + 1);
+
+    static Sector deep;
+    static int deepLevel;
+
+    public static Sector Current
+    {
+        get
+        {
+            int level = Endless;
+            if (level == 0) return All[Index];
+            if (deep == null || deepLevel != level)
+            {
+                var last = All[All.Length - 1];
+                deep = new Sector($"{last.Name} +{level}", last.Fog, last.Hardness * (1 + 0.25f * level), last.ValueMultiplier + level, last.Ore, last.Quota, last.Alloy + 10 * level);
+                deepLevel = level;
+            }
+            return deep;
+        }
+    }
 }

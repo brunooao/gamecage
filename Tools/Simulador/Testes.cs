@@ -106,6 +106,7 @@ public static partial class Testes
         Automation();
         Foundry();
         Grottoes();
+        EndlessDepths();
         Persistence();
         Load();
         Vaults();
@@ -335,6 +336,21 @@ public static partial class Testes
         world.Build();
         Sim.Run(0.2f);
         Sim.Check(UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).Length == 0, "mina nova começa sem casulos à solta");
+    }
+
+    static void EndlessDepths()
+    {
+        Console.WriteLine("Profundidades sem fim");
+        Fresh();
+        var save = Game.I.Save;
+        save.bossTier = Sector.All.Length - 1;
+        var last = Sector.Current;
+        save.bossTier = Sector.All.Length + 2;
+        var deep = Sector.Current;
+        Sim.Check(deep.Hardness > last.Hardness && deep.ValueMultiplier > last.ValueMultiplier && deep.Alloy > last.Alloy && deep.Ore == last.Ore, $"depois do fim o setor fica mais duro e mais valioso ({deep.Name})");
+        typeof(Game).GetMethod("NewMine", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Game.I, null);
+        Sim.Run(1);
+        Sim.Check(Game.I.World.OresNear(Vector3.zero, 999).Count(o => o.type.Name == deep.Ore) >= deep.Quota, "a mina do fundo sem fim comporta o objetivo");
     }
 
     static void Persistence()

@@ -155,8 +155,8 @@ public partial class Game
             GUI.DrawTexture(new Rect(W / 2 - 320, H * 0.22f - 50 + bob, 640, 168), logo);
         }
         else Write(new Rect(0, H * 0.22f, W, 90), won ? "NÚCLEO PARTIDO" : "CORE BREAKER", huge, Accent);
-        string line = won ? $"Tempo total: {(int)(Save.playSeconds / 60)} min"
-            : Save.playSeconds > 0 ? $"Setor {Sector.Index + 1}: {Sector.Current.Name}  ·  {(int)(Save.playSeconds / 60)} min jogados" : "Cave fundo. Fique mais forte. Parta o núcleo.";
+        string line = won ? $"Tempo total: {(int)(Save.playSeconds / 60)} min  ·  o Coração continua, cada vez mais fundo"
+            : Save.playSeconds > 0 ? $"Setor {Sector.Index + 1 + Sector.Endless}: {Sector.Current.Name}  ·  {(int)(Save.playSeconds / 60)} min jogados" : "Cave fundo. Fique mais forte. Parta o núcleo.";
         Write(new Rect(0, H * 0.22f + 90, W, 30), line, center, Soft);
         QuitButton(H * 0.62f + 72);
         if (!Button(W / 2 - 130, H * 0.62f, 260, 56, won ? "CONTINUAR" : Save.playSeconds > 0 ? "CONTINUAR ESCAVANDO" : "JOGAR")) return;

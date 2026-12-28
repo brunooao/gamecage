@@ -8,6 +8,10 @@
 
 5. Na primeira abertura o Unity importa as texturas e muda para cor linear (pode levar um minuto).
 
+## Gerar o .exe (Windows)
+Depois que o jogo rodar no editor, saia do Play e use o menu **GameCage > Gerar jogo para Windows**.
+O executável sai em `Build/CoreBreaker.exe` (leve a pasta `Build` inteira se for copiar). Ainda não testado num Unity de verdade.
+
 ## Se não rodar
 - Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
 - Tela rosa: erro de shader. Mande a mensagem do Console.

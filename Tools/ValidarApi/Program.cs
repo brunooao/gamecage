@@ -25,7 +25,8 @@ class P
             // Confirma que os tipos vêm mesmo das fontes do Unity.
             var probe = comp.GetTypeByMetadataName("UnityEngine.CharacterController");
             // O script de editor é conferido à parte, com as fontes do editor.
-            var editorSources = Directory.EnumerateFiles(args[0] + "/Editor/Mono", "*.cs", SearchOption.AllDirectories).Select(Parse);
+            var editorSources = new[] { "/Editor/Mono", "/Modules/BuildReportingEditor/Managed" }
+                .SelectMany(d => Directory.EnumerateFiles(args[0] + d, "*.cs", SearchOption.AllDirectories)).Select(Parse);
             var setup = Directory.GetFiles(Path.Combine(args[2], "Assets/Editor"), "*.cs").Select(Parse).ToList();
             var editorComp = comp.AddSyntaxTrees(editorSources.Concat(setup));
             errors.AddRange(setup.SelectMany(t => editorComp.GetSemanticModel(t).GetDiagnostics()).Where(d => d.Severity == DiagnosticSeverity.Error));
