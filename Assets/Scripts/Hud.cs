@@ -302,7 +302,9 @@ public partial class Game
     {
         // Vida e recursos. A barra clara atrás mostra quanto acabou de ser perdido.
         float life = Player.Health / Player.MaxHealth;
-        ghost = ghost < life ? life : Mathf.MoveTowards(ghost, life, Time.deltaTime * 0.25f);
+        // OnGUI roda várias vezes por quadro: só anima na passada de desenho.
+        if (Event.current.type == EventType.Repaint)
+            ghost = ghost < life ? life : Mathf.MoveTowards(ghost, life, Time.deltaTime * 0.25f);
         if (Save.ore > shownOre) orePunch = Time.time + 0.18f;
         shownOre = Save.ore;
         float punch = Mathf.Max(0, orePunch - Time.time) * 40;

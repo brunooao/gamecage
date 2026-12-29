@@ -12,13 +12,16 @@ public class ViewModel : MonoBehaviour
     float stride, kick, dip, fall, swap = 1, spin;
     bool wasCannon, wasGrounded = true;
 
+    // A ferramenta é encolhida em direção à câmera: na tela fica igual, mas não atravessa paredes.
+    const float Shrink = 0.5f;
     static readonly Vector3 Rest = new Vector3(0.23f, -0.19f, 0.5f);
 
     public static ViewModel Create(Transform camera)
     {
         var root = new GameObject("Ferramenta").transform;
         root.SetParent(camera, false);
-        root.localPosition = Rest;
+        root.localPosition = Rest * Shrink;
+        root.localScale = Vector3.one * Shrink;
         var view = root.gameObject.AddComponent<ViewModel>();
         view.laser = Models.Tool(root);
         view.cannon = Models.Cannon(root);
@@ -85,7 +88,7 @@ public class ViewModel : MonoBehaviour
         if (running) offset += new Vector3(-0.04f, -0.05f, -0.03f);
         if (player.Sliding) offset += new Vector3(-0.03f, -0.02f, 0);
         if (player.Overheated) offset += Random.insideUnitSphere * 0.004f;
-        transform.localPosition = Vector3.Lerp(transform.localPosition, Rest + offset, 22 * dt);
+        transform.localPosition = Vector3.Lerp(transform.localPosition, (Rest + offset) * Shrink, 22 * dt);
 
         var tilt = Quaternion.Euler(
             -kick * (player.Cannon ? 22 : 4) + sway.y * 160 + (running ? 14 : 0) + lower * 120,

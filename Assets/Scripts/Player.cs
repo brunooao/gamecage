@@ -94,7 +94,7 @@ public class Player : MonoBehaviour
         body.enabled = false;
         transform.position = new Vector3(0, 2, -World.Size / 2f - 2);
         body.enabled = true;
-        velocity = Vector3.zero;
+        velocity = pull = Vector3.zero;
         hooked = false;
         slamming = false;
         sliding = false;
@@ -107,7 +107,9 @@ public class Player : MonoBehaviour
     public void Shake(float amount) => shake = Mathf.Max(shake, amount);
 
     // Puxão do guardião: move sem mexer na velocidade, então dá para lutar contra.
-    public void Drag(Vector3 motion) => body.Move(motion);
+    // Entra no mesmo Move do resto: um Move só na horizontal faria o jogo achar que o jogador está no ar.
+    Vector3 pull;
+    public void Drag(Vector3 motion) => pull += motion;
 
     public void Hurt(float damage)
     {
@@ -252,7 +254,8 @@ public class Player : MonoBehaviour
         if (slamming) velocity = new Vector3(0, -34, 0);
         var carrier = grounded ? Belts.At(transform.position + Vector3.down * 0.7f) : null;
         if (carrier) body.Move(Belts.Directions[carrier.Data.direction] * (carrier.Powered ? 6 : 3) * dt);
-        var flags = body.Move(velocity * dt);
+        var flags = body.Move(velocity * dt + pull);
+        pull = Vector3.zero;
         if (slamming && (flags & CollisionFlags.Below) != 0) Slam();
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0;
         if ((flags & CollisionFlags.Sides) != 0) { velocity.x = body.velocity.x; velocity.z = body.velocity.z; }

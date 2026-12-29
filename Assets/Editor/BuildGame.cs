@@ -26,6 +26,11 @@ public static class BuildGame
         Directory.CreateDirectory("Assets/Scenes");
         EditorSceneManager.SaveScene(scene, ScenePath);
 
+        // As cópias para instanciamento só entram no build se algum material salvo as usar.
+        const string instancing = "Assets/Resources/Instancing.mat";
+        if (!AssetDatabase.LoadAssetAtPath<Material>(instancing))
+            AssetDatabase.CreateAsset(new Material(Resources.Load<Shader>("Flat")) { enableInstancing = true }, instancing);
+
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { ScenePath },

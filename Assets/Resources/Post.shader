@@ -102,7 +102,7 @@ Shader "CoreBreaker/Post" {
   }
 
   float4 combine(V i) : SV_Target {
-    float3 c = tex2D(_MainTex, i.uv).rgb * tex2D(_AO, i.uv).r + tex2D(_Bloom, i.uv).rgb * 0.7 + tex2D(_Volume, i.screen).rgb;
+    float3 c = tex2D(_MainTex, i.uv).rgb * tex2D(_AO, i.uv).r + tex2D(_Bloom, i.uv).rgb * 0.7 + tex2D(_Volume, i.uv).rgb;
     c *= 1.12;
     c = saturate((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14));
     // Sombras um pouco azuladas, luzes quentes, mais saturação.

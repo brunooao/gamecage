@@ -429,7 +429,12 @@ namespace UnityEngine
     public class Light : Behaviour { public LightType type; public LightShadows shadows; public float intensity, range, spotAngle; public Color color; }
     public enum LightType { Directional, Spot, Point }
     public enum LightShadows { Soft }
-    public static class RenderSettings { public static Rendering.AmbientMode ambientMode; public static Color ambientLight, fogColor; public static bool fog; public static Material skybox; public static FogMode fogMode; public static float fogDensity; }
+    public enum CubemapFace { PositiveX, NegativeX, PositiveY, NegativeY, PositiveZ, NegativeZ }
+    public enum TextureFormat { RGBA32 }
+    public class Cubemap : Texture { public Cubemap(int size, TextureFormat format, bool mips) { } public void SetPixel(CubemapFace face, int x, int y, Color c) { } public void Apply() { } }
+    public enum EventType { Repaint, Layout }
+    public class Event { public static Event current = new Event(); public EventType type = EventType.Repaint; }
+    public static class RenderSettings { public static Rendering.DefaultReflectionMode defaultReflectionMode; public static Texture customReflectionTexture; public static Rendering.AmbientMode ambientMode; public static Color ambientLight, fogColor; public static bool fog; public static Material skybox; public static FogMode fogMode; public static float fogDensity; }
     public enum FogMode { Exponential }
     public class AudioListener : Behaviour { public static float volume = 1; }
     public static class PlayerPrefs
@@ -503,4 +508,4 @@ namespace UnityEngine
     }
 }
 
-namespace UnityEngine.Rendering { public enum AmbientMode { Flat } public enum ShadowCastingMode { Off, On } }
+namespace UnityEngine.Rendering { public enum DefaultReflectionMode { Skybox, Custom } public enum AmbientMode { Flat } public enum ShadowCastingMode { Off, On } }

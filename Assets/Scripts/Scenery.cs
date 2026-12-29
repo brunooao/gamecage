@@ -11,6 +11,29 @@ public static class Scenery
         if (!sky) return;
         sky.color = color;
         RenderSettings.skybox = sky;
+        Reflect(color);
+    }
+
+    static Cubemap reflection;
+
+    // A cena não tem iluminação pré-calculada: sem um reflexo próprio, o metal sai quase preto.
+    static void Reflect(Color fog)
+    {
+        const int size = 16;
+        if (!reflection) reflection = new Cubemap(size, TextureFormat.RGBA32, true);
+        var sides = new[] { CubemapFace.PositiveX, CubemapFace.NegativeX, CubemapFace.PositiveY, CubemapFace.NegativeY, CubemapFace.PositiveZ, CubemapFace.NegativeZ };
+        var sky = new Color(0.45f, 0.5f, 0.6f);
+        foreach (var face in sides)
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    // Claro em cima, escuro embaixo, com a cor do setor.
+                    float height = face == CubemapFace.PositiveY ? 1 : face == CubemapFace.NegativeY ? 0 : 1 - y / (size - 1f);
+                    reflection.SetPixel(face, x, y, Color.Lerp(fog * 2, sky, height * height));
+                }
+        reflection.Apply();
+        RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
+        RenderSettings.customReflectionTexture = reflection;
     }
 
     public static void Build(Transform parent, float half)
