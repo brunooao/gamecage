@@ -1,13 +1,26 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Alvo que fica aceso por alguns segundos depois de levar um tiro.
+// Alvo que fica aceso por alguns segundos depois de levar um tiro. Os dos enigmas mais
+// fundos avisam o cofre a cada tiro novo, e é ele que decide o que acende.
 public class Switch : MonoBehaviour
 {
     public float Duration, Lit;
+    public System.Action Struck;
+    float lastHit = -10;
 
     public void Activate()
     {
+        // O laser acerta várias vezes seguidas: só conta de novo depois de tirar a mira.
+        bool fresh = Time.time - lastHit > 0.4f;
+        lastHit = Time.time;
+        if (Struck != null)
+        {
+            if (!fresh) return;
+            Game.I.Sound.Click();
+            Struck();
+            return;
+        }
         if (Lit <= 0) Game.I.Sound.Click();
         Lit = Duration;
     }
@@ -30,7 +43,16 @@ public class Vault : MonoBehaviour
         "Três placas: máquinas são peso",
         "Três alvos: acenda todos antes que apaguem",
         "O último selo: placas e alvos juntos",
+        "Os alvos têm ordem: do menor para o maior",
+        "Cada alvo mexe em outros. Deixe os quatro acesos",
+        "Dois pesos e a ordem certa: do menor para o maior",
     };
+
+    const float Latched = 1e9f; // aceso até alguma regra apagar
+    int progress;
+
+    // Quais alvos cada tiro inverte, um bit por alvo.
+    static readonly int[] Wiring = { 0b0011, 0b0110, 0b0111, 0b1100 };
 
     public string Hint => Game.I.Save.vaultsOpened <= Sector.Index ? "COFRE: " + Hints[Mathf.Min(Sector.Index, Hints.Length - 1)] : "";
 
@@ -39,6 +61,7 @@ public class Vault : MonoBehaviour
         if (root) Destroy(root.gameObject);
         plates.Clear();
         switches.Clear();
+        progress = 0;
         built = Sector.Index;
         root = new GameObject("Peças do cofre").transform;
         root.SetParent(transform, false);
@@ -77,13 +100,58 @@ public class Vault : MonoBehaviour
                 Target(new Vector3(-17, 4, -17), 4);
                 Target(new Vector3(-17, 9, 17), 4);
                 break;
-            default:
+            case 4:
                 Tower(16, 16, 9);
                 Plate(new Vector3(14, 0, 13));
                 Target(new Vector3(-17, 9, 17), 5);
                 Target(new Vector3(-14, 6, -9), 5);
                 break;
+            case 5:
+                // Fora de ordem de posição, para o tamanho ser a única pista.
+                Ordered(new Vector3(17, 7, 17), 1.3f, 2);
+                Ordered(new Vector3(-17, 4, -17), 0.7f, 0);
+                Ordered(new Vector3(-17, 9, 17), 1.7f, 3);
+                Ordered(new Vector3(-14, 6, -9), 1f, 1);
+                break;
+            case 6:
+                Toggle(new Vector3(17, 7, 17), 0);
+                Toggle(new Vector3(-17, 4, -17), 1);
+                Toggle(new Vector3(-17, 9, 17), 2);
+                Toggle(new Vector3(-14, 6, -9), 3);
+                switches[1].target.Lit = Latched; // começa torto de propósito
+                break;
+            default:
+                Tower(16, 16, 10);
+                Plate(new Vector3(-15, 0, 14));
+                Ordered(new Vector3(-17, 9, 17), 1f, 1);
+                Ordered(new Vector3(17, 7, -17), 1.6f, 2);
+                Ordered(new Vector3(-14, 6, -9), 0.7f, 0);
+                break;
         }
+    }
+
+    // Só acende na sua vez; errar a ordem apaga tudo.
+    void Ordered(Vector3 position, float size, int turn)
+    {
+        var target = Target(position, Latched);
+        target.transform.localScale = Vector3.one * size;
+        target.Struck = () =>
+        {
+            if (target.Lit > 0) return;
+            if (turn == progress) { target.Lit = Latched; progress++; return; }
+            progress = 0;
+            foreach (var other in switches) other.target.Lit = 0;
+            Game.I.Announce("ORDEM ERRADA");
+        };
+    }
+
+    void Toggle(Vector3 position, int index)
+    {
+        Target(position, Latched).Struck = () =>
+        {
+            for (int i = 0; i < switches.Count; i++)
+                if ((Wiring[index] & (1 << i)) != 0) switches[i].target.Lit = switches[i].target.Lit > 0 ? 0 : Latched;
+        };
     }
 
     // Pilar com uma placa no topo.
@@ -99,12 +167,13 @@ public class Vault : MonoBehaviour
         plates.Add((position, view.GetComponent<Renderer>()));
     }
 
-    void Target(Vector3 position, float duration)
+    Switch Target(Vector3 position, float duration)
     {
         var view = Game.Shape(PrimitiveType.Sphere, position, Vector3.one * 1.1f, Color.red, 0.5f, root);
         var target = view.AddComponent<Switch>();
         target.Duration = duration;
         switches.Add((target, view.GetComponent<Renderer>()));
+        return target;
     }
 
     static bool Near(Vector3 thing, Vector3 plate) =>

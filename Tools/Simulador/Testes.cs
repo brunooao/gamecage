@@ -450,11 +450,12 @@ public static partial class Testes
     static void Vaults()
     {
         Console.WriteLine("Cofres");
-        for (int sector = 0; sector < 5; sector++)
+        for (int sector = 0; sector < 8; sector++)
         {
             Fresh();
             Sim.Rich();
             Game.I.Save.bossTier = sector;
+            Game.I.Save.vaultsOpened = sector;
             Game.I.World.Build();
             Sim.Run(0.2f);
             var vault = GameObject.all.Select(g => g.GetComponent<Vault>()).First(v => v);
@@ -477,12 +478,30 @@ public static partial class Testes
             Sim.Run(1);
             // Alvos: gira e atira em cada um.
             float taken = 0;
-            foreach (var target in switches)
+            // Ordem de tiro: por tamanho nos enigmas de sequência, 2º-3º-4º no de fiação.
+            var shots = sector == 6 ? new List<Switch> { switches[1], switches[2], switches[3] }
+                : sector == 5 || sector == 7 ? switches.OrderBy(t => t.transform.localScale.x).ToList() : switches;
+            if (sector == 5)
             {
+                // Começar pelo maior não pode acender nada.
                 Input.Mouse0 = true;
-                for (int i = 0; i < 40 && target.Lit <= 0; i++) { Sim.Aim(target.transform.position); Sim.Frame(); taken += Sim.Dt; }
+                for (int i = 0; i < 40; i++) { Sim.Aim(shots[shots.Count - 1].transform.position); Sim.Frame(); }
                 Input.Mouse0 = false;
+                Sim.Check(switches.All(t => t.Lit <= 0), "alvo fora da ordem não acende");
+                Sim.Run(1);
             }
+            // No último, os alvos ficam acesos: dá para atirar do meio e só depois subir na placa.
+            if (sector == 7) { Sim.Teleport(new Vector3(0, 1, -10)); Sim.Run(0.5f); }
+            foreach (var target in shots)
+            {
+                bool before = target.Lit > 0;
+                Input.Mouse0 = true;
+                for (int i = 0; i < 40 && (target.Lit > 0) == before; i++) { Sim.Aim(target.transform.position); Sim.Frame(); taken += Sim.Dt; }
+                Input.Mouse0 = false;
+                Sim.Run(0.5f);
+            }
+            if (sector == 7) Sim.Teleport(plates[plates.Count - 1] + Vector3.up * 1.2f);
+            Sim.Run(1);
             Sim.Run(0.2f);
             Sim.Check(Game.I.Save.vaultsOpened == sector + 1, $"cofre {sector + 1}: {plates.Count} placas, {switches.Count} alvos" + (placed ? "" : " (não deu para instalar máquina numa placa)"));
         }

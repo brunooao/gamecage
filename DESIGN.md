@@ -91,3 +91,8 @@ Na tela do Tab: seis pesquisas permanentes (16 níveis) pagas com minério, carv
 - 6º: varredura, um feixe rasteiro que dá a volta na arena. Pule.
 - 7º: chuva de meteoros em áreas marcadas, além da varredura.
 - 8º: colapso, que puxa para o centro e explode, além dos dois anteriores.
+
+## Cofres dos setores 6 a 8
+- 6º: quatro alvos em ordem de tamanho, do menor para o maior.
+- 7º: cada tiro inverte um conjunto de alvos; é preciso descobrir a fiação.
+- 8º: duas placas (máquina e jogador) e três alvos em ordem.
