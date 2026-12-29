@@ -3,8 +3,9 @@ using UnityEngine;
 [System.Serializable]
 public class MachineData
 {
-    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria, 4 = esteira, 5 = escavadeira, 6 = extrator, 7 = fundição
+    public int kind; // 0 = perfuratriz, 1 = torre, 2 = gerador, 3 = refinaria, 4 = esteira, 5 = escavadeira, 6 = extrator, 7 = fundição, 8 = tatu
     public int direction; // para onde a esteira leva (0 a 3)
+    public int lane; // Tatu: lado para onde avançam as faixas
     public int level; // melhorias compradas (0 a 2)
     public int spent; // minério gasto em melhorias, devolvido ao recolher
     public Vector3 position;
@@ -12,25 +13,25 @@ public class MachineData
 
 // O gerador queima carvão e dobra o ritmo das máquinas ao redor.
 // Perfuratriz cava para baixo; torre atira em inimigos. Ambas descem se o chão sumir.
-public class Machine : MonoBehaviour
+public partial class Machine : MonoBehaviour
 {
-    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4, Excavator = 5, Extractor = 6, Foundry = 7;
+    public const int Drill = 0, Turret = 1, Generator = 2, Refinery = 3, Belt = 4, Excavator = 5, Extractor = 6, Foundry = 7, Borer = 8;
     readonly Transform[] arrows = new Transform[3];
     public const int MaxLevel = 2;
     // 0 = sem limite. A pesquisa de Expansão industrial aumenta os limites.
     public static int Limit(int kind)
     {
-        int limit = kind == Extractor ? 6 : kind == Excavator || kind == Foundry ? 4 : 0;
+        int limit = kind == Extractor ? 6 : kind == Excavator || kind == Foundry ? 4 : kind == Borer ? 2 : 0;
         return limit == 0 ? 0 : limit + 2 * Research.Level(Research.Industry);
     }
 
-    public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery || kind == Excavator || kind == Foundry;
+    public static bool UsesCopper(int kind) => kind == Turret || kind == Refinery || kind == Excavator || kind == Foundry || kind == Borer;
     public static int UpgradeCost(int level) => 200 * (level + 1) * Sector.Current.ValueMultiplier;
     float Power => 1 + Data.level;
     public const float PowerRange = 14;
     public static readonly System.Collections.Generic.List<Machine> All = new System.Collections.Generic.List<Machine>();
-    public static readonly int[] Costs = { 120, 200, 150, 300, 10, 900, 500, 600 };
-    public static readonly int[] Materials = { 10, 10, 20, 15, 0, 40, 30, 30 }; // carvão, cobre, carvão, cobre, nada, cobre, carvão, cobre
+    public static readonly int[] Costs = { 120, 200, 150, 300, 10, 900, 500, 600, 1400 };
+    public static readonly int[] Materials = { 10, 10, 20, 15, 0, 40, 30, 30, 50 }; // carvão, cobre, carvão, cobre, nada, cobre, carvão, cobre
     public MachineData Data;
     float timer, beamTime, fuel;
     LineRenderer beam;
@@ -111,13 +112,14 @@ public class Machine : MonoBehaviour
                 arrows[i].localPosition = new Vector3(0, -0.05f, Mathf.Repeat(Time.time * speed + i / 3f, 1) - 0.5f);
             return;
         }
+        if (Data.kind == Borer) Crawl(dt);
         beamTime -= dt;
         if (beamTime <= 0) beam.enabled = false;
         bool powered = Powered;
 
         // A escavadeira fica apoiada nas bordas: não desce com o buraco.
         var hit = default(RaycastHit);
-        bool ground = Data.kind != Excavator && Settle(dt, out hit);
+        bool ground = Data.kind != Excavator && Data.kind != Borer && Settle(dt, out hit);
 
         if (Data.kind == Generator)
         {
@@ -129,6 +131,7 @@ public class Machine : MonoBehaviour
         timer -= (powered ? dt * 2 : dt) * (1 + Data.level * 0.5f) * overclock;
         if (timer > 0) return;
         if (Data.kind == Excavator) { Excavate(); return; }
+        if (Data.kind == Borer) { Bore(); return; }
         if (Data.kind == Extractor)
         {
             // Puxa combustível e cobre dos veios fundos: alimenta todo o resto.

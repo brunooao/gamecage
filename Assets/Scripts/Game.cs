@@ -145,6 +145,7 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceExcavator) Place(Machine.Excavator);
         if (Controls.PlaceExtractor) Place(Machine.Extractor);
         if (Controls.PlaceFoundry) Place(Machine.Foundry);
+        if (Controls.PlaceBorer) Place(Machine.Borer);
         if (Controls.Improve) Improve();
         if (Controls.PlaceBelt) Place(Machine.Belt);
         else if (Controls.BeltHeld) Place(Machine.Belt, true);
@@ -230,6 +231,7 @@ public partial class Game : MonoBehaviour
         if (inPit || kind == Machine.Belt) point = Belts.Snap(point);
         // A escavadeira cava: só na mina. O extrator precisa de rocha firme: só fora dela.
         if (kind == Machine.Excavator && !inPit) { Banner("A ESCAVADEIRA SÓ FUNCIONA SOBRE A MINA"); return; }
+        if (kind == Machine.Borer && !inPit) { Banner("O TATU SÓ FUNCIONA SOBRE A MINA"); return; }
         if (kind == Machine.Extractor && inPit) { Banner("O EXTRATOR VAI FORA DA MINA, EM CHÃO FIRME"); return; }
         // Limite das máquinas que produzem sozinhas: sem isso, o fim do jogo virava spam.
         if (Machine.Limit(kind) > 0)

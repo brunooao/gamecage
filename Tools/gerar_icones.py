@@ -90,6 +90,13 @@ def foundry(d):
     poly(d, [(256, 310), (305, 390), (280, 440), (232, 440), (208, 390)], YELLOW, 8)
 
 
+def borer(d):
+    rect(d, (90, 300, 390, 400), (60, 66, 84, 255), radius=40)
+    for i in range(3):
+        rect(d, (110 + i * 80, 170 - i * 8, 200 + i * 80, 300), (170, 120, 255, 255), radius=30)
+    poly(d, [(330, 150), (470, 235), (330, 320)], (205, 212, 230, 255))
+
+
 def alloy(d):
     poly(d, [(130, 180), (400, 180), (470, 350), (60, 350)], (255, 120, 70))
     poly(d, [(60, 350), (470, 350), (440, 420), (90, 420)], (175, 60, 45))
@@ -172,7 +179,7 @@ def heart(d):
 
 def icons():
     for name, paint in dict(perfuratriz=drill, torre=turret, gerador=generator, refinaria=refinery, esteira=belt,
-                            escavadeira=excavator, extrator=extractor, fundicao=foundry, liga=alloy,
+                            escavadeira=excavator, extrator=extractor, fundicao=foundry, tatu=borer, liga=alloy,
                             carga=bomb, scanner=scanner, kit=kit, arma=weapon, minerio=ore, carvao=coal,
                             cobre=copper, vida=heart).items():
         image = Image.new("RGBA", (N, N))

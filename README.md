@@ -29,6 +29,7 @@ céu do setor, minérios que iluminam a caverna e cor linear (ajustada sozinha a
 | Escavadeira (900 + 40 cobre): sobre a mina, cava sozinha uma área 3x3; gasta carvão | 6 |
 | Extrator (500 + 30 carvão): fora da mina, produz carvão e cobre | 7 |
 | Fundição (600 + 30 cobre): 2 carvão + 1 cobre viram 1 liga; os guardiões do setor 2 em diante exigem ligas | 8 |
+| Tatu (1400 + 50 cobre): tuneladora que cava a camada em vaivém e desce sozinha; queima carvão | 9 |
 | Melhorar máquina próxima (até 2 vezes) | U |
 | Recolher máquina próxima (devolve o custo) | X |
 | Carga sísmica (recarrega em 10 s) | F |

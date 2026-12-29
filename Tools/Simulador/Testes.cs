@@ -108,6 +108,7 @@ public static partial class Testes
         Grottoes();
         BossSpecials();
         Laboratory();
+        BorerMachine();
         EndlessDepths();
         Persistence();
         Load();
@@ -367,6 +368,52 @@ public static partial class Testes
         Game.I.Boss = null;
         Sim.Run(3);
         Sim.Check(UnityEngine.Object.FindObjectsByType<Danger>(FindObjectsSortMode.None).Length == 0, "meteoros não ficam para trás");
+    }
+
+    static void BorerMachine()
+    {
+        Console.WriteLine("Tatu");
+        Fresh();
+        Sim.Rich();
+        var save = Game.I.Save;
+        save.laser = 8;
+        Sim.Teleport(new Vector3(0.5f, 1.2f, -2.5f));
+        Sim.Aim(new Vector3(0.5f, 0, 0.5f));
+        Sim.Run(0.2f);
+        Sim.Aim(new Vector3(0.5f, 0, 0.5f));
+        Sim.Frame();
+        Sim.Press(KeyCode.Alpha9);
+        var tatu = Machine.All.FirstOrDefault(m => m.Data.kind == Machine.Borer);
+        Sim.Check(tatu, "instalar o Tatu sobre a mina");
+        if (!tatu) return;
+        Sim.Teleport(new Vector3(0, 1, -15));
+        var start = tatu.Data.position;
+        int coal = save.coal;
+        Sim.Run(20);
+        Sim.Check(Vector3.Distance(start, tatu.Data.position) > 3 && save.coal < coal, $"anda cavando e queima carvão (andou {Vector3.Distance(start, tatu.Data.position):0.0})");
+        // A primeira passada começa no meio; depois da volta completa a camada de cima tem de estar limpa.
+        bool inside = true;
+        for (int i = 0; i < 300 && tatu.Data.position.y > start.y - 1.5f; i++)
+        {
+            save.coal = 999;
+            Sim.Run(10);
+            inside &= Mathf.Abs(tatu.Data.position.x) < World.Size / 2 && Mathf.Abs(tatu.Data.position.z) < World.Size / 2;
+        }
+        Sim.Check(tatu.Data.position.y < start.y - 1.5f && inside, $"termina as camadas e desce (y {tatu.Data.position.y:0.0})");
+        int left = 0;
+        for (int x = 0; x < World.Size; x++)
+            for (int z = 0; z < World.Size; z++)
+                if (Game.I.World.Has(new Vector3Int(x, 0, z))) left++;
+        Sim.Check(left <= World.Size, $"a primeira camada ficou limpa (sobraram {left})");
+        save.coal = 999;
+        Game.I.World.Build();
+        Sim.Run(2);
+        Sim.Check(tatu.Data.position.y > -0.5f, $"numa mina nova ele volta para a superfície (y {tatu.Data.position.y:0.0})");
+        save.coal = 0;
+        Sim.Run(30);
+        var stopped = tatu.Data.position;
+        Sim.Run(5);
+        Sim.Check(tatu.Idle && tatu.Data.position.Equals(stopped), "sem carvão ele para");
     }
 
     static void Laboratory()

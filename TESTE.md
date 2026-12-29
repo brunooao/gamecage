@@ -21,6 +21,9 @@ O executável sai em `Build/CoreBreaker.exe` (leve a pasta `Build` inteira se fo
 ## Cofres 6 a 8 (mais tarde)
 - A dica basta para entender o enigma sem explicação? Os tamanhos dos alvos são fáceis de distinguir?
 
+## Tatu (tecla 9)
+- Ele ajuda na mineração ou tira a graça dela? O preço e o consumo de carvão parecem justos?
+
 ## Se não rodar
 - Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
 - Tela rosa: erro de shader. Mande a mensagem do Console.

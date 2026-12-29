@@ -205,11 +205,14 @@ public partial class World : MonoBehaviour
             Expose(new Vector3Int(x, 0, z));
     }
 
-    static bool Inside(Vector3Int p) => p.x >= 0 && p.x < Size && p.y >= 0 && p.y < Depth && p.z >= 0 && p.z < Size;
+    public static bool Inside(Vector3Int p) => p.x >= 0 && p.x < Size && p.y >= 0 && p.y < Depth && p.z >= 0 && p.z < Size;
 
     Cell Get(Vector3Int p) => Inside(p) ? cells[p.x, p.y, p.z] : null;
 
     static Vector3 Position(Vector3Int p) => new Vector3(p.x - Size / 2f + 0.5f, -p.y - 0.5f, p.z - Size / 2f + 0.5f);
+    public static Vector3 CellPosition(Vector3Int p) => Position(p);
+    public static Vector3Int CellAt(Vector3 position) => new Vector3Int(Mathf.FloorToInt(position.x + Size / 2f), Mathf.FloorToInt(-position.y), Mathf.FloorToInt(position.z + Size / 2f));
+    public bool Has(Vector3Int p) => Get(p) != null && Get(p).Health > 0;
 
     void Expose(Vector3Int p)
     {

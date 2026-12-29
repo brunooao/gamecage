@@ -39,6 +39,7 @@ public static class Controls
     public static bool PlaceExcavator => K.digit6Key.wasPressedThisFrame;
     public static bool PlaceExtractor => K.digit7Key.wasPressedThisFrame;
     public static bool PlaceFoundry => K.digit8Key.wasPressedThisFrame;
+    public static bool PlaceBorer => K.digit9Key.wasPressedThisFrame;
     public static bool BeltHeld => K.digit5Key.isPressed;
 #else
     public static Vector2 Move => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
@@ -70,6 +71,7 @@ public static class Controls
     public static bool PlaceExcavator => Input.GetKeyDown(KeyCode.Alpha6);
     public static bool PlaceExtractor => Input.GetKeyDown(KeyCode.Alpha7);
     public static bool PlaceFoundry => Input.GetKeyDown(KeyCode.Alpha8);
+    public static bool PlaceBorer => Input.GetKeyDown(KeyCode.Alpha9);
     public static bool BeltHeld => Input.GetKey(KeyCode.Alpha5);
 #endif
 }

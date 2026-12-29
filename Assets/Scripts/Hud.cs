@@ -176,7 +176,7 @@ public partial class Game
     {
         "WASD andar · Shift correr · Espaço pular (duas vezes)", "Ctrl ou C deslizar · Q dash · corra junto à parede",
         "Botão esquerdo atirar · direito gancho", "V trocar arma · F carga sísmica · E scanner · H kit",
-        "1 broca · 2 torre · 3 gerador · 4 refino · 5 esteira · 6 escava · 7 extrai · 8 fundição", "U melhorar máquina · X recolher",
+        "1 broca · 2 torre · 3 gerador · 4 refino · 5 esteira · 6 escava · 7 extrai · 8 fundição", "9 tatu · U melhorar máquina · X recolher",
         "B invocar boss · R voltar ao topo · Tab upgrades",
     };
 
@@ -391,11 +391,11 @@ public partial class Game
         if (nearby && nearby.Data.level >= Machine.MaxLevel) nearby = null;
 
         // Barra de ferramentas: ícone, tecla e custo ou recarga.
-        string[] art = { "perfuratriz", "torre", "gerador", "refinaria", "esteira", "escavadeira", "extrator", "fundicao", "carga", "scanner", "kit", "arma" };
-        string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "F", "E", "H", "V" };
+        string[] art = { "perfuratriz", "torre", "gerador", "refinaria", "esteira", "escavadeira", "extrator", "fundicao", "tatu", "carga", "scanner", "kit", "arma" };
+        string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "F", "E", "H", "V" };
         string[] notes =
         {
-            "120 + 10 carvão", "200 + 10 cobre", "150 + 20 carvão", "300 + 15 cobre", "10", "900 + 40 cobre", "500 + 30 carvão", "600 + 30 cobre",
+            "120 + 10 carvão", "200 + 10 cobre", "150 + 20 carvão", "300 + 15 cobre", "10", "900 + 40 cobre", "500 + 30 carvão", "600 + 30 cobre", "1400 + 50 cobre",
             bombCooldown > 0 ? $"{bombCooldown:0} s" : "pronta", scanCooldown > 0 ? $"{scanCooldown:0} s" : "pronto",
             "40 + 3 carvão", Save.bossTier > 0 ? (Player.Cannon ? "canhão" : "laser") : "1º guardião",
         };
@@ -403,7 +403,7 @@ public partial class Game
         {
             Save.ore >= 120 && Save.coal >= 10, Save.ore >= 200 && Save.copper >= 10, Save.ore >= 150 && Save.coal >= 20,
             Save.ore >= 300 && Save.copper >= 15, Save.ore >= 10,
-            Save.ore >= 900 && Save.copper >= 40, Save.ore >= 500 && Save.coal >= 30, Save.ore >= 600 && Save.copper >= 30, bombCooldown <= 0, scanCooldown <= 0,
+            Save.ore >= 900 && Save.copper >= 40, Save.ore >= 500 && Save.coal >= 30, Save.ore >= 600 && Save.copper >= 30, Save.ore >= 1400 && Save.copper >= 50, bombCooldown <= 0, scanCooldown <= 0,
             Save.ore >= 40 && Save.coal >= 3, Save.bossTier > 0,
         };
         float step = Mathf.Min(112, (W - 16) / art.Length);

@@ -96,3 +96,6 @@ Na tela do Tab: seis pesquisas permanentes (16 níveis) pagas com minério, carv
 - 6º: quatro alvos em ordem de tamanho, do menor para o maior.
 - 7º: cada tiro inverte um conjunto de alvos; é preciso descobrir a fiação.
 - 8º: duas placas (máquina e jogador) e três alvos em ordem.
+
+## Tatu (tecla 9)
+Tuneladora sobre a mina: cava um corredor de dois blocos de altura em vaivém e, terminada a camada, desce um nível. Queima carvão. Limite 2 (mais com Expansão industrial).
