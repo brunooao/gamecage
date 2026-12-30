@@ -18,6 +18,8 @@ public static partial class Testes
             float time = 0;
             int mines = 1, earned = 0;
             var at = new Vector3(0, 0, 0);
+            float Hits() => new[] { 20, 45, 80, 130, 200 }[Math.Min(sector, 4)] * Sector.Current.Hardness * Progression.Toughness(Math.Min(sector, 4) * World.LayerHeight) / ((10 + save.laser * 6) * Progression.Mining);
+            float entry = Hits();
             while ((save.quotaOre < Sector.Current.Quota || Game.I.Charge < 1 || !save.heart) && time < 7200)
             {
                 var goal = !save.heart ? world.HeartTarget(at) : world.OresNear(at, 60).Where(o => o.type.Name == Sector.Current.Ore)
@@ -51,10 +53,11 @@ public static partial class Testes
                 Buy(save);
             }
             total += time / 60;
-            Console.WriteLine($"        setor {sector + 1} {Sector.Current.Name}: {time / 60:0.0} min, {mines} mina(s), ganhou {earned}, laser {save.laser} raio {save.radius} vida {save.health}");
+            Console.WriteLine($"        setor {sector + 1} {Sector.Current.Name}: {time / 60:0.0} min, {mines} mina(s), ganhou {earned}, tiros na rocha nova {entry:0.0} -> {Hits():0.0}, calib {save.calib}, laser {save.laser} raio {save.radius} vida {save.health}");
             save.bossTier++;
             save.quotaOre = 0;
             save.heart = false;
+            save.calib = 0;
             Game.I.Charge = 0;
             world.Build();
             UnityEngine.Object.Flush();
@@ -67,6 +70,7 @@ public static partial class Testes
     {
         while (true)
         {
+            if (Progression.CanCalibrate) { s.ore -= Progression.Cost; s.calib++; continue; }
             int laser = Game.Price(0, s.laser);
             int radius = s.radius < Game.Caps[1] ? Game.Price(1, s.radius) : int.MaxValue;
             int health = s.health < Game.Caps[4] ? Game.Price(4, s.health) * 2 : int.MaxValue;

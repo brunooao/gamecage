@@ -110,3 +110,10 @@ Geometria procedural (rochas, máquinas, cavernas), braços articulados em prime
 Um depósito 3x3x3 selado por setor, mais fundo a cada setor. Quatro âncoras, uma em cada quadrante, mantêm o selo.
 Rompidas as quatro, minerar 20 blocos do coração libera o guardião (junto de cota, carga e ligas).
 O HUD mostra distância e profundidade do próximo alvo. Robô: 58 min de mineração mínima; a meta de 5 a 10 h segue sem prova.
+
+## Curva em dente de serra (30/12, pedido do autor)
+Cada setor: começo pesado, aceleração com calibragem e loja, chefe, salto, e rocha nova mais dura.
+- Calibragem da broca (Tab): 4 níveis por setor, +35% cada, vale para jogador e máquinas. Recomeça na rocha nova.
+- Guardião vencido (permanente): +15% de mineração, +25% de velocidade das máquinas, além do módulo e da habilidade.
+- Camadas já conhecidas ficam moles (x0,35); a rocha do setor resiste (x3; Crosta x2). Máquinas cavam x1,7.
+Robô, tiros por bloco na rocha nova (entrada -> saída): S1 4,0->0,2; S4 9,3->3,3; S8 22,6->6,5. Total 53 min sem automação.

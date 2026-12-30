@@ -479,11 +479,20 @@ public partial class Game
             bool maxed = levels[i] >= Caps[i];
             GUI.enabled = !maxed && Save.ore >= cost;
             string price = maxed ? "MÁXIMO" : cost.ToString();
-            if (Button(x + 30, y + 86 + i * 58, 460, 50, $"{Names[i]}  nv {levels[i]}  ·  {price}\n{Hints[i]}")) Buy(i, cost);
+            if (Button(x + 30, y + 86 + i * 50, 460, 46, $"{Names[i]}  nv {levels[i]}  ·  {price}\n{Hints[i]}")) Buy(i, cost);
+        }
+        bool full = Save.calib >= Progression.CalibMax;
+        GUI.enabled = Progression.CanCalibrate;
+        if (Button(x + 30, y + 336, 460, 46, $"Calibrar a broca para {Sector.Current.Name}  {Save.calib}/{Progression.CalibMax}  ·  {(full ? "MÁXIMO" : Progression.Cost.ToString())}\nVocê e as máquinas mineram 35% mais forte"))
+        {
+            Save.ore -= Progression.Cost;
+            Save.calib++;
+            Sound.Sting();
+            Persist();
         }
         int level = Save.overclock, alloy = 5 * (level + 1);
         GUI.enabled = level < 10 && Save.alloy >= alloy;
-        if (Button(x + 30, y + 376, 460, 50, $"Overclock das máquinas  nv {level}  ·  {(level < 10 ? alloy + " ligas" : "MÁXIMO")}\nTodas trabalham 15% mais rápido"))
+        if (Button(x + 30, y + 386, 460, 46, $"Overclock das máquinas  nv {level}  ·  {(level < 10 ? alloy + " ligas" : "MÁXIMO")}\nTodas trabalham 15% mais rápido"))
         {
             Save.alloy -= alloy;
             Save.overclock++;

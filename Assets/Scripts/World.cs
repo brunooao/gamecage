@@ -202,6 +202,11 @@ public partial class World : MonoBehaviour
         }
         PlaceHeart();
         for (int x = 0; x < Size; x++)
+        for (int y = 0; y < Depth; y++)
+        for (int z = 0; z < Size; z++)
+            if (cells[x, y, z] is Cell hard)
+                hard.Health = hard.MaxHealth *= Progression.Toughness(y);
+        for (int x = 0; x < Size; x++)
         for (int z = 0; z < Size; z++)
             Expose(new Vector3Int(x, 0, z));
     }
@@ -310,6 +315,7 @@ public partial class World : MonoBehaviour
     public void DamageAt(Vector3Int center, float amount, float radius, bool byPlayer, float splash = 1)
     {
         var broken = new Queue<Vector3Int>();
+        amount *= Progression.Mining * (byPlayer ? 1 : Progression.Automation);
         int r = Mathf.CeilToInt(radius);
         for (int x = -r; x <= r; x++)
         for (int y = -r; y <= r; y++)

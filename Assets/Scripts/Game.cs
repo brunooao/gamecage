@@ -11,6 +11,7 @@ public class SaveData
     public float playSeconds;
     public int quotaOre;
     public bool heart; // coração da jazida do setor já colhido
+    public int calib; // calibragem da broca para a rocha do setor atual
     public int coal, copper;
     public int modules;
     public bool choosing;
@@ -355,7 +356,9 @@ public partial class Game : MonoBehaviour
         }
         else
         {
+            bool couldCalibrate = Progression.CanCalibrate;
             Save.ore += gain;
+            if (!couldCalibrate && Progression.CanCalibrate) Banner("CALIBRAGEM DA BROCA DISPONÍVEL (Tab)");
             if (!byPlayer) Meter.Add(Meter.Ore, gain);
         }
         if (type.Ore && !belt) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
@@ -387,6 +390,7 @@ public partial class Game : MonoBehaviour
         offer = null;
         Save.quotaOre = 0;
         Save.heart = false;
+        Save.calib = 0;
         Save.ore += 100 * Save.bossTier;
         string[] rewards = { "CANHÃO DE PULSO OBTIDO (tecla V)", "IMPACTO OBTIDO (Ctrl no ar)", "PLANADOR OBTIDO (segure Espaço)", "DASH DUPLO OBTIDO",
             "O ABISMO SE ABRIU", "A FORNALHA SE ABRIU", "O CORAÇÃO SE ABRIU", "GUARDIÃO DESTRUÍDO" };

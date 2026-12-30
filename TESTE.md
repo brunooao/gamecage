@@ -83,3 +83,9 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 - [ ] O coração mirado antes das âncoras diz SELADO e não quebra.
 - [ ] Depois das quatro âncoras, minerar o coração libera o guardião.
 - [ ] Achar as âncoras é gostoso ou vira procura cansativa? Anotar o tempo por setor.
+
+## Curva de progressão
+- [ ] O começo de cada setor é pesado sem irritar; depois de calibrar, a diferença se sente na mão.
+- [ ] Depois do chefe, as camadas de cima desmancham e a rocha nova volta a pedir esforço.
+- [ ] Máquinas parecem valer o que custam.
+- [ ] Anotar o setor em que ficou repetitivo.

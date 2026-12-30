@@ -1,0 +1,27 @@
+using UnityEngine;
+
+// Curva em dente de serra: cada setor começa mais pesado, a calibragem da broca acelera,
+// e vencer o guardião dá um salto permanente antes da próxima rocha nova.
+public static class Progression
+{
+    public const int CalibMax = 4;
+    public const float CalibStep = 1.35f;
+    public const float Automation = 1.7f; // máquinas cavam firme, para valer a instalação
+    const float GuardianMining = 0.15f, GuardianMachines = 0.25f;
+    static readonly int[] CalibBase = { 60, 200, 600, 1500, 4000, 8000, 14000, 22000 };
+
+    static int Guardians => Mathf.Min(Game.I.Save.bossTier, Sector.All.Length);
+
+    public static float Mining => Mathf.Pow(CalibStep, Game.I.Save.calib) * (1 + GuardianMining * Guardians);
+    public static float Machines => 1 + GuardianMachines * Guardians;
+
+    public static int Cost => CalibBase[Sector.Index] * (int)Mathf.Pow(3, Game.I.Save.calib) * (1 + Sector.Endless);
+    public static bool CanCalibrate => Game.I.Save.calib < CalibMax && Game.I.Save.ore >= Cost;
+
+    // Rocha já conhecida (camadas acima da do setor) desmancha; a nova resiste.
+    public static float Toughness(int depth)
+    {
+        if (Sector.Index == 0) return 2f;
+        return depth / World.LayerHeight < Mathf.Min(Sector.Index, 4) ? 0.35f : 3f;
+    }
+}
