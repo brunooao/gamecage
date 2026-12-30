@@ -93,3 +93,6 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 ## Marcos de produção
 - [ ] A barra de marco aparece com a primeira entrega e dá vontade de instalar mais máquinas.
 - [ ] Os primeiros marcos chegam cedo o bastante.
+
+## Presente do guardião
+- [ ] Depois do chefe, dá para sentir que ficou bem mais forte.

@@ -55,6 +55,8 @@ public static partial class Testes
             total += time / 60;
             Console.WriteLine($"        setor {sector + 1} {Sector.Current.Name}: {time / 60:0.0} min, {mines} mina(s), ganhou {earned}, tiros na rocha nova {entry:0.0} -> {Hits():0.0}, calib {save.calib}, laser {save.laser} raio {save.radius} vida {save.health}");
             save.bossTier++;
+            save.laser += Progression.GiftLaser;
+            save.giftLaser += Progression.GiftLaser;
             save.quotaOre = 0;
             save.heart = false;
             save.calib = 0;
@@ -101,7 +103,7 @@ public static partial class Testes
         while (true)
         {
             if (Progression.CanCalibrate) { s.ore -= Progression.Cost; s.calib++; continue; }
-            int laser = Game.Price(0, s.laser);
+            int laser = Game.Price(0, s.laser - s.giftLaser);
             int radius = s.radius < Game.Caps[1] ? Game.Price(1, s.radius) : int.MaxValue;
             int health = s.health < Game.Caps[4] ? Game.Price(4, s.health) * 2 : int.MaxValue;
             int min = Math.Min(laser, Math.Min(radius, health));

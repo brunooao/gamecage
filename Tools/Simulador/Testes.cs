@@ -104,6 +104,7 @@ public static partial class Testes
         RelicHunt();
         DepositHeart();
         Milestones();
+        GuardianGift();
         Machines();
         Automation();
         Foundry();
@@ -315,6 +316,17 @@ public static partial class Testes
         Sim.Check(save.autoOre == 4500, "gasto de carvão não conta como produção");
         Sim.Boot();
         Sim.Check(Game.I.Save.autoOre == 4500, "a produção volta do save");
+    }
+
+    static void GuardianGift()
+    {
+        Console.WriteLine("Presente do guardião");
+        Fresh();
+        var save = Game.I.Save;
+        save.laser = 5;
+        int price = Game.Price(0, Progression.LaserPriceLevel);
+        Game.I.BossDefeated();
+        Sim.Check(save.laser == 5 + Progression.GiftLaser && Game.Price(0, Progression.LaserPriceLevel) == price, "laser sobe de graça sem encarecer a loja");
     }
 
     static void Automation()

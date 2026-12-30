@@ -250,10 +250,12 @@ public partial class Game
     void ModuleScreen()
     {
         if (offer == null) offer = Modules.Offer();
-        Window(620, 320, "ESCOLHA UM MÓDULO PERMANENTE", out float x, out float y);
+        Window(620, 390, "GUARDIÃO DERROTADO", out float x, out float y);
+        Write(new Rect(x + 30, y + 50, 560, 22), $"Laser +{Progression.GiftLaser} níveis  ·  mineração +15%  ·  máquinas +25%", center, Accent);
+        Write(new Rect(x + 30, y + 74, 560, 22), "Agora escolha um módulo permanente:", center, Soft);
         int chosen = -1;
         for (int i = 0; i < offer.Count; i++)
-            if (Button(x + 30, y + 70 + i * 74, 560, 62, Modules.Names[offer[i]])) chosen = offer[i];
+            if (Button(x + 30, y + 110 + i * 74, 560, 62, Modules.Names[offer[i]])) chosen = offer[i];
         if (chosen < 0 && offer.Count > 0) return;
         if (chosen >= 0) Save.modules |= 1 << chosen;
         Save.choosing = false;
@@ -486,7 +488,7 @@ public partial class Game
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
         for (int i = 0; i < Names.Length; i++)
         {
-            int cost = Price(i, levels[i]);
+            int cost = Price(i, i == 0 ? Progression.LaserPriceLevel : levels[i]);
             bool maxed = levels[i] >= Caps[i];
             GUI.enabled = !maxed && Save.ore >= cost;
             string price = maxed ? "MÁXIMO" : cost.ToString();

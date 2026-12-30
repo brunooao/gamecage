@@ -5,6 +5,7 @@ using UnityEngine;
 public static class Progression
 {
     public const int CalibMax = 4;
+    public const int GiftLaser = 3; // níveis de laser que cada guardião entrega de graça
     public const float CalibStep = 1.35f;
     public const float Automation = 1.7f; // máquinas cavam firme, para valer a instalação
     const float GuardianMining = 0.15f, GuardianMachines = 0.25f;
@@ -44,6 +45,9 @@ public static class Progression
         }
     }
 
+    // Os níveis presenteados não encarecem os próximos da loja.
+    public static int LaserPriceLevel => Mathf.Max(0, Game.I.Save.laser - Game.I.Save.giftLaser);
+
     public static int Cost => CalibBase[Sector.Index] * (int)Mathf.Pow(3, Game.I.Save.calib) * (1 + Sector.Endless);
     public static bool CanCalibrate => Game.I.Save.calib < CalibMax && Game.I.Save.ore >= Cost;
 
@@ -51,6 +55,6 @@ public static class Progression
     public static float Toughness(int depth)
     {
         if (Sector.Index == 0) return 2f;
-        return depth / World.LayerHeight < Mathf.Min(Sector.Index, 4) ? 0.35f : 3f;
+        return depth / World.LayerHeight < Mathf.Min(Sector.Index, 4) ? 0.35f : 3.8f;
     }
 }
