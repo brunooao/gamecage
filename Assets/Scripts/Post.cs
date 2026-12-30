@@ -38,6 +38,28 @@ public class Post : MonoBehaviour
         return count;
     }
 
+    const int ShadowLamps = 4;
+    readonly List<Light> shadowed = new List<Light>();
+    float nextShadows;
+
+    // No Ultra, as lâmpadas mais próximas também projetam sombra. Custa caro: só elas.
+    void LampShadows()
+    {
+        if (Time.unscaledTime < nextShadows) return;
+        nextShadows = Time.unscaledTime + 1;
+        foreach (var light in shadowed)
+            if (light) light.shadows = LightShadows.None;
+        shadowed.Clear();
+        if (GraphicsLevel.Current != GraphicsLevel.Ultra) return;
+        foreach (var light in near)
+        {
+            if (shadowed.Count == ShadowLamps) break;
+            if (!light || light.shadows != LightShadows.None) continue;
+            light.shadows = LightShadows.Soft;
+            shadowed.Add(light);
+        }
+    }
+
     void OnEnable() => GetComponent<Camera>().depthTextureMode = DepthTextureMode.DepthNormals;
 
     void OnRenderImage(RenderTexture source, RenderTexture destination)
@@ -48,7 +70,7 @@ public class Post : MonoBehaviour
         int w = Mathf.Max(1, source.width / 2), h = Mathf.Max(1, source.height / 2);
         var raw = RenderTexture.GetTemporary(w, h, 0);
         var soft = RenderTexture.GetTemporary(w, h, 0);
-        bool occlusion = GraphicsLevel.Current > GraphicsLevel.Low, haze = GraphicsLevel.Current == GraphicsLevel.High;
+        bool occlusion = GraphicsLevel.Current > GraphicsLevel.Low, haze = GraphicsLevel.Current >= GraphicsLevel.High;
         if (occlusion)
         {
             Graphics.Blit(source, raw, material, 4);
@@ -66,24 +88,25 @@ public class Post : MonoBehaviour
             Graphics.Blit(scatter, volume, material, 1);
         }
 
-        for (int i = 0; i < levels.Length; i++)
+        int mips = occlusion ? levels.Length : 3; // brilho mais curto no notebook
+        LampShadows();
+        for (int i = 0; i < mips; i++)
         {
             levels[i] = RenderTexture.GetTemporary(Mathf.Max(1, source.width >> (i + 1)), Mathf.Max(1, source.height >> (i + 1)), 0, source.format);
             Graphics.Blit(i == 0 ? source : levels[i - 1], levels[i], material, i == 0 ? 0 : 1);
         }
-        for (int i = levels.Length - 2; i >= 0; i--) Graphics.Blit(levels[i + 1], levels[i], material, 2);
+        for (int i = mips - 2; i >= 0; i--) Graphics.Blit(levels[i + 1], levels[i], material, 2);
         material.SetTexture("_Bloom", levels[0]);
         material.SetTexture("_AO", occlusion ? (Texture)soft : Texture2D.whiteTexture);
         material.SetFloat("_Grain", Time.unscaledTime % 10);
         material.SetTexture("_Volume", haze ? (Texture)volume : Texture2D.blackTexture);
         var graded = RenderTexture.GetTemporary(source.width, source.height, 0);
         Graphics.Blit(source, graded, material, 3);
-        if (occlusion) Graphics.Blit(graded, destination, material, 6);
-        else Graphics.Blit(graded, destination);
+        Graphics.Blit(graded, destination, material, 6); // FXAA: barato, vale em todos os níveis
         RenderTexture.ReleaseTemporary(graded);
         RenderTexture.ReleaseTemporary(scatter);
         RenderTexture.ReleaseTemporary(volume);
-        foreach (var level in levels) RenderTexture.ReleaseTemporary(level);
+        for (int i = 0; i < mips; i++) RenderTexture.ReleaseTemporary(levels[i]);
         RenderTexture.ReleaseTemporary(raw);
         RenderTexture.ReleaseTemporary(soft);
     }

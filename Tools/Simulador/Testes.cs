@@ -111,6 +111,7 @@ public static partial class Testes
         BorerMachine();
         EndlessDepths();
         CameraOptions();
+        GraphicsDetection();
         Persistence();
         Load();
         Vaults();
@@ -464,6 +465,18 @@ public static partial class Testes
         Game.I.Player.InvertY = false;
         PlayerPrefs.SetInt("invertY", 0);
         Sim.Press(KeyCode.Escape);
+    }
+
+    static void GraphicsDetection()
+    {
+        Console.WriteLine("Gráficos");
+        Sim.Check(GraphicsLevel.Detect("Intel(R) UHD Graphics 620", 8000) == GraphicsLevel.Low, "Intel integrado começa no Notebook");
+        Sim.Check(GraphicsLevel.Detect("AMD Radeon(TM) Graphics", 4000) == GraphicsLevel.Low, "AMD integrado começa no Notebook");
+        Sim.Check(GraphicsLevel.Detect("AMD Radeon 780M", 4000) == GraphicsLevel.Low, "Radeon 780M é integrada");
+        Sim.Check(GraphicsLevel.Detect("AMD Radeon RX 7800 XT", 16000) == GraphicsLevel.Ultra, "Radeon dedicada forte começa no Ultra");
+        Sim.Check(GraphicsLevel.Detect("NVIDIA GeForce RTX 5070", 11994) == GraphicsLevel.Ultra, "RTX 5070 começa no Ultra");
+        Sim.Check(GraphicsLevel.Detect("NVIDIA GeForce RTX 3060 Laptop GPU", 6000) == GraphicsLevel.High, "placa dedicada média começa no Altos");
+        Sim.Check(GraphicsLevel.Detect("Intel(R) Arc(TM) A770 Graphics", 16000) == GraphicsLevel.Ultra, "Arc dedicada não é tratada como integrada");
     }
 
     static void Persistence()

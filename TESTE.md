@@ -27,6 +27,11 @@ O executável sai em `Build/CoreBreaker.exe` (leve a pasta `Build` inteira se fo
 ## Conforto
 No menu Esc > **Mouse e câmera** dá para ajustar sensibilidade, campo de visão e inverter o mouse. Se sentir enjoo, aumente o campo de visão.
 
+## Gráficos
+O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **Notebook** em vídeo integrado. Dá para trocar no menu Esc, onde também aparece o FPS.
+- Na 5070: confira se o menu mostra Ultra. Se for um notebook com duas placas, deixe o Unity (ou o .exe) em "Alto desempenho" nas configurações de gráficos do Windows.
+- No notebook integrado: confira o FPS no nível Notebook. A redução de resolução só vale no .exe; no editor, escolha a resolução na janela Game.
+
 ## Se não rodar
 - Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
 - Tela rosa: erro de shader. Mande a mensagem do Console.

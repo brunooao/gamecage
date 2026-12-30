@@ -413,7 +413,7 @@ namespace UnityEngine
     public class Texture2D : Texture { public Texture2D() { } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } public static Texture2D blackTexture; public static Texture2D whiteTexture = new Texture2D(); }
     public static class Graphics { public static void Blit(Texture s, RenderTexture d) { } public static void Blit(Texture s, RenderTexture d, Material m, int pass) { } }
     public enum ShadowQuality { All, Disable }
-    public static class QualitySettings { public static ShadowQuality shadows; public static int pixelLightCount, antiAliasing; public static AnisotropicFiltering anisotropicFiltering; public static float shadowDistance; public static ShadowResolution shadowResolution; public static int shadowCascades; }
+    public static class QualitySettings { public static int globalTextureMipmapLimit, vSyncCount; public static ShadowQuality shadows; public static int pixelLightCount, antiAliasing; public static AnisotropicFiltering anisotropicFiltering; public static float shadowDistance; public static ShadowResolution shadowResolution; public static int shadowCascades; }
     public enum ShadowResolution { Low, VeryHigh, High }
     public static class Resources { public static T Load<T>(string p) where T : Object { var o = (T)Activator.CreateInstance(typeof(T)); o.name = p; return o; } }
     public class Camera : Behaviour
@@ -428,7 +428,7 @@ namespace UnityEngine
     public enum AnisotropicFiltering { ForceEnable }
     public class Light : Behaviour { public LightType type; public LightShadows shadows; public float intensity, range, spotAngle; public Color color; }
     public enum LightType { Directional, Spot, Point }
-    public enum LightShadows { Soft }
+    public enum LightShadows { None, Soft }
     public enum CubemapFace { PositiveX, NegativeX, PositiveY, NegativeY, PositiveZ, NegativeZ }
     public enum TextureFormat { RGBA32 }
     public class Cubemap : Texture { public Cubemap(int size, TextureFormat format, bool mips) { } public void SetPixel(CubemapFace face, int x, int y, Color c) { } public void Apply() { } }
@@ -449,7 +449,10 @@ namespace UnityEngine
     public static class Time { public static float deltaTime, time, unscaledTime, unscaledDeltaTime, timeScale = 1; }
     public static class Cursor { public static CursorLockMode lockState; public static bool visible; }
     public enum CursorLockMode { None, Locked }
-    public static class Screen { public static int width = 1280, height = 720; }
+    public static class SystemInfo { public static string graphicsDeviceName = "Teste"; public static int graphicsMemorySize = 8000; }
+    public class Display { public static Display main = new Display(); public int systemWidth = 1920, systemHeight = 1080; }
+    public enum FullScreenMode { FullScreenWindow }
+    public static class Screen { public static void SetResolution(int w, int h, FullScreenMode mode) { } public static int width = 1280, height = 720; }
     public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } }
     public class GUIStyleState { public Color textColor; public Texture2D background; }
     public class GUIStyle
@@ -482,7 +485,7 @@ namespace UnityEngine
         public static float HorizontalSlider(Rect r, float v, float a, float b) => v;
         public static void DrawTexture(Rect r, Texture t) { }
     }
-    public static class Application { public static string persistentDataPath; public static bool isEditor; public static void Quit() {} }
+    public static class Application { public static int targetFrameRate; public static string persistentDataPath; public static bool isEditor; public static void Quit() {} }
     public static class JsonUtility
     {
         static readonly JsonSerializerOptions options = new JsonSerializerOptions { IncludeFields = true };

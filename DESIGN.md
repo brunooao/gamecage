@@ -99,3 +99,6 @@ Na tela do Tab: seis pesquisas permanentes (16 níveis) pagas com minério, carv
 
 ## Tatu (tecla 9)
 Tuneladora sobre a mina: cava um corredor de dois blocos de altura em vaivém e, terminada a camada, desce um nível. Queima carvão. Limite 2 (mais com Expansão industrial).
+
+## Níveis gráficos
+Notebook (720p, sem sombras nem oclusão, 60 FPS), Médios (até 1080p), Altos (resolução nativa, volumétrica, MSAA 4x) e Ultra (MSAA 8x, sombras longas e sombra nas 4 lâmpadas mais próximas). Escolha automática pela placa. Desempenho ainda não medido em hardware real.
