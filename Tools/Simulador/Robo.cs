@@ -65,6 +65,36 @@ public static partial class Testes
         Console.WriteLine($"        mineração mínima total: {total:0} min");
     }
 
+    // Quanto uma base automática comum entrega: 2 escavadeiras, 1 Tatu, 2 extratores e 1 refinaria.
+    static void Factory()
+    {
+        Console.WriteLine("Base automática (10 min por setor, com carvão à vontade no começo)");
+        foreach (int sector in new[] { 0, 2, 4, 7 })
+        {
+            Fresh();
+            var save = Game.I.Save;
+            save.bossTier = sector;
+            save.laser = 12 + sector * 3;
+            Game.I.World.Build();
+            UnityEngine.Object.Flush();
+            save.coal = 60;
+            Place(Machine.Excavator, new Vector3(-5.5f, 0.2f, -5.5f));
+            Place(Machine.Excavator, new Vector3(5.5f, 0.2f, 5.5f));
+            var borer = Place(Machine.Borer, new Vector3(0.5f, 0.2f, 0.5f));
+            Place(Machine.Extractor, new Vector3(-15.5f, 0.2f, 0.5f));
+            Place(Machine.Extractor, new Vector3(-15.5f, 0.2f, 3.5f));
+            Place(Machine.Refinery, new Vector3(-15.5f, 0.2f, 6.5f));
+            Sim.Teleport(new Vector3(0, 1, -15));
+            var marks = "";
+            for (int minute = 1; minute <= 10; minute++)
+            {
+                Sim.Run(60);
+                if (minute == 1 || minute == 5 || minute == 10) marks += $"  {minute} min: {save.autoOre} (marco {Progression.Milestones}, carvão {save.coal})";
+            }
+            Console.WriteLine($"        setor {sector + 1}:{marks}");
+        }
+    }
+
     // Compra sempre o upgrade mais barato entre laser, raio e vida.
     static void Buy(SaveData s)
     {

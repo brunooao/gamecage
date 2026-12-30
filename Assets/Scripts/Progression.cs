@@ -16,8 +16,10 @@ public static class Progression
     public static float Machines => (1 + GuardianMachines * Guardians) * (1 + 0.1f * Milestones);
 
     // Marcos de produção: o minério que as máquinas entregaram, somado desde o começo.
-    public const int MilestoneCount = 8;
-    public static long Target(int index) => 500L << (index * 2); // 500, 2 mil, 8 mil... 8 milhões
+    // Calibrados com a base automática do simulador (cerca de 700/min na Crosta, 13 mil/min no Coração).
+    static readonly long[] Targets = { 1000, 4000, 12000, 35000, 90000, 220000, 550000, 1200000 };
+    public static int MilestoneCount => Targets.Length;
+    public static long Target(int index) => Targets[index];
 
     public static int Milestones
     {

@@ -120,6 +120,7 @@ public static partial class Testes
         Menus();
         Bosses();
         Playthrough();
+        Factory();
         foreach (var e in MonoBehaviour.Errors) Console.WriteLine($"EXCEÇÃO x{e.Value}: {e.Key}");
         Console.WriteLine($"\n{Sim.Failures} falhas, {MonoBehaviour.Errors.Count} exceções diferentes");
         return Sim.Failures + MonoBehaviour.Errors.Count == 0 ? 0 : 1;
@@ -308,12 +309,12 @@ public static partial class Testes
         var save = Game.I.Save;
         int coal = save.coal;
         float speed = Progression.Machines;
-        Meter.Add(Meter.Ore, 2500);
+        Meter.Add(Meter.Ore, 4500);
         Sim.Check(Progression.Milestones == 2 && save.coal == coal + 30 && Progression.Machines > speed * 1.19f, "dois marcos: máquinas +20% e carvão");
         Meter.Add(Meter.Coal, -5);
-        Sim.Check(save.autoOre == 2500, "gasto de carvão não conta como produção");
+        Sim.Check(save.autoOre == 4500, "gasto de carvão não conta como produção");
         Sim.Boot();
-        Sim.Check(Game.I.Save.autoOre == 2500, "a produção volta do save");
+        Sim.Check(Game.I.Save.autoOre == 4500, "a produção volta do save");
     }
 
     static void Automation()

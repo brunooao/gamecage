@@ -119,4 +119,4 @@ Cada setor: começo pesado, aceleração com calibragem e loja, chefe, salto, e 
 Robô, tiros por bloco na rocha nova (entrada -> saída): S1 4,0->0,2; S4 9,3->3,3; S8 22,6->6,5. Total 53 min sem automação.
 
 ## Marcos de produção
-Minério entregue por máquinas destrava 8 marcos (500, x4 a cada um): +10% de velocidade e carvão. Barra no HUD.
+Minério entregue por máquinas destrava 8 marcos (de 1 mil a 1,2 milhão, medidos no simulador): +10% de velocidade e carvão. Barra no HUD.
