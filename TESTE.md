@@ -24,6 +24,9 @@ O executável sai em `Build/CoreBreaker.exe` (leve a pasta `Build` inteira se fo
 ## Tatu (tecla 9)
 - Ele ajuda na mineração ou tira a graça dela? O preço e o consumo de carvão parecem justos?
 
+## Conforto
+No menu Esc > **Mouse e câmera** dá para ajustar sensibilidade, campo de visão e inverter o mouse. Se sentir enjoo, aumente o campo de visão.
+
 ## Se não rodar
 - Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
 - Tela rosa: erro de shader. Mande a mensagem do Console.

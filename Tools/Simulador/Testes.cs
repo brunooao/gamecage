@@ -110,6 +110,7 @@ public static partial class Testes
         Laboratory();
         BorerMachine();
         EndlessDepths();
+        CameraOptions();
         Persistence();
         Load();
         Vaults();
@@ -449,6 +450,20 @@ public static partial class Testes
         typeof(Game).GetMethod("NewMine", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Game.I, null);
         Sim.Run(1);
         Sim.Check(Game.I.World.OresNear(Vector3.zero, 999).Count(o => o.type.Name == deep.Ore) >= deep.Quota, "a mina do fundo sem fim comporta o objetivo");
+    }
+
+    static void CameraOptions()
+    {
+        Console.WriteLine("Mouse e câmera");
+        Fresh();
+        Sim.Press(KeyCode.Escape);
+        Sim.Check(Sim.Click("Mouse e câmera") && Sim.Click("Mouse vertical"), "abrir a página e inverter o mouse");
+        Sim.Check(Game.I.Player.InvertY, "o mouse fica invertido");
+        Sim.Click("Voltar");
+        Sim.Check(PlayerPrefs.GetInt("invertY", 0) == 1, "a escolha fica salva");
+        Game.I.Player.InvertY = false;
+        PlayerPrefs.SetInt("invertY", 0);
+        Sim.Press(KeyCode.Escape);
     }
 
     static void Persistence()

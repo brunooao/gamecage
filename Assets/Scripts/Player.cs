@@ -18,7 +18,8 @@ public class Player : MonoBehaviour
     ViewModel view;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
-    public float Sensitivity = 1;
+    public float Sensitivity = 1, Fov = 75;
+    public bool InvertY;
     public Vector3 Velocity => velocity;
     public bool Grounded => body.isGrounded;
     public bool Sliding => sliding;
@@ -67,6 +68,8 @@ public class Player : MonoBehaviour
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;
         Sensitivity = PlayerPrefs.GetFloat("sensitivity", 1);
+        Fov = PlayerPrefs.GetFloat("fov", 75);
+        InvertY = PlayerPrefs.GetInt("invertY", 0) != 0;
         beam = Line("Laser", new Color(1f, 0.2f, 0.4f), 0.04f);
         rope = Line("Gancho", new Color(0.2f, 0.9f, 1f), 0.025f);
     }
@@ -166,7 +169,7 @@ public class Player : MonoBehaviour
     {
         Vector2 look = Controls.Look * Sensitivity;
         transform.Rotate(0, look.x, 0);
-        pitch = Mathf.Clamp(pitch - look.y, -89, 89);
+        pitch = Mathf.Clamp(pitch - (InvertY ? -look.y : look.y), -89, 89);
         cam.transform.localRotation = Quaternion.Euler(pitch, 0, roll);
         shake = Mathf.Max(0, shake - Time.deltaTime);
         cam.transform.localPosition = Vector3.up * 0.6f + Random.insideUnitSphere * shake * 0.3f;
@@ -259,7 +262,7 @@ public class Player : MonoBehaviour
         if (slamming && (flags & CollisionFlags.Below) != 0) Slam();
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0;
         if ((flags & CollisionFlags.Sides) != 0) { velocity.x = body.velocity.x; velocity.z = body.velocity.z; }
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 75 + Mathf.Min(velocity.magnitude, 30) * 0.6f, 6 * dt);
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + Mathf.Min(velocity.magnitude, 30) * 0.6f, 6 * dt);
     }
 
     void Slam()

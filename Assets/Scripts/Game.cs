@@ -422,6 +422,8 @@ public partial class Game : MonoBehaviour
         File.Delete(temp);
         PlayerPrefs.SetFloat("volume", AudioListener.volume);
         PlayerPrefs.SetFloat("sensitivity", Player.Sensitivity);
+        PlayerPrefs.SetFloat("fov", Player.Fov);
+        PlayerPrefs.SetInt("invertY", Player.InvertY ? 1 : 0);
     }
 
     void CollectBeltItems()
@@ -438,6 +440,13 @@ public partial class Game : MonoBehaviour
     {
         CollectBeltItems();
         Persist();
+    }
+
+    // Trocar de janela no meio de uma luta não pode custar uma queda. No editor, clicar no
+    // Console também tira o foco, então lá não pausa.
+    void OnApplicationFocus(bool focused)
+    {
+        if (!focused && !Application.isEditor && !MenuOpen) SetPaused(true);
     }
 
     public static void Lock(bool locked)

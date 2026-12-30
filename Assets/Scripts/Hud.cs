@@ -170,7 +170,7 @@ public partial class Game
         if (!Application.isEditor && Button(W / 2 - 130, y, 260, 40, "Sair do jogo")) Application.Quit();
     }
 
-    int page; // 0 menu, 1 controles, 2 conquistas
+    int page; // 0 menu, 1 controles, 2 conquistas, 3 mouse e câmera
 
     static readonly string[] Keys =
     {
@@ -185,6 +185,17 @@ public partial class Game
         Window(620, 400, "CONTROLES", out float x, out float y);
         for (int i = 0; i < Keys.Length; i++) Write(new Rect(x + 20, y + 66 + i * 36, 580, 28), Keys[i], center, Color.white);
         if (Button(x + 180, y + 340, 260, 40, "Voltar")) page = 0;
+    }
+
+    void CameraScreen()
+    {
+        Window(620, 400, "MOUSE E CÂMERA", out float x, out float y);
+        Write(new Rect(x + 60, y + 66, 500, 24), $"Sensibilidade do mouse: {Player.Sensitivity:0.0}", text, Soft);
+        Player.Sensitivity = GUI.HorizontalSlider(new Rect(x + 60, y + 96, 500, 20), Player.Sensitivity, 0.2f, 3);
+        Write(new Rect(x + 60, y + 136, 500, 24), $"Campo de visão: {Player.Fov:0}", text, Soft);
+        Player.Fov = GUI.HorizontalSlider(new Rect(x + 60, y + 166, 500, 20), Player.Fov, 60, 100);
+        if (Button(x + 180, y + 214, 260, 44, "Mouse vertical: " + (Player.InvertY ? "invertido" : "normal"))) Player.InvertY = !Player.InvertY;
+        if (Button(x + 180, y + 340, 260, 40, "Voltar")) { page = 0; Persist(); }
     }
 
     void FeatScreen()
@@ -219,12 +230,12 @@ public partial class Game
     {
         if (page == 1) { HelpScreen(); return; }
         if (page == 2) { FeatScreen(); return; }
+        if (page == 3) { CameraScreen(); return; }
         Window(380, 540, "PAUSA", out float x, out float y);
         if (Button(x + 40, y + 62, 300, 44, "Continuar")) SetPaused(false);
         Write(new Rect(x + 40, y + 122, 300, 24), "Volume", text, Soft);
         AudioListener.volume = GUI.HorizontalSlider(new Rect(x + 40, y + 150, 300, 20), AudioListener.volume, 0, 1);
-        Write(new Rect(x + 40, y + 178, 300, 24), "Sensibilidade do mouse", text, Soft);
-        Player.Sensitivity = GUI.HorizontalSlider(new Rect(x + 40, y + 206, 300, 20), Player.Sensitivity, 0.2f, 3);
+        if (Button(x + 40, y + 188, 300, 44, "Mouse e câmera")) page = 3;
         if (Button(x + 40, y + 248, 300, 44, "Controles")) page = 1;
         if (Button(x + 40, y + 304, 300, 44, "Conquistas")) page = 2;
         if (Button(x + 40, y + 360, 300, 44, "Gráficos: " + GraphicsLevel.Names[GraphicsLevel.Current])) GraphicsLevel.Next();
