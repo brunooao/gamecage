@@ -15,7 +15,7 @@ pre='''
 sampler2D dummy_;
 struct appdata_full { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; };
 struct appdata_img { float4 vertex : POSITION; float2 texcoord : TEXCOORD0; };
-float4 _Time; float4x4 unity_ObjectToWorld; float4x4 unity_CameraProjection; float4 _ProjectionParams;
+float4 _Time; float3 _WorldSpaceCameraPos; float4x4 unity_ObjectToWorld; float4x4 unity_CameraProjection; float4 _ProjectionParams;
 void DecodeDepthNormal(float4 e, out float d, out float3 n) { d = e.x; n = e.yzw; }
 #define UNITY_UV_STARTS_AT_TOP 1
 struct v2f_img { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };

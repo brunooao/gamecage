@@ -86,7 +86,9 @@ Shader "CoreBreaker/Flat" {
       o.Occlusion = ao;
 
       // Poças: só em faces viradas para cima. Escurecem, alisam e achatam o relevo, então refletem.
-      float puddle = smoothstep(0.42, 0.66, noise(float3(IN.wet.x * 0.45, 0, IN.wet.z * 0.45))) * saturate((IN.wet.w - 0.85) * 8) * _Wet * step(_Glow, 0);
+      // Braços e ferramenta ficam colados na câmera: não molham nem ganham veios.
+      float world = step(0.75, distance(IN.wet.xyz, _WorldSpaceCameraPos));
+      float puddle = smoothstep(0.42, 0.66, noise(float3(IN.wet.x * 0.45, 0, IN.wet.z * 0.45))) * saturate((IN.wet.w - 0.85) * 8) * _Wet * step(_Glow, 0) * world;
       o.Albedo *= 1 - 0.45 * puddle;
       o.Smoothness = lerp(o.Smoothness, 0.94, puddle);
       o.Normal = normalize(lerp(o.Normal, float3(0, 0, 1), puddle));
@@ -97,7 +99,7 @@ Shader "CoreBreaker/Flat" {
       float sparkle = 0.35 + (1 - base.a) * 1.1 + smoothstep(0.55, 0.85, noise(IN.objPos.xyz * 9)) * 0.9;
       o.Emission = _Color.rgb * (_Glow * sparkle + rim * 0.12);
       // Mapa emissivo dos veios: as frestas da rocha (altura baixa na textura), em manchas que pulsam.
-      if (_Metal <= 0 && _Glow <= 0) {
+      if (_Metal <= 0 && _Glow <= 0 && world > 0) {
         float crack = 1 - smoothstep(0.12, 0.34, base.a);
         float patch = smoothstep(0.55, 0.75, noise(IN.wet.xyz * 0.7));
         o.Emission += _VeinColor.rgb * crack * patch * (0.8 + 0.2 * sin(_Time.y * 1.6 + IN.wet.y * 2));

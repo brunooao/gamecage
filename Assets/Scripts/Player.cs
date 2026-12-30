@@ -63,7 +63,6 @@ public class Player : MonoBehaviour
         headlamp = lamp;
         view = ViewModel.Create(cam.transform);
         tool = view.transform;
-        cam.gameObject.AddComponent<Dust>();
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;

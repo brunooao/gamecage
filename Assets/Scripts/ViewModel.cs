@@ -27,12 +27,15 @@ public class ViewModel : MonoBehaviour
         var view = root.gameObject.AddComponent<ViewModel>();
         view.laser = Models.Tool(root);
         view.cannon = Models.Cannon(root);
-        view.cannon.gameObject.SetActive(false);
         foreach (var child in view.laser.GetComponentsInChildren<Transform>())
             if (child.name == "Bobina") view.coils.Add(child);
         foreach (var child in view.cannon.GetComponentsInChildren<Transform>())
             if (child.name == "Embolo") view.pump = child;
         view.arms = new Arms(root);
+        // Colados na câmera, fariam sombras enormes na caverna.
+        foreach (var part in root.GetComponentsInChildren<Renderer>())
+            part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        view.cannon.gameObject.SetActive(false);
         view.muzzle = new GameObject("Boca").AddComponent<Light>();
         view.muzzle.type = LightType.Point;
         view.muzzle.range = 4;
