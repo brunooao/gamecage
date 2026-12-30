@@ -315,6 +315,7 @@ public partial class World : MonoBehaviour
     public void DamageAt(Vector3Int center, float amount, float radius, bool byPlayer, float splash = 1)
     {
         var broken = new Queue<Vector3Int>();
+        int arcs = byPlayer && Prototypes.Has(Prototypes.Arc) ? 3 : 0;
         amount *= Progression.Mining * (byPlayer ? 1 : Progression.Automation);
         int r = Mathf.CeilToInt(radius);
         for (int x = -r; x <= r; x++)
@@ -340,6 +341,7 @@ public partial class World : MonoBehaviour
                 if (cell.Type.Ore) Effects.Flash(Position(p), cell.Type.Color, 2.5f);
             }
             Game.I.Reward(cell.Type, byPlayer, Position(p));
+            if (arcs > 0 && cell.Type.Ore && !cell.Type.Treasure && Zap(p, broken)) arcs--;
             foreach (var side in Sides)
             {
                 if (hollow.TryGetValue(p + side, out var cavern)) Open(cavern);
@@ -372,6 +374,26 @@ public partial class World : MonoBehaviour
                     if (next != null && next.Type == cell.Type) Hit(p + side, next.MaxHealth * (Modules.Has(Modules.Unstable) ? 1.1f : 0.6f), broken);
                 }
         }
+    }
+
+    // Arco Voltaico: salta para o minério mais perto, mesmo escondido atrás da rocha.
+    bool Zap(Vector3Int from, Queue<Vector3Int> broken)
+    {
+        var best = from;
+        int near = int.MaxValue;
+        for (int x = -3; x <= 3; x++)
+        for (int y = -3; y <= 3; y++)
+        for (int z = -3; z <= 3; z++)
+        {
+            var cell = Get(from + new Vector3Int(x, y, z));
+            if (cell == null || cell.Health <= 0 || !cell.Type.Ore || cell.Type.Treasure) continue;
+            int distance = x * x + y * y + z * z;
+            if (distance < near) { near = distance; best = from + new Vector3Int(x, y, z); }
+        }
+        if (near == int.MaxValue) return false;
+        Effects.Flash(Position(best), new Color(0.5f, 0.8f, 1f), 3);
+        Hit(best, Get(best).Health, broken);
+        return true;
     }
 
     void Hit(Vector3Int p, float amount, Queue<Vector3Int> broken)

@@ -96,3 +96,8 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Presente do guardião
 - [ ] Depois do chefe, dá para sentir que ficou bem mais forte.
+
+## Protótipos
+- [ ] A Forja dá vontade de atirar perto do superaquecimento.
+- [ ] Eco, Arco e Nova se veem e se sentem na hora; nenhum trava o jogo.
+- [ ] Algum ficou forte demais, fraco demais ou caro demais?

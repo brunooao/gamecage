@@ -123,3 +123,8 @@ Minério entregue por máquinas destrava 8 marcos (de 1 mil a 1,2 milhão, medid
 
 ## Presente do guardião
 Cada vitória dá +3 níveis de laser de graça, sem encarecer a loja, e a tela do módulo resume o salto de poder.
+
+## Protótipos (30/12, pedido do autor: upgrades geniais)
+Upgrades únicos e permanentes que mudam o jeito de jogar (Tab > Protótipos): Forja Térmica, Transmutador,
+Eco Sísmico, Malha Industrial, Arco Voltaico, Enxame Focado e Nova de Calor. Abrem com os guardiões vencidos
+e custam minério e ligas. Preços não calibrados; o robô não os usa (com eles o jogo fica mais curto).

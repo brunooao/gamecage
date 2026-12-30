@@ -105,6 +105,7 @@ public static partial class Testes
         DepositHeart();
         Milestones();
         GuardianGift();
+        Gadgets();
         Machines();
         Automation();
         Foundry();
@@ -327,6 +328,40 @@ public static partial class Testes
         int price = Game.Price(0, Progression.LaserPriceLevel);
         Game.I.BossDefeated();
         Sim.Check(save.laser == 5 + Progression.GiftLaser && Game.Price(0, Progression.LaserPriceLevel) == price, "laser sobe de graça sem encarecer a loja");
+    }
+
+    static void Gadgets()
+    {
+        Console.WriteLine("Protótipos");
+        Fresh();
+        var save = Game.I.Save;
+        save.ore = 1000000; save.alloy = 100;
+        Sim.Check(Prototypes.Buy(Prototypes.Forge) && !Prototypes.Buy(Prototypes.Forge), "compra uma vez só");
+        Sim.Check(!Prototypes.Buy(Prototypes.Nova), "a Nova exige guardiões");
+        Sim.Check(Prototypes.HeatBonus(1) == 2 && Prototypes.HeatBonus(0) == 1, "a Forja dobra a mineração no calor máximo");
+        save.bossTier = 3;
+        for (int p = 1; p < Prototypes.Count; p++) Prototypes.Buy(p);
+        Sim.Check(Enumerable.Range(0, Prototypes.Count).All(Prototypes.Has), "todos instalados");
+        var world = Game.I.World;
+        world.Build();
+        var ore = world.OresNear(Vector3.zero, 999).First(o => o.type.Ore && !o.type.Treasure);
+        int before = save.blocksMined;
+        world.DamageAt(World.CellAt(ore.position), 1e9f, 0, true);
+        Sim.Check(save.blocksMined >= before + 2, $"o arco salta entre veios ({save.blocksMined - before} blocos num tiro)");
+        var a = Place(Machine.Excavator, new Vector3(0.5f, 0.2f, 0.5f));
+        Place(Machine.Excavator, new Vector3(2.5f, 0.2f, 0.5f));
+        Sim.Check(Prototypes.Neighbors(a) > 1.1f, "a Malha acelera máquinas vizinhas");
+        before = save.blocksMined;
+        Sim.Teleport(new Vector3(0.5f, 1.2f, -2.5f));
+        Sim.Aim(new Vector3(0.5f, 0, 0.5f));
+        Input.Mouse0 = true;
+        Sim.Run(8);
+        Input.Mouse0 = false;
+        Sim.Check(save.blocksMined > before + 20, $"disparando com eco, calor e nova ({save.blocksMined - before} blocos)");
+        Sim.Press(KeyCode.Tab);
+        Sim.Check(Sim.Click("Protótipos") && Sim.Click("Voltar"), "a página abre e volta");
+        Sim.Boot();
+        Sim.Check(Prototypes.Has(Prototypes.Nova), "protótipos voltam do save");
     }
 
     static void Automation()

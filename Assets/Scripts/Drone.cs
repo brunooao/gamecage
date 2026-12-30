@@ -37,10 +37,18 @@ public class Drone : MonoBehaviour
             float d = Vector3.Distance(transform.position, b.transform.position);
             if (d < bestDistance && !Game.I.World.Explosive(b) && !Game.I.World.IsSealed(b.Cell)) { best = b; bestDistance = d; }
         }
+        // Enxame Focado: todos no mesmo alvo que você.
+        float force = 1;
+        var aimed = Game.I.Player.Aimed;
+        if (Prototypes.Has(Prototypes.Swarm) && aimed && !Game.I.World.IsSealed(aimed.Cell) && !Game.I.World.Explosive(aimed))
+        {
+            best = aimed;
+            force = 2;
+        }
         if (!best) return;
         beam.enabled = true;
         beam.SetPosition(0, transform.position);
         beam.SetPosition(1, best.transform.position);
-        Game.I.World.Damage(best, 8 + Game.I.Save.laser * 2, 0, false);
+        Game.I.World.Damage(best, (8 + Game.I.Save.laser * 2) * force, 0, false);
     }
 }

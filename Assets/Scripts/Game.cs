@@ -13,6 +13,8 @@ public class SaveData
     public bool heart; // coração da jazida do setor já colhido
     public long autoOre; // minério já entregue pelas máquinas (marcos de produção)
     public int giftLaser; // níveis de laser ganhos dos guardiões
+    public int prototypes; // um bit por protótipo instalado
+    public int rocks; // rochas contadas pelo Transmutador
     public int calib; // calibragem da broca para a rocha do setor atual
     public int coal, copper;
     public int modules;
@@ -131,7 +133,7 @@ public partial class Game : MonoBehaviour
         if (Save.choosing) { Lock(false); return; }
         if (Controls.Pause) { SetPaused(!paused); return; }
         if (paused) return;
-        if (Controls.Menu) { menu = !menu; lab = false; Lock(!menu); }
+        if (Controls.Menu) { menu = !menu; lab = false; protos = false; Lock(!menu); }
         if (menu) return;
         if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         Save.playSeconds += Time.deltaTime;
@@ -365,12 +367,23 @@ public partial class Game : MonoBehaviour
         }
         if (type.Ore && !belt) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
         Sound.Break(type.Ore);
-        if (type.Name == Sector.Current.Ore && ++Save.quotaOre == Sector.Current.Quota) Banner("OBJETIVO COMPLETO");
+        if (type.Name == Sector.Current.Ore) CountObjective();
+        bool plain = !type.Ore && !type.Gas && !type.Lava && !type.Anchor && !type.Core && type.Relic < 0;
+        if (byPlayer && plain && Prototypes.Has(Prototypes.Transmuter) && ++Save.rocks % Prototypes.TransmuteEvery == 0)
+        {
+            CountObjective();
+            Popup(position, "+1 objetivo", Color.white);
+        }
         if (type.Name == "Carvão") { Save.coal++; if (!byPlayer) Meter.Add(Meter.Coal, 1); }
         if (type.Name == "Cobre") { Save.copper++; if (!byPlayer) Meter.Add(Meter.Copper, 1); }
         if (type.Anchor) World.AnchorBroken();
         if (type.Core) World.CoreBroken();
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
+    }
+
+    void CountObjective()
+    {
+        if (++Save.quotaOre == Sector.Current.Quota) Banner("OBJETIVO COMPLETO");
     }
 
     void SummonBoss()

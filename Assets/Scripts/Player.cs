@@ -299,11 +299,28 @@ public class Player : MonoBehaviour
         Draw(rope, hookPoint, -0.25f);
     }
 
+    public Block Aimed { get; private set; } // o que o laser está minerando (os drones seguem)
+    int shots;
+
+    // Nova de Calor: o superaquecimento explode a rocha e os inimigos em volta.
+    void Overload()
+    {
+        float damage = (10 + Game.I.Save.laser * 6) * Relics.Damage * 10;
+        Game.I.World.DamageAt(World.CellAt(transform.position), damage, 2.5f, true);
+        foreach (var enemy in Enemy.All.ToArray())
+            if (Vector3.Distance(enemy.transform.position, transform.position) < 4) enemy.Hurt(damage);
+        Effects.Flash(transform.position, new Color(1f, 0.45f, 0.1f), 8);
+        Effects.Burst(transform.position, new Color(1f, 0.45f, 0.1f), 60, 9);
+        Game.I.Sound.Boom();
+        Shake(0.3f);
+    }
+
     void Shoot(float dt)
     {
         fireTimer -= dt;
         bool firing = Controls.Fire && !Overheated;
         Heat = Mathf.Clamp01(Heat + (firing ? (Modules.Has(Modules.Cooling) ? 0.132f : 0.22f) * Relics.Heat : -0.6f) * dt);
+        if (Heat >= 1 && !Overheated && Prototypes.Has(Prototypes.Nova)) Overload();
         if (Heat >= 1) Overheated = true;
         if (Heat < 0.3f) Overheated = false;
 
@@ -311,6 +328,7 @@ public class Player : MonoBehaviour
         bool found = Physics.Raycast(ray, out var hit, 40);
         var block = found ? hit.collider.GetComponent<Block>() : null;
         Target = block ? Game.I.World.Describe(block) : "";
+        Aimed = firing ? block : null;
         if (!firing) return;
         Draw(beam, found ? hit.point : ray.GetPoint(40), 0.25f);
         if (!found || fireTimer > 0) return;
@@ -323,7 +341,14 @@ public class Player : MonoBehaviour
             var cell = block.Cell;
             // Na grade, o eixo y cresce para baixo.
             var behind = cell + new Vector3Int(-Mathf.RoundToInt(hit.normal.x), Mathf.RoundToInt(hit.normal.y), -Mathf.RoundToInt(hit.normal.z));
-            Game.I.World.Damage(block, damage, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)], true, Splash);
+            float mined = damage * Prototypes.HeatBonus(Heat);
+            Game.I.World.Damage(block, mined, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)], true, Splash);
+            if (Prototypes.Has(Prototypes.Echo) && ++shots % Prototypes.EchoEvery == 0)
+            {
+                Game.I.World.DamageAt(cell, mined * 3, 2.5f, true);
+                Effects.Flash(hit.point, new Color(0.4f, 0.9f, 1f), 6);
+                Shake(0.15f);
+            }
             if (Modules.Has(Modules.Pierce)) Game.I.World.DamageAt(behind, damage, 0, true);
         }
         var boss = hit.collider.GetComponentInParent<Boss>();
@@ -339,6 +364,7 @@ public class Player : MonoBehaviour
     // Canhão de pulso: rajada curta e forte para combate; não minera.
     void Blast(float dt)
     {
+        Aimed = null;
         fireTimer -= dt;
         Heat = Mathf.Clamp01(Heat - 0.6f * dt);
         if (Heat < 0.3f) Overheated = false;

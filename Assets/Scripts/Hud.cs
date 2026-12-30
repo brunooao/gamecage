@@ -461,6 +461,25 @@ public partial class Game
 
     bool lab; // o Laboratório é uma segunda página da tela de upgrades
 
+    bool protos; // terceira página: os protótipos
+
+    void ProtoScreen()
+    {
+        Window(620, 570, "PROTÓTIPOS", out float x, out float y);
+        Write(new Rect(x + 30, y + 50, 560, 22), $"Minério {Save.ore}  ·  ligas {Save.alloy}", center, Accent);
+        for (int i = 0; i < Prototypes.Count; i++)
+        {
+            GUI.enabled = Prototypes.CanBuy(i);
+            if (Button(x + 20, y + 80 + i * 62, 580, 56, $"{Prototypes.Names[i]}  ·  {Prototypes.Price(i)}\n{Prototypes.Effects[i]}") && Prototypes.Buy(i))
+            {
+                Sound.Sting();
+                Persist();
+            }
+        }
+        GUI.enabled = true;
+        if (Button(x + 180, y + 522, 260, 40, "Voltar")) protos = false;
+    }
+
     void LabScreen()
     {
         Window(620, 540, "LABORATÓRIO", out float x, out float y);
@@ -483,6 +502,7 @@ public partial class Game
     void UpgradeScreen()
     {
         if (lab) { LabScreen(); return; }
+        if (protos) { ProtoScreen(); return; }
         Window(520, 618, "UPGRADES", out float x, out float y);
         int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
@@ -516,9 +536,11 @@ public partial class Game
         for (int i = 0; i < Save.sectorMinutes.Count; i++) times += $"   S{i + 1}: {Save.sectorMinutes[i]:0}";
         Write(new Rect(x + 30, y + 442, 460, 24), times, center, Soft);
         Write(new Rect(x + 30, y + 460, 460, 18), $"Relíquias {Relics.Found}/{Relics.Total}  ·  dano +{Relics.Count(0) * 10}%  ·  valor +{Relics.Count(1) * 10}%  ·  calor -{Relics.Count(2) * 8}%", tiny, Accent);
-        if (Button(x + 30, y + 478, 225, 46, "Laboratório")) lab = true;
+        if (Button(x + 30, y + 478, 148, 46, "Laboratório")) lab = true;
+        int ready = Prototypes.Affordable;
+        if (Button(x + 186, y + 478, 148, 46, ready > 0 ? $"Protótipos ({ready}!)" : "Protótipos")) protos = true;
         GUI.enabled = Boss == null;
-        if (Button(x + 265, y + 478, 225, 46, "Nova escavação"))
+        if (Button(x + 342, y + 478, 148, 46, "Nova escavação"))
         {
             menu = false;
             Lock(true);

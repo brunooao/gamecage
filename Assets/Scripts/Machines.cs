@@ -127,7 +127,7 @@ public partial class Machine : MonoBehaviour
             if (fuel <= 0 && Game.I.Save.coal > 0) { Game.I.Save.coal--; Meter.Add(Meter.Coal, -1); fuel = 20 * Power; }
             return;
         }
-        float overclock = (1 + Game.I.Save.overclock * 0.15f) * (Modules.Has(Modules.Foreman) ? 1.3f : 1) * Progression.Machines;
+        float overclock = (1 + Game.I.Save.overclock * 0.15f) * (Modules.Has(Modules.Foreman) ? 1.3f : 1) * Progression.Machines * Prototypes.Neighbors(this);
         timer -= (powered ? dt * 2 : dt) * (1 + Data.level * 0.5f) * overclock;
         if (timer > 0) return;
         if (Data.kind == Excavator) { Excavate(); return; }
