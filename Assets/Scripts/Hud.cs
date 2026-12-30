@@ -288,6 +288,8 @@ public partial class Game
         }
     }
 
+    static string Short(long value) => value >= 1000000 ? $"{value / 1000000f:0.#} mi" : value >= 1000 ? $"{value / 1000f:0.#} mil" : value.ToString();
+
     static readonly string[] RateNames = { "minério", "carvão", "cobre", "liga" };
     readonly int[] shownRates = new int[4];
     string ratesText = "";
@@ -343,6 +345,15 @@ public partial class Game
             Box(new Rect(16, 188, 250, 50), Panel);
             Write(new Rect(28, 192, 230, 22), "AUTOMAÇÃO · último minuto", small, Accent);
             Write(new Rect(28, 212, 230, 22), rates, small, Color.white);
+        }
+        // Próximo marco: a barra que dá vontade de instalar mais uma máquina.
+        if (Save.autoOre > 0)
+        {
+            int reached = Progression.Milestones;
+            Box(new Rect(16, 244, 250, 46), Panel);
+            bool done = reached >= Progression.MilestoneCount;
+            Write(new Rect(28, 247, 230, 20), done ? "PRODUÇÃO: todos os marcos" : $"MARCO {reached + 1}: {Short(Save.autoOre)}/{Short(Progression.Target(reached))} · +10%", tiny, Accent);
+            if (!done) Bar(new Rect(28, 272, 226, 9), Save.autoOre / (float)Progression.Target(reached), new Color(0.3f, 0.9f, 0.5f));
         }
         if (vault.Hint.Length > 0) Write(new Rect(16, rates.Length > 0 ? 244 : 188, 420, 22), vault.Hint, small, Soft);
 

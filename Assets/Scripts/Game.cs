@@ -11,6 +11,7 @@ public class SaveData
     public float playSeconds;
     public int quotaOre;
     public bool heart; // coração da jazida do setor já colhido
+    public long autoOre; // minério já entregue pelas máquinas (marcos de produção)
     public int calib; // calibragem da broca para a rocha do setor atual
     public int coal, copper;
     public int modules;

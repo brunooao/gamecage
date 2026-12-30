@@ -89,3 +89,7 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 - [ ] Depois do chefe, as camadas de cima desmancham e a rocha nova volta a pedir esforço.
 - [ ] Máquinas parecem valer o que custam.
 - [ ] Anotar o setor em que ficou repetitivo.
+
+## Marcos de produção
+- [ ] A barra de marco aparece com a primeira entrega e dá vontade de instalar mais máquinas.
+- [ ] Os primeiros marcos chegam cedo o bastante.

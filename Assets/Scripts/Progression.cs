@@ -13,7 +13,34 @@ public static class Progression
     static int Guardians => Mathf.Min(Game.I.Save.bossTier, Sector.All.Length);
 
     public static float Mining => Mathf.Pow(CalibStep, Game.I.Save.calib) * (1 + GuardianMining * Guardians);
-    public static float Machines => 1 + GuardianMachines * Guardians;
+    public static float Machines => (1 + GuardianMachines * Guardians) * (1 + 0.1f * Milestones);
+
+    // Marcos de produção: o minério que as máquinas entregaram, somado desde o começo.
+    public const int MilestoneCount = 8;
+    public static long Target(int index) => 500L << (index * 2); // 500, 2 mil, 8 mil... 8 milhões
+
+    public static int Milestones
+    {
+        get
+        {
+            int count = 0;
+            while (count < MilestoneCount && Game.I.Save.autoOre >= Target(count)) count++;
+            return count;
+        }
+    }
+
+    public static void Produced(int amount)
+    {
+        int before = Milestones;
+        Game.I.Save.autoOre += amount;
+        for (int k = before; k < Milestones; k++)
+        {
+            // Cada marco paga carvão, o combustível da própria automação.
+            Game.I.Save.coal += 10 * (k + 1);
+            Game.I.Announce($"MARCO DE PRODUÇÃO {k + 1}: máquinas +10%, +{10 * (k + 1)} carvão");
+            Game.I.Sound.Sting();
+        }
+    }
 
     public static int Cost => CalibBase[Sector.Index] * (int)Mathf.Pow(3, Game.I.Save.calib) * (1 + Sector.Endless);
     public static bool CanCalibrate => Game.I.Save.calib < CalibMax && Game.I.Save.ore >= Cost;

@@ -27,7 +27,11 @@ public static class Meter
         return now;
     }
 
-    public static void Add(int kind, int amount) => amounts[kind, Advance() % Slots] += amount;
+    public static void Add(int kind, int amount)
+    {
+        amounts[kind, Advance() % Slots] += amount;
+        if (kind == Ore && amount > 0) Progression.Produced(amount);
+    }
 
     public static int PerMinute(int kind)
     {

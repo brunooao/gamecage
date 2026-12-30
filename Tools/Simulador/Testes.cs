@@ -103,6 +103,7 @@ public static partial class Testes
         Explosions();
         RelicHunt();
         DepositHeart();
+        Milestones();
         Machines();
         Automation();
         Foundry();
@@ -298,6 +299,21 @@ public static partial class Testes
         Sim.Check(save.heart, "minerar o coração cumpre o objetivo");
         world.Build();
         Sim.Check(world.OresNear(Vector3.zero, 999).All(o => !o.type.Anchor && !o.type.Core), "colhido, não volta até o próximo setor");
+    }
+
+    static void Milestones()
+    {
+        Console.WriteLine("Marcos de produção");
+        Fresh();
+        var save = Game.I.Save;
+        int coal = save.coal;
+        float speed = Progression.Machines;
+        Meter.Add(Meter.Ore, 2500);
+        Sim.Check(Progression.Milestones == 2 && save.coal == coal + 30 && Progression.Machines > speed * 1.19f, "dois marcos: máquinas +20% e carvão");
+        Meter.Add(Meter.Coal, -5);
+        Sim.Check(save.autoOre == 2500, "gasto de carvão não conta como produção");
+        Sim.Boot();
+        Sim.Check(Game.I.Save.autoOre == 2500, "a produção volta do save");
     }
 
     static void Automation()
