@@ -56,7 +56,7 @@ public partial class Boss
                 var marker = Game.Shape(PrimitiveType.Cylinder, new Vector3(player.x + offset.x, 0.05f, player.z + offset.y),
                     new Vector3(2.4f, 0.03f, 2.4f), new Color(1f, 0.4f, 0f), 1.4f);
                 Destroy(marker.GetComponent<Collider>());
-                marker.AddComponent<Danger>();
+                marker.AddComponent<Danger>().FromBoss = true;
             }
             Game.I.Announce("CHUVA DE METEOROS");
         }

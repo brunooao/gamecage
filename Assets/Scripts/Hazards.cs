@@ -25,12 +25,18 @@ public class Hazards : MonoBehaviour
 
 public class Danger : MonoBehaviour
 {
-    public bool Geyser;
+    public bool Geyser, FromBoss; // meteoro de guardião some junto com a luta
     float fuse = 1.3f;
     Transform rock;
 
     void Update()
     {
+        if (FromBoss && !Game.I.Boss)
+        {
+            if (rock) Destroy(rock.gameObject);
+            Destroy(gameObject);
+            return;
+        }
         if (Game.I.MenuOpen) return;
         fuse -= Time.deltaTime;
         if (!Geyser)
