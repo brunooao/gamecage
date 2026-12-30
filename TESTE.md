@@ -77,3 +77,9 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 - Jogue 20 minutos trocando de mina algumas vezes: o FPS do começo se mantém?
 - Se souber abrir o Profiler (Window > Analysis > Profiler), anote a memória no começo e no fim.
 - Ainda há engasgo ao explodir muitos blocos de uma vez? (os blocos ainda não são reaproveitados)
+
+## Coração da jazida
+- [ ] O HUD mostra "Âncoras do selo 0/4" com distância e profundidade, e dá para se guiar por isso.
+- [ ] O coração mirado antes das âncoras diz SELADO e não quebra.
+- [ ] Depois das quatro âncoras, minerar o coração libera o guardião.
+- [ ] Achar as âncoras é gostoso ou vira procura cansativa? Anotar o tempo por setor.

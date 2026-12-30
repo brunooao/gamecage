@@ -12,7 +12,7 @@ public class BlockType
     public Color Color;
     public float Health, Glow;
     public int Value;
-    public bool Ore, Gas, Lava, Treasure;
+    public bool Ore, Gas, Lava, Treasure, Anchor, Core;
     public int Relic = -1; // qual bônus guarda, se for uma relíquia
 
     public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
@@ -200,6 +200,7 @@ public partial class World : MonoBehaviour
             while (hollow.ContainsKey(p)) p = new Vector3Int(Random.Range(0, Size), 12 + k * 13 + Random.Range(0, 10), Random.Range(0, Size));
             cells[p.x, p.y, p.z] = new Cell { Type = RelicBlocks[k], Health = RelicBlocks[k].Health * tier, MaxHealth = RelicBlocks[k].Health * tier };
         }
+        PlaceHeart();
         for (int x = 0; x < Size; x++)
         for (int z = 0; z < Size; z++)
             Expose(new Vector3Int(x, 0, z));
@@ -250,9 +251,9 @@ public partial class World : MonoBehaviour
         go.GetComponent<Renderer>().sharedMaterial = material;
         // A colisão continua sendo a caixa; só o desenho vira pedra.
         go.GetComponent<MeshFilter>().sharedMesh = Models.Rock(p.x * 7 + p.y * 13 + p.z * 3);
-        if (cell.Type.Relic >= 0) Models.Relic(go.transform, cell.Type.Color);
+        if (cell.Type.Relic >= 0 || cell.Type.Anchor) Models.Relic(go.transform, cell.Type.Color);
         else if (cell.Type.Treasure) Models.Chest(go.transform);
-        else if (cell.Type.Ore) Models.Crystals(go.transform, cell.Type.Color, cell.Type.Glow);
+        else if (cell.Type.Ore || cell.Type.Core) Models.Crystals(go.transform, cell.Type.Color, cell.Type.Glow);
         cell.View = go.AddComponent<Block>();
         cell.View.Cell = p;
         Blocks.Add(cell.View);
@@ -262,7 +263,9 @@ public partial class World : MonoBehaviour
     public string Describe(Block block)
     {
         var cell = Get(block.Cell);
-        return cell == null ? "" : $"{cell.Type.Name}  {Mathf.CeilToInt(100 * cell.Health / cell.MaxHealth)}%";
+        if (cell == null) return "";
+        if (Sealed(cell)) return $"{cell.Type.Name}  SELADO: rompa as {AnchorsLeft} âncoras";
+        return $"{cell.Type.Name}  {Mathf.CeilToInt(100 * cell.Health / cell.MaxHealth)}%";
     }
 
     // Blocos que emitem luz (minérios, gás, lava).
@@ -290,7 +293,8 @@ public partial class World : MonoBehaviour
         for (int z = cz - 1; z <= cz + 1; z++)
         for (int y = 0; y < best.y; y++)
         {
-            if (Get(new Vector3Int(x, y, z)) == null) continue;
+            var cell = Get(new Vector3Int(x, y, z));
+            if (cell == null || Sealed(cell)) continue;
             best = new Vector3Int(x, y, z);
             break;
         }
@@ -342,7 +346,12 @@ public partial class World : MonoBehaviour
                 for (int x = -1; x <= 1; x++)
                 for (int y = -1; y <= 1; y++)
                 for (int z = -1; z <= 1; z++)
-                    Hit(p + new Vector3Int(x, y, z), 100 * Sector.Current.Hardness, broken);
+                {
+                    var near = p + new Vector3Int(x, y, z);
+                    // Só quem encosta de face acende junto: pela quina, a cadeia varria a mina.
+                    if (Mathf.Abs(x) + Mathf.Abs(y) + Mathf.Abs(z) > 1 && Get(near)?.Type.Gas == true) continue;
+                    Hit(near, 100 * Sector.Current.Hardness, broken);
+                }
                 Burst(Position(p), cell.Type.Color, 30);
                 Game.I.Sound.Boom();
                 Effects.Flash(Position(p), cell.Type.Color, 6);
@@ -362,7 +371,7 @@ public partial class World : MonoBehaviour
     void Hit(Vector3Int p, float amount, Queue<Vector3Int> broken)
     {
         var cell = Get(p);
-        if (cell == null || cell.Health <= 0) return;
+        if (cell == null || cell.Health <= 0 || Sealed(cell)) return;
         cell.Health -= amount;
         if (cell.Health <= 0) broken.Enqueue(p);
         else if (cell.View) cell.View.transform.localScale = Vector3.one * Mathf.Lerp(0.7f, 0.96f, cell.Health / cell.MaxHealth);
@@ -377,7 +386,7 @@ public partial class World : MonoBehaviour
         for (int z = 0; z < Size; z++)
         {
             var cell = cells[x, y, z];
-            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0)) continue;
+            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0 || cell.Type.Anchor || cell.Type.Core)) continue;
             var position = Position(new Vector3Int(x, y, z));
             if (Vector3.Distance(origin, position) < radius) found.Add((position, cell.Type));
         }

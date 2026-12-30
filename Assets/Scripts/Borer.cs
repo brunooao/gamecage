@@ -22,7 +22,9 @@ public partial class Machine
             charges = 16 + Data.level * 4;
         }
         // Rocha onde ele está = a mina foi refeita em volta: volta para a superfície.
-        if (Game.I.World.Has(World.CellAt(Data.position + Vector3.up * 0.3f)))
+        var here = World.CellAt(Data.position + Vector3.up * 0.3f);
+        // O coração selado não conta: o Tatu passa por ele sem cavar.
+        if (Game.I.World.Has(here) && !Game.I.World.IsSealed(here))
         {
             Data.position = new Vector3(Data.position.x, 0.2f, Data.position.z);
             transform.position = Data.position;
@@ -51,8 +53,8 @@ public partial class Machine
         charges--;
         var world = Game.I.World;
         var head = next + new Vector3Int(0, -1, 0); // y cresce para baixo
-        var solid = world.Has(head) ? head : next;
-        if (world.Has(solid))
+        var solid = world.Has(head) && !world.IsSealed(head) ? head : next;
+        if (world.Has(solid) && !world.IsSealed(solid))
         {
             Fire(World.CellPosition(solid));
             Game.I.Feeding = this;

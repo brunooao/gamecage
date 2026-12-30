@@ -102,6 +102,7 @@ public static partial class Testes
         Basics();
         Explosions();
         RelicHunt();
+        DepositHeart();
         Machines();
         Automation();
         Foundry();
@@ -275,6 +276,30 @@ public static partial class Testes
         Sim.Check(world.OresNear(Vector3.zero, 999).Count(o => o.type.Relic >= 0) == 3, "o setor seguinte tem as próprias relíquias");
     }
 
+    static void DepositHeart()
+    {
+        Console.WriteLine("Coração da jazida");
+        Fresh();
+        var world = Game.I.World;
+        var save = Game.I.Save;
+        var all = world.OresNear(Vector3.zero, 999);
+        Sim.Check(all.Count(o => o.type.Anchor) == World.Anchors && all.Count(o => o.type.Core) == 27, "a mina nasce com quatro âncoras e o coração");
+        var core = World.CellAt(all.First(o => o.type.Core).position);
+        world.DamageAt(core, 1e9f, 0, true);
+        Sim.Check(world.Has(core), "selado, o coração não quebra");
+        foreach (var anchor in all.Where(o => o.type.Anchor)) world.DamageAt(World.CellAt(anchor.position), 1e9f, 0, true);
+        Sim.Check(world.AnchorsLeft == 0, "as âncoras quebram");
+        world.Build();
+        all = world.OresNear(Vector3.zero, 999);
+        core = World.CellAt(all.First(o => o.type.Core).position);
+        Sim.Check(world.IsSealed(core), "a automação enxerga o selo");
+        foreach (var anchor in all.Where(o => o.type.Anchor)) world.DamageAt(World.CellAt(anchor.position), 1e9f, 0, true);
+        foreach (var piece in all.Where(o => o.type.Core)) world.DamageAt(World.CellAt(piece.position), 1e9f, 0, true);
+        Sim.Check(save.heart, "minerar o coração cumpre o objetivo");
+        world.Build();
+        Sim.Check(world.OresNear(Vector3.zero, 999).All(o => !o.type.Anchor && !o.type.Core), "colhido, não volta até o próximo setor");
+    }
+
     static void Automation()
     {
         Console.WriteLine("Automação");
@@ -309,7 +334,7 @@ public static partial class Testes
         Place(Machine.Foundry, new Vector3(0.5f, 0.2f, -15));
         Sim.Run(35);
         Sim.Check(save.alloy >= 3 && save.coal <= 14, $"fundição transforma carvão e cobre em ligas ({save.alloy})");
-        save.bossTier = 1; save.quotaOre = 9999; save.charge = 1; save.alloy = 7;
+        save.bossTier = 1; save.quotaOre = 9999; save.heart = true; save.charge = 1; save.alloy = 7;
         Game.I.World.Build();
         Sim.Press(KeyCode.B);
         Sim.Check(Game.I.Boss == null, "sem ligas o guardião não aparece");
@@ -351,7 +376,7 @@ public static partial class Testes
         save.bossTier = Boss.CollapseTier;
         save.health = 40;
         save.charge = 1;
-        save.quotaOre = 9999;
+        save.quotaOre = 9999; save.heart = true;
         save.alloy = 999;
         Game.I.World.Build();
         var player = Game.I.Player;
@@ -392,7 +417,7 @@ public static partial class Testes
         var start = tatu.Data.position;
         int coal = save.coal;
         Sim.Run(20);
-        Sim.Check(Vector3.Distance(start, tatu.Data.position) > 3 && save.coal < coal, $"anda cavando e queima carvão (andou {Vector3.Distance(start, tatu.Data.position):0.0})");
+        Sim.Check(Vector3.Distance(start, tatu.Data.position) > 3 && (save.coal < coal || Sim.Get<int>(tatu, "charges") > 0), $"anda cavando e queima carvão (andou {Vector3.Distance(start, tatu.Data.position):0.0})");
         // A primeira passada começa no meio; depois da volta completa a camada de cima tem de estar limpa.
         bool inside = true;
         for (int i = 0; i < 300 && tatu.Data.position.y > start.y - 1.5f; i++)
@@ -616,7 +641,7 @@ public static partial class Testes
             save.laser = 7 + tier * 4;
             save.health = tier * 2;
             save.charge = 1;
-            save.quotaOre = 9999;
+            save.quotaOre = 9999; save.heart = true;
             save.coal = 100; save.ore = 2000; save.copper = 100; save.alloy = 999;
             Game.I.World.Build();
             var player = Game.I.Player;

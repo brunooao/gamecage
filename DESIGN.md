@@ -105,3 +105,8 @@ Notebook (720p, sem sombras nem oclusão, 60 FPS), Médios (até 1080p), Altos (
 
 ## Visual: as oito técnicas
 Geometria procedural (rochas, máquinas, cavernas), braços articulados em primeira pessoa, bandeiras de tecido simulado, materiais PBR, veios emissivos na rocha funda, luz volumétrica, goteiras/poeira/brasas e poças refletivas. Tudo gerado por código. Ainda não visto num Unity de verdade.
+
+## Coração da jazida (30/12)
+Um depósito 3x3x3 selado por setor, mais fundo a cada setor. Quatro âncoras, uma em cada quadrante, mantêm o selo.
+Rompidas as quatro, minerar 20 blocos do coração libera o guardião (junto de cota, carga e ligas).
+O HUD mostra distância e profundidade do próximo alvo. Robô: 58 min de mineração mínima; a meta de 5 a 10 h segue sem prova.

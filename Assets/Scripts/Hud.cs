@@ -374,6 +374,19 @@ public partial class Game
                 Box(new Rect(W / 2 - 200, 76, 400, 22), Panel);
                 Write(new Rect(W / 2 - 200, 77, 400, 20), $"Ligas {Mathf.Min(Save.alloy, need)}/{need}" + (Save.alloy < need ? "  ·  Fundição: tecla 8" : ""), tiny, Save.alloy < need ? Color.white : Accent);
             }
+            float row = need > 0 ? 102 : 76;
+            string heart = Save.heart ? "Coração da jazida colhido" : World.AnchorsLeft > 0
+                ? $"Âncoras do selo {World.Anchors - World.AnchorsLeft}/{World.Anchors}"
+                : $"Minere o coração {World.CoreProgress}/{World.CoreNeeded}";
+            var next = World.HeartTarget(Player.transform.position);
+            if (next != null)
+            {
+                // Distância e profundidade guiam a escavação; o scanner mostra o ponto exato de perto.
+                var away = next.Value - Player.transform.position;
+                heart += $"  ·  a {Mathf.RoundToInt(away.magnitude)} m, fundo {Mathf.RoundToInt(-next.Value.y)}";
+            }
+            Box(new Rect(W / 2 - 200, row, 400, 22), Panel);
+            Write(new Rect(W / 2 - 200, row + 1, 400, 20), heart, tiny, Save.heart ? Accent : Color.white);
         }
         if (Time.time < bannerTime)
         {

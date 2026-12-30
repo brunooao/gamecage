@@ -10,6 +10,7 @@ public class SaveData
     public int bossTier;
     public float playSeconds;
     public int quotaOre;
+    public bool heart; // coração da jazida do setor já colhido
     public int coal, copper;
     public int modules;
     public bool choosing;
@@ -36,7 +37,7 @@ public partial class Game : MonoBehaviour
     public World World;
     public float Charge { get => Save.charge; set => Save.charge = value; }
     bool menu, title = true, won;
-    bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota && Save.alloy >= Sector.Current.Alloy;
+    bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota && Save.alloy >= Sector.Current.Alloy && Save.heart;
     float bombCooldown, saveTimer = 30, kitCooldown, hitTime;
     int combo;
     float comboTimer, scanTimer, scanCooldown;
@@ -362,6 +363,8 @@ public partial class Game : MonoBehaviour
         if (type.Name == Sector.Current.Ore && ++Save.quotaOre == Sector.Current.Quota) Banner("OBJETIVO COMPLETO");
         if (type.Name == "Carvão") { Save.coal++; if (!byPlayer) Meter.Add(Meter.Coal, 1); }
         if (type.Name == "Cobre") { Save.copper++; if (!byPlayer) Meter.Add(Meter.Copper, 1); }
+        if (type.Anchor) World.AnchorBroken();
+        if (type.Core) World.CoreBroken();
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
     }
 
@@ -383,6 +386,7 @@ public partial class Game : MonoBehaviour
         Save.choosing = true;
         offer = null;
         Save.quotaOre = 0;
+        Save.heart = false;
         Save.ore += 100 * Save.bossTier;
         string[] rewards = { "CANHÃO DE PULSO OBTIDO (tecla V)", "IMPACTO OBTIDO (Ctrl no ar)", "PLANADOR OBTIDO (segure Espaço)", "DASH DUPLO OBTIDO",
             "O ABISMO SE ABRIU", "A FORNALHA SE ABRIU", "O CORAÇÃO SE ABRIU", "GUARDIÃO DESTRUÍDO" };

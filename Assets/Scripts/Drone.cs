@@ -35,7 +35,7 @@ public class Drone : MonoBehaviour
         foreach (var b in Game.I.World.Blocks)
         {
             float d = Vector3.Distance(transform.position, b.transform.position);
-            if (d < bestDistance && !Game.I.World.Explosive(b)) { best = b; bestDistance = d; }
+            if (d < bestDistance && !Game.I.World.Explosive(b) && !Game.I.World.IsSealed(b.Cell)) { best = b; bestDistance = d; }
         }
         if (!best) return;
         beam.enabled = true;

@@ -18,9 +18,9 @@ public static partial class Testes
             float time = 0;
             int mines = 1, earned = 0;
             var at = new Vector3(0, 0, 0);
-            while ((save.quotaOre < Sector.Current.Quota || Game.I.Charge < 1) && time < 7200)
+            while ((save.quotaOre < Sector.Current.Quota || Game.I.Charge < 1 || !save.heart) && time < 7200)
             {
-                var goal = world.OresNear(at, 60).Where(o => o.type.Name == Sector.Current.Ore)
+                var goal = !save.heart ? world.HeartTarget(at) : world.OresNear(at, 60).Where(o => o.type.Name == Sector.Current.Ore)
                     .OrderBy(o => (o.position - at).sqrMagnitude).Select(o => (Vector3?)o.position).FirstOrDefault();
                 if (goal == null) { world.Build(); mines++; at = Vector3.zero; continue; }
                 // Quebra o primeiro bloco exposto mais perto do caminho até o minério.
@@ -28,6 +28,7 @@ public static partial class Testes
                 float best = float.MaxValue;
                 foreach (var b in world.Blocks)
                 {
+                    if (world.IsSealed(b.Cell)) continue;
                     float d = (b.transform.position - goal.Value).magnitude * 3 + (b.transform.position - at).magnitude;
                     if (d < best) { best = d; block = b; }
                 }
@@ -53,6 +54,7 @@ public static partial class Testes
             Console.WriteLine($"        setor {sector + 1} {Sector.Current.Name}: {time / 60:0.0} min, {mines} mina(s), ganhou {earned}, laser {save.laser} raio {save.radius} vida {save.health}");
             save.bossTier++;
             save.quotaOre = 0;
+            save.heart = false;
             Game.I.Charge = 0;
             world.Build();
             UnityEngine.Object.Flush();
