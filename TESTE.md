@@ -32,6 +32,10 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 - Na 5070: confira se o menu mostra Ultra. Se for um notebook com duas placas, deixe o Unity (ou o .exe) em "Alto desempenho" nas configurações de gráficos do Windows.
 - No notebook integrado: confira o FPS no nível Notebook. A redução de resolução só vale no .exe; no editor, escolha a resolução na janela Game.
 
+## Visual novo
+- O chão molhado reflete bem ou parece plástico? Os veios acesos (do setor 3 em diante) ajudam ou confundem com minério?
+- Os braços atrapalham a visão? As bandeiras atravessam alguma coisa?
+
 ## Se não rodar
 - Abra o Console (Window > General > Console), copie o **primeiro** erro vermelho e mande na conversa.
 - Tela rosa: erro de shader. Mande a mensagem do Console.

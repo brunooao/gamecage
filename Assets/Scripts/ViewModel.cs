@@ -8,6 +8,8 @@ public class ViewModel : MonoBehaviour
     readonly List<Transform> coils = new List<Transform>();
     Transform pump;
     Light muzzle;
+    Arms arms;
+    float squeeze;
     Vector3 sway;
     float stride, kick, dip, fall, swap = 1, spin;
     bool wasCannon, wasGrounded = true;
@@ -30,6 +32,7 @@ public class ViewModel : MonoBehaviour
             if (child.name == "Bobina") view.coils.Add(child);
         foreach (var child in view.cannon.GetComponentsInChildren<Transform>())
             if (child.name == "Embolo") view.pump = child;
+        view.arms = new Arms(root);
         view.muzzle = new GameObject("Boca").AddComponent<Light>();
         view.muzzle.type = LightType.Point;
         view.muzzle.range = 4;
@@ -88,6 +91,9 @@ public class ViewModel : MonoBehaviour
         if (running) offset += new Vector3(-0.04f, -0.05f, -0.03f);
         if (player.Sliding) offset += new Vector3(-0.03f, -0.02f, 0);
         if (player.Overheated) offset += Random.insideUnitSphere * 0.004f;
+        offset.y += Mathf.Sin(Time.time * 1.7f) * 0.0025f; // respiração
+        squeeze = Mathf.MoveTowards(squeeze, Controls.Fire ? 1 : 0, dt * 12);
+        arms.Animate(squeeze, player.Cannon ? kick : 0);
         transform.localPosition = Vector3.Lerp(transform.localPosition, (Rest + offset) * Shrink, 22 * dt);
 
         var tilt = Quaternion.Euler(

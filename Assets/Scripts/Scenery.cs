@@ -78,6 +78,19 @@ public static class Scenery
                 Deco(Game.Shape(PrimitiveType.Cube, new Vector3(x * (half - 1.5f), 0.08f, z * (half + 0.45f)), new Vector3(3, 0.16f, 0.25f), new Color(1f, 0.6f, 0.1f), 0.35f, parent));
             }
 
+        // Bandeiras de pano em volta do poço e as partículas do ar.
+        var cloth = new[] { new Color(0.75f, 0.2f, 0.06f), new Color(0.08f, 0.35f, 0.55f) };
+        int raised = 0;
+        foreach (int side in new[] { -1, 1 })
+            foreach (int offset in new[] { -6, 6 })
+            {
+                Flag.Raise(parent, new Vector3(side * (half + 5), 0, offset), 90, cloth[raised++ % 2]);
+                Flag.Raise(parent, new Vector3(offset, 0, side * (half + 5)), 0, cloth[raised++ % 2]);
+            }
+        var air = new GameObject("Atmosfera");
+        air.transform.SetParent(parent, false);
+        air.AddComponent<Atmosphere>();
+
         // Picos de rocha no horizonte, maiores quanto mais longe.
         for (int i = 0; i < 26; i++)
         {

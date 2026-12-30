@@ -207,6 +207,8 @@ namespace UnityEngine
             }
         }
         public Vector3 right => rotation * Vector3.right;
+        public Vector3 up => rotation * Vector3.up;
+        public Vector3 InverseTransformPoint(Vector3 p) => p - position;
         public Vector3 forward => rotation * Vector3.forward;
         public void SetParent(Transform p, bool worldStays)
         {
@@ -293,6 +295,7 @@ namespace UnityEngine
         public Color(float r, float g, float b, float a = 1) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color red => new Color(1, 0, 0);
         public static Color white => new Color(1, 1, 1);
+        public static Color black => new Color(0, 0, 0);
         public static Color gray => new Color(0.5f, 0.5f, 0.5f);
         public static Color magenta => new Color(1, 0, 1);
         public static Color yellow => new Color(1, 0.92f, 0.016f);
@@ -400,11 +403,13 @@ namespace UnityEngine
         public static Vector3 insideUnitSphere => onUnitSphere * MathF.Cbrt(value);
     }
 
-    public class Mesh : Object { public Vector3[] vertices; public Vector2[] uv; public int[] triangles; public void RecalculateNormals() { } public void RecalculateTangents() { } public void RecalculateBounds() { } }
+    public class Mesh : Object { public Vector3[] vertices; public Vector2[] uv; public int[] triangles; public void RecalculateNormals() { } public void RecalculateTangents() { } public void MarkDynamic() { } public Bounds bounds; public void RecalculateBounds() { } }
     public class MeshFilter : Component { public Mesh sharedMesh; }
     public class Renderer : Component { public UnityEngine.Rendering.ShadowCastingMode shadowCastingMode; public Material material, sharedMaterial; public bool enabled = true; }
+    public class MeshRenderer : Renderer { }
     public class LineRenderer : Renderer { public float widthMultiplier; public void SetPosition(int i, Vector3 p) { } }
-    public class Shader : Object { }
+    public struct Bounds { public Bounds(Vector3 center, Vector3 size) { } }
+    public class Shader : Object { public static void SetGlobalFloat(string n, float v) { } public static void SetGlobalColor(string n, Color v) { }  }
     public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin; public Material(Shader s) { } public void SetVectorArray(string n, Vector4[] v) { }
         public void SetFloat(string n, float v) => floats[n] = v; public void SetTexture(string n, Texture t) { if (n == "_MainTex" && t != null) skin = t.name; } }
     public enum RenderTextureFormat { Default }

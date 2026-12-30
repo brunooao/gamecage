@@ -102,3 +102,6 @@ Tuneladora sobre a mina: cava um corredor de dois blocos de altura em vaivém e,
 
 ## Níveis gráficos
 Notebook (720p, sem sombras nem oclusão, 60 FPS), Médios (até 1080p), Altos (resolução nativa, volumétrica, MSAA 4x) e Ultra (MSAA 8x, sombras longas e sombra nas 4 lâmpadas mais próximas). Escolha automática pela placa. Desempenho ainda não medido em hardware real.
+
+## Visual: as oito técnicas
+Geometria procedural (rochas, máquinas, cavernas), braços articulados em primeira pessoa, bandeiras de tecido simulado, materiais PBR, veios emissivos na rocha funda, luz volumétrica, goteiras/poeira/brasas e poças refletivas. Tudo gerado por código. Ainda não visto num Unity de verdade.

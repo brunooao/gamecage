@@ -21,10 +21,12 @@ Shader "CoreBreaker/Flat" {
     #pragma target 3.5
     fixed4 _Color; half _Glow, _Edge, _Tiling, _Metal, _Local, _Bump, _Flow;
     sampler2D _MainTex, _DetailTex;
+    // Globais, definidos pelo jogo conforme o setor: chão molhado e veios acesos na rocha.
+    half _Wet; fixed4 _VeinColor;
 
     // Empacotado para gastar poucos interpoladores: objPos.w é a oclusão das arestas,
     // objN.w é o sinal da binormal.
-    struct Input { float3 viewDir; float4 objPos; float4 objN; float3 objT; };
+    struct Input { float3 viewDir; float4 objPos; float4 objN; float3 objT; float4 wet; };
 
     void vert(inout appdata_full v, out Input o) {
       UNITY_INITIALIZE_OUTPUT(Input, o);
@@ -38,6 +40,9 @@ Shader "CoreBreaker/Flat" {
       o.objPos.w = 1 - _Edge * smoothstep(0.3, 0.5, middle) * 0.5;
       o.objN = float4(normalize(v.normal / scale), v.tangent.w);
       o.objT = normalize(v.tangent.xyz * scale);
+      // xyz = posição no mundo; w = quanto a face olha para cima.
+      o.wet.xyz = mul(unity_ObjectToWorld, v.vertex).xyz;
+      o.wet.w = normalize(mul((float3x3)unity_ObjectToWorld, v.normal / (scale * scale))).y;
     }
 
     float hash(float3 p) { return frac(sin(dot(p, float3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -80,11 +85,23 @@ Shader "CoreBreaker/Flat" {
       o.Metallic = saturate(_Metal + (_Glow > 0 ? 0.2 : 0));
       o.Occlusion = ao;
 
+      // Poças: só em faces viradas para cima. Escurecem, alisam e achatam o relevo, então refletem.
+      float puddle = smoothstep(0.42, 0.66, noise(float3(IN.wet.x * 0.45, 0, IN.wet.z * 0.45))) * saturate((IN.wet.w - 0.85) * 8) * _Wet * step(_Glow, 0);
+      o.Albedo *= 1 - 0.45 * puddle;
+      o.Smoothness = lerp(o.Smoothness, 0.94, puddle);
+      o.Normal = normalize(lerp(o.Normal, float3(0, 0, 1), puddle));
+
       // Contorno de Fresnel e brilho irregular nos minérios.
       float rim = pow(1 - saturate(dot(normalize(IN.viewDir), o.Normal)), 3);
       // Brilha mais nas frestas (lava) e em pintas irregulares.
       float sparkle = 0.35 + (1 - base.a) * 1.1 + smoothstep(0.55, 0.85, noise(IN.objPos.xyz * 9)) * 0.9;
       o.Emission = _Color.rgb * (_Glow * sparkle + rim * 0.12);
+      // Mapa emissivo dos veios: as frestas da rocha (altura baixa na textura), em manchas que pulsam.
+      if (_Metal <= 0 && _Glow <= 0) {
+        float crack = 1 - smoothstep(0.12, 0.34, base.a);
+        float patch = smoothstep(0.55, 0.75, noise(IN.wet.xyz * 0.7));
+        o.Emission += _VeinColor.rgb * crack * patch * (0.8 + 0.2 * sin(_Time.y * 1.6 + IN.wet.y * 2));
+      }
       // Lava: manchas claras e crosta escura escorrendo devagar.
       if (_Flow > 0) {
         float3 q = IN.objPos.xyz * 1.7 + float3(0, _Time.y * 0.35, _Time.y * 0.12);

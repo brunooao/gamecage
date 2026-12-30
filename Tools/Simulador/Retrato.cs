@@ -121,7 +121,7 @@ static class Retrato
             var renderer = go.GetComponent<Renderer>();
             if (renderer == null || renderer is LineRenderer || !renderer.enabled || renderer.sharedMaterial == null) continue;
             var mesh = go.GetComponent<MeshFilter>().sharedMesh;
-            if (mesh == null) mesh = go.name == "Cube" ? cube : go.name == "Cylinder" ? cylinder : sphere;
+            if (mesh == null) mesh = go.name == "Cube" ? cube : go.name == "Cylinder" || go.name == "Capsule" ? cylinder : sphere;
             var t = go.transform;
             Vector3 scale = t.lossyScale, origin = t.position;
             var rotation = t.rotation;
