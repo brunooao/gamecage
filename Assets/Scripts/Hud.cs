@@ -401,6 +401,20 @@ public partial class Game
             Box(new Rect(W / 2 - 200, row, 400, 22), Panel);
             Write(new Rect(W / 2 - 200, row + 1, 400, 20), heart, tiny, Save.heart ? Accent : Color.white);
         }
+        var orb = Anomaly.Current;
+        if (orb || Anomaly.Furious)
+        {
+            string note;
+            if (orb)
+            {
+                var local = Player.transform.InverseTransformPoint(orb.transform.position);
+                string where = Mathf.Abs(local.z) >= Mathf.Abs(local.x) ? (local.z >= 0 ? "à frente" : "atrás") : local.x > 0 ? "à direita" : "à esquerda";
+                note = $"{orb.Name} {where}  ·  {Mathf.CeilToInt(orb.Left)} s";
+            }
+            else note = $"FÚRIA  ·  {Mathf.CeilToInt(Anomaly.furyUntil - Time.time)} s";
+            Box(new Rect(W / 2 - 200, H * 0.68f, 400, 26), Panel);
+            Write(new Rect(W / 2 - 200, H * 0.68f + 3, 400, 22), note, center, orb ? orb.Tint : new Color(1f, 0.3f, 0.2f));
+        }
         if (Time.time < bannerTime)
         {
             // Entra deslizando de cima e sai esmaecendo.

@@ -128,3 +128,7 @@ Cada vitória dá +3 níveis de laser de graça, sem encarecer a loja, e a tela 
 Upgrades únicos e permanentes que mudam o jeito de jogar (Tab > Protótipos): Forja Térmica, Transmutador,
 Eco Sísmico, Malha Industrial, Arco Voltaico, Enxame Focado e Nova de Calor. Abrem com os guardiões vencidos
 e custam minério e ligas. Preços não calibrados; o robô não os usa (com eles o jogo fica mais curto).
+
+## Anomalias e feixes de luz (30/12)
+A cada 2,5 a 4,5 minutos surge um cristal vivo por 25 s: dourado (minério), vermelho (30 s de mineração em dobro
+sem superaquecer) ou azul (carvão, cobre e ligas). Atire para colher. Feixes de luz descem pela boca da mina.

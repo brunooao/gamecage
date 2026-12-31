@@ -36,6 +36,6 @@ post=open(R+'Post.shader').read()
 inc=body(post.split('CGINCLUDE')[1].split('ENDCG')[0])
 run('post_vert', pre+inc, 'vert', 'vert')
 for e in ['bright','soften','combine','occlusion','volume','fxaa']: run('post_'+e, pre+inc, 'frag', e)
-for n in ['Beam','Sky']:
+for n in ['Beam','Sky','Shaft']:
     c=body(open(R+n+'.shader').read().split('CGPROGRAM')[1].split('ENDCG')[0])
     run(n+'_v',pre+c,'vert','vert'); run(n+'_f',pre+c,'frag','frag')

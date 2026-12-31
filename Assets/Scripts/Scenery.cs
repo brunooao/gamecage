@@ -90,6 +90,13 @@ public static class Scenery
         var air = new GameObject("Atmosfera");
         air.transform.SetParent(parent, false);
         air.AddComponent<Atmosphere>();
+        air.AddComponent<AnomalyDirector>();
+        if (GraphicsLevel.Current > 0)
+        {
+            var shafts = new GameObject("Feixes de luz");
+            shafts.transform.SetParent(parent, false);
+            shafts.AddComponent<LightShafts>();
+        }
 
         // Picos de rocha no horizonte, maiores quanto mais longe.
         for (int i = 0; i < 26; i++)

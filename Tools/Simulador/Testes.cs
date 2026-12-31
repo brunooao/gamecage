@@ -106,6 +106,7 @@ public static partial class Testes
         Milestones();
         GuardianGift();
         Gadgets();
+        Anomalies();
         Machines();
         Automation();
         Foundry();
@@ -369,6 +370,30 @@ public static partial class Testes
         Sim.Check(Sim.Click("Protótipos") && Sim.Click("Voltar"), "a página abre e volta");
         Sim.Boot();
         Sim.Check(Prototypes.Has(Prototypes.Nova), "protótipos voltam do save");
+    }
+
+    static void Anomalies()
+    {
+        Console.WriteLine("Anomalias");
+        Fresh();
+        var save = Game.I.Save;
+        float mining = Progression.Mining;
+        Anomaly.Spawn(Anomaly.Gold, new Vector3(0, 2, -13)).Hurt(1e9f);
+        Sim.Check(save.ore == 400, "a dourada paga minério");
+        Anomaly.Spawn(Anomaly.Fury, new Vector3(0, 2, -13)).Hurt(1e9f);
+        Sim.Check(Anomaly.Furious && Progression.Mining > mining * 1.9f, "a fúria dobra a mineração");
+        int coal = save.coal;
+        Anomaly.Spawn(Anomaly.Supply, new Vector3(0, 2, -13)).Hurt(1e9f);
+        Sim.Check(save.coal == coal + 30, "a azul entrega suprimentos");
+        Sim.Run(Anomaly.FuryTime + 1);
+        Sim.Check(!Anomaly.Furious, "a fúria acaba");
+        Anomaly.Spawn(Anomaly.Gold, new Vector3(0, 2, -13));
+        Sim.Run(Anomaly.Lifetime + 2);
+        Sim.Check(!Anomaly.Current && save.ore == 400, "quem demora, perde");
+        save.blocksMined = 100;
+        bool came = false;
+        for (int i = 0; i < 40 && !came; i++) { Sim.Run(5); came = Anomaly.Current; }
+        Sim.Check(came, "surgem sozinhas durante o jogo");
     }
 
     static void Automation()

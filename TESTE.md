@@ -107,3 +107,8 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 - [ ] A Forja dá vontade de atirar perto do superaquecimento.
 - [ ] Eco, Arco e Nova se veem e se sentem na hora; nenhum trava o jogo.
 - [ ] Algum ficou forte demais, fraco demais ou caro demais?
+
+## Anomalias e luz
+- [ ] A anomalia aparece em lugar visível e o aviso de direção ajuda a achar.
+- [ ] A fúria é gostosa de usar.
+- [ ] Os feixes de luz deixam a entrada bonita sem atrapalhar a visão.
