@@ -21,6 +21,7 @@ public partial class Game
         "Tab > Calibrar a broca: minere muito mais forte a rocha deste setor.",
         "Tudo que as máquinas entregam conta para marcos que as aceleram para sempre.",
         "Tab > Protótipos: upgrades únicos que mudam o jeito de minerar.",
+        "Mire no brilho do bloco: o ponto fraco quebra três vezes mais rápido.",
     };
 
     int tip = -1;
@@ -42,7 +43,8 @@ public partial class Game
         : i == 12 ? !Save.heart && Player.transform.position.y < -3
         : i == 13 ? Progression.CanCalibrate
         : i == 14 ? Save.autoOre > 0
-        : Prototypes.Affordable > 0;
+        : i == 15 ? Prototypes.Affordable > 0
+        : Player.Weak && Player.Weak.Visible;
 
     void CheckTips()
     {

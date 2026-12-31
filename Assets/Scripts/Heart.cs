@@ -22,6 +22,7 @@ public partial class World
         }
     }
 
+    public float HealthOf(Vector3Int p) => Get(p)?.Health ?? 0;
     bool Sealed(Cell cell) => cell.Type.Core && AnchorsLeft > 0;
     public bool IsSealed(Vector3Int p) => Get(p) is Cell cell && Sealed(cell);
 

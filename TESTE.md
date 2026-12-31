@@ -112,3 +112,6 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 - [ ] A anomalia aparece em lugar visível e o aviso de direção ajuda a achar.
 - [ ] A fúria é gostosa de usar.
 - [ ] Os feixes de luz deixam a entrada bonita sem atrapalhar a visão.
+
+## Pontos fracos
+- [ ] O brilho é fácil de ver e acertá-lo é gostoso, sem cansar o pulso.

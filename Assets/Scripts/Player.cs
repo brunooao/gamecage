@@ -301,6 +301,8 @@ public class Player : MonoBehaviour
 
     public Block Aimed { get; private set; } // o que o laser está minerando (os drones seguem)
     int shots;
+    WeakSpot weak;
+    public WeakSpot Weak => weak;
 
     // Nova de Calor: o superaquecimento explode a rocha e os inimigos em volta.
     void Overload()
@@ -344,6 +346,8 @@ public class Player : MonoBehaviour
             // Na grade, o eixo y cresce para baixo.
             var behind = cell + new Vector3Int(-Mathf.RoundToInt(hit.normal.x), Mathf.RoundToInt(hit.normal.y), -Mathf.RoundToInt(hit.normal.z));
             float mined = damage * Prototypes.HeatBonus(Heat);
+            if (!weak) weak = WeakSpot.Create();
+            mined *= weak.Strike(block, hit.point, hit.normal, mined);
             Game.I.World.Damage(block, mined, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)], true, Splash);
             if (Prototypes.Has(Prototypes.Echo) && ++shots % Prototypes.EchoEvery == 0)
             {

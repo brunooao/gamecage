@@ -107,6 +107,7 @@ public static partial class Testes
         GuardianGift();
         Gadgets();
         Anomalies();
+        WeakSpots();
         Machines();
         Automation();
         Foundry();
@@ -394,6 +395,21 @@ public static partial class Testes
         bool came = false;
         for (int i = 0; i < 40 && !came; i++) { Sim.Run(5); came = Anomaly.Current; }
         Sim.Check(came, "surgem sozinhas durante o jogo");
+    }
+
+    static void WeakSpots()
+    {
+        Console.WriteLine("Pontos fracos");
+        Fresh();
+        var spot = WeakSpot.Create();
+        var block = Game.I.World.Blocks.First();
+        var up = Vector3.up;
+        var away = block.transform.position + up * 0.5f + Vector3.right * 9;
+        Sim.Check(spot.Strike(block, away, up, 1) == 1 && spot.Visible, "o brilho surge no bloco duro");
+        Sim.Check(spot.Strike(block, away, up, 1) == 1, "tiro fora do brilho é normal");
+        var before = spot.Point;
+        Sim.Check(spot.Strike(block, spot.Point, up, 1) == WeakSpot.Bonus && spot.Point != before, "acertar triplica e o brilho muda de lugar");
+        Sim.Check(spot.Strike(block, spot.Point, up, 1e6f) == 1 && !spot.Visible, "bloco fraco dispensa mira");
     }
 
     static void Automation()

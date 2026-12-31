@@ -132,3 +132,6 @@ e custam minério e ligas. Preços não calibrados; o robô não os usa (com ele
 ## Anomalias e feixes de luz (30/12)
 A cada 2,5 a 4,5 minutos surge um cristal vivo por 25 s: dourado (minério), vermelho (30 s de mineração em dobro
 sem superaquecer) ou azul (carvão, cobre e ligas). Atire para colher. Feixes de luz descem pela boca da mina.
+
+## Pontos fracos
+Blocos que aguentam três tiros ou mais mostram um brilho na face; acertar nele causa 3x e o move. Mira conta.
