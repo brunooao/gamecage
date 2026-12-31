@@ -363,6 +363,7 @@ public partial class Game : MonoBehaviour
         {
             bool couldCalibrate = Progression.CanCalibrate;
             Save.ore += gain;
+            if (byPlayer && type.Ore && !type.Treasure) Critter.MaybeWake(position, gain);
             if (!couldCalibrate && Progression.CanCalibrate) Banner("CALIBRAGEM DA BROCA DISPONÍVEL (Tab)");
             if (!byPlayer) Meter.Add(Meter.Ore, gain);
         }

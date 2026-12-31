@@ -147,3 +147,6 @@ Grutas com estalactites, cristais gigantes e cogumelos que curam 35 ao levar um 
 
 ## Cor de cinema por setor
 Sombras tingidas com a cor do setor, leve nitidez e bordas ardendo durante a Fúria (Post.shader).
+
+## Cristalino (31/12)
+1 em 70 veios quebrados pelo jogador acorda um bicho de cristal que foge cavando por 12 s; capturado paga 25x o veio.

@@ -109,6 +109,7 @@ public static partial class Testes
         Anomalies();
         WeakSpots();
         Geodes();
+        Critters();
         Machines();
         Automation();
         Foundry();
@@ -432,6 +433,24 @@ public static partial class Testes
         Sim.Check(save.geodes >= 5 && Progression.Mining > mining * 1.015f && save.ore > 0, "cinco geodos: mineração +2% e minério");
         Sim.Boot();
         Sim.Check(Game.I.Save.geodes >= 5, "a coleção volta do save");
+    }
+
+    static void Critters()
+    {
+        Console.WriteLine("Cristalino");
+        Fresh();
+        var save = Game.I.Save;
+        var start = new Vector3(0.5f, -5.5f, 0.5f);
+        var critter = Critter.Spawn(start, 4);
+        Sim.Run(2);
+        Sim.Check(critter && (critter.transform.position - start).magnitude > 1, $"foge cavando ({(critter.transform.position - start).magnitude:0.0} m)");
+        int ore = save.ore;
+        critter.Hurt(1e9f);
+        Sim.Check(save.ore >= ore + 100, "capturado, paga o prêmio");
+        Sim.Run(0.2f);
+        Critter.Spawn(start, 4);
+        Sim.Run(Critter.Lifetime + 2);
+        Sim.Check(!Critter.Current, "quem demora deixa escapar");
     }
 
     static void Automation()

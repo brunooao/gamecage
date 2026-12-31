@@ -128,3 +128,6 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Imagem
 - [ ] A cor de cada setor agrada; a nitidez não serrilha; a Fúria não atrapalha a visão.
+
+## Cristalino
+- [ ] A perseguição é divertida, dá tempo de alcançar e ele não fica preso nem some dentro da parede.
