@@ -17,6 +17,10 @@ public partial class Game
         "A escavadeira (6) cava sozinha sobre a mina. Deixe-a abastecida de carvão.",
         "Há grutas escondidas lá embaixo. Algumas têm ninhos com prêmio.",
         "Sobrando recursos? Tab > Laboratório: pesquisas permanentes para as máquinas.",
+        "O guardião só vem depois do coração: rompa as 4 âncoras. O topo mostra onde.",
+        "Tab > Calibrar a broca: minere muito mais forte a rocha deste setor.",
+        "Tudo que as máquinas entregam conta para marcos que as aceleram para sempre.",
+        "Tab > Protótipos: upgrades únicos que mudam o jeito de minerar.",
     };
 
     int tip = -1;
@@ -34,7 +38,11 @@ public partial class Game
         : i == 8 ? Sector.Current.Alloy > 0
         : i == 9 ? Save.ore >= 900 && Save.copper >= 40
         : i == 10 ? Player.transform.position.y < -8
-        : Save.alloy >= 8 && Save.ore >= 1500 && Save.research == 0;
+        : i == 11 ? Save.alloy >= 8 && Save.ore >= 1500 && Save.research == 0
+        : i == 12 ? !Save.heart && Player.transform.position.y < -3
+        : i == 13 ? Progression.CanCalibrate
+        : i == 14 ? Save.autoOre > 0
+        : Prototypes.Affordable > 0;
 
     void CheckTips()
     {

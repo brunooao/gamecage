@@ -1,5 +1,11 @@
 # Primeiro teste (5 de janeiro)
 
+## Se tiver pouco tempo, só isto
+1. Abre no Unity sem erro vermelho no Console? Se não, copie o primeiro erro e mande.
+2. Dá para andar, minerar e abrir o Tab?
+3. Quantos FPS e qual nível gráfico (deve ser Ultra na RTX 5070)?
+4. Jogue 20 minutos e conte o que cansou e o que deu vontade de continuar.
+
 ## Abrir
 1. Instale o Unity Hub e o Unity 6.
 2. Baixe a branch `unity-fps` (Code > Download ZIP) e extraia.

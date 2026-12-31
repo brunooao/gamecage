@@ -580,6 +580,9 @@ public static partial class Testes
         Console.WriteLine("Salvar e recarregar");
         Fresh();
         var save = Game.I.Save;
+        save.ore = 3000; save.autoOre = 10; save.tips = 0;
+        for (int i = 0; i < 40; i++) Sim.Run(8);
+        Sim.Check((save.tips & 0xE000) == 0xE000, "as dicas de calibragem, marcos e protótipos aparecem");
         save.alloy = 17; save.overclock = 3; save.relics = Relics.Bit(2, 1); save.bossTier = 2; save.coal = 100; save.ore = 5000; save.copper = 100;
         save.machines.Add(new MachineData { kind = Machine.Foundry, position = new Vector3(0, 0.2f, -15), level = 1 });
         Game.I.Persist();
