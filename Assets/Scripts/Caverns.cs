@@ -110,8 +110,19 @@ public partial class World
                 if (distance < best) { best = distance; seat = p; }
                 // Os enfeites são filhos do bloco: somem junto quando ele quebra.
                 if (Random.value < 0.45f) Models.Grow(below.View.transform, cavern.Kind, color, false);
+                // Nas grutas de fungos há cogumelos que curam; nas de cristal, cristais gigantes.
+                float roll = Random.value;
+                var floor = new Vector3(Random.Range(-0.2f, 0.2f), 0.5f, Random.Range(-0.2f, 0.2f));
+                if (cavern.Kind == Fungus && roll < 0.22f) Glowcap.Create(below.View.transform);
+                else if (cavern.Kind == Crystal && roll < 0.14f) Flora.Crystal(below.View.transform, floor, Random.Range(0.8f, 1.5f));
+                else if (roll > 0.88f) Flora.Stone(below.View.transform, floor, Random.Range(0.35f, 0.9f), false);
             }
-            if (above != null && above.View && Random.value < 0.25f) Models.Grow(above.View.transform, cavern.Kind, color, true);
+            if (above != null && above.View)
+            {
+                if (Random.value < 0.25f) Models.Grow(above.View.transform, cavern.Kind, color, true);
+                if (Random.value < 0.35f)
+                    Flora.Stone(above.View.transform, new Vector3(Random.Range(-0.3f, 0.3f), -0.5f, Random.Range(-0.3f, 0.3f)), Random.Range(0.4f, 1.1f), true);
+            }
         }
         if (cavern.Kind == Lair && seat.HasValue) Nest.Create(grottoes, seat.Value, Position(seat.Value));
     }

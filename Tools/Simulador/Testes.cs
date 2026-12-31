@@ -491,6 +491,15 @@ public static partial class Testes
             if (!world.CavernOpen(i)) world.DamageAt(world.CavernWall(i), 1e9f, 0, false);
         Sim.Run(0.5f);
         Sim.Check(Enumerable.Range(0, world.Caverns).All(world.CavernOpen), "quebrar a parede revela a gruta");
+        var caps = UnityEngine.Object.FindObjectsByType<Glowcap>(FindObjectsSortMode.None).ToList();
+        Sim.Check(caps.Count >= 1, $"cogumelos nas grutas de fungos ({caps.Count})");
+        var player = Game.I.Player;
+        player.Health = player.MaxHealth;
+        caps[0].Hurt(1);
+        Sim.Check(caps[0].Health > 0, "com a vida cheia o cogumelo fica");
+        player.Health = 20;
+        caps[0].Hurt(1);
+        Sim.Check(player.Health >= 20 + Flora.Heal - 0.1f, "colhido, o cogumelo cura");
         var nests = UnityEngine.Object.FindObjectsByType<Nest>(FindObjectsSortMode.None).ToList();
         Sim.Check(nests.Count >= 1, $"há casulos nos ninhos ({nests.Count})");
         int ore = save.ore, coal = save.coal;

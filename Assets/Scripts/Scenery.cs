@@ -87,6 +87,7 @@ public static class Scenery
                 Flag.Raise(parent, new Vector3(side * (half + 5), 0, offset), 90, cloth[raised++ % 2]);
                 Flag.Raise(parent, new Vector3(offset, 0, side * (half + 5)), 0, cloth[raised++ % 2]);
             }
+        Flora.Surround(parent, half);
         var air = new GameObject("Atmosfera");
         air.transform.SetParent(parent, false);
         air.AddComponent<Atmosphere>();

@@ -100,6 +100,8 @@ public class Post : MonoBehaviour
         material.SetTexture("_AO", occlusion ? (Texture)soft : Texture2D.whiteTexture);
         material.SetFloat("_Grain", Time.unscaledTime % 10);
         material.SetTexture("_Volume", haze ? (Texture)volume : Texture2D.blackTexture);
+        material.SetColor("_Grade", Color.Lerp(Color.white, Flora.Glow, 0.22f));
+        material.SetFloat("_Fury", Anomaly.Furious ? 0.6f + Mathf.Sin(Time.unscaledTime * 8) * 0.15f : 0);
         var graded = RenderTexture.GetTemporary(source.width, source.height, 0);
         Graphics.Blit(source, graded, material, 3);
         Graphics.Blit(graded, destination, material, 6); // FXAA: barato, vale em todos os níveis

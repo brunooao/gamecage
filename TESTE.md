@@ -121,3 +121,10 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Geodos
 - [ ] Dá vontade de desviar do caminho para pegar um geodo.
+
+## Flora
+- [ ] As grutas e a borda do poço ficam mais bonitas, sem peças flutuando ou atravessando paredes.
+- [ ] O cogumelo cura quando atingido e não atrapalha andar.
+
+## Imagem
+- [ ] A cor de cada setor agrada; a nitidez não serrilha; a Fúria não atrapalha a visão.

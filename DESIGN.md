@@ -141,3 +141,9 @@ O bloco mirado racha conforme perde vida e acende por dentro (Flat.shader, globa
 
 ## Geodos
 12 por mina, visíveis no scanner. Pagam minério; cada 5 (somados entre setores) dão +2% de mineração, até 40%.
+
+## Flora subterrânea (31/12)
+Grutas com estalactites, cristais gigantes e cogumelos que curam 35 ao levar um tiro; moitas em volta do poço. Cor por setor.
+
+## Cor de cinema por setor
+Sombras tingidas com a cor do setor, leve nitidez e bordas ardendo durante a Fúria (Post.shader).
