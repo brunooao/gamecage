@@ -407,7 +407,7 @@ namespace UnityEngine
     public class MeshFilter : Component { public Mesh sharedMesh; }
     public class Renderer : Component { public UnityEngine.Rendering.ShadowCastingMode shadowCastingMode; public Material material, sharedMaterial; public bool enabled = true; }
     public class MeshRenderer : Renderer { }
-    public class LineRenderer : Renderer { public float widthMultiplier; public void SetPosition(int i, Vector3 p) { } }
+    public class LineRenderer : Renderer { public float widthMultiplier; public int positionCount; public void SetPosition(int i, Vector3 p) { } }
     public struct Bounds { public Bounds(Vector3 center, Vector3 size) { } }
     public class Shader : Object { public static void SetGlobalFloat(string n, float v) { } public static void SetGlobalColor(string n, Color v) { }  }
     public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin; public Material(Shader s) { } public void SetVectorArray(string n, Vector4[] v) { }

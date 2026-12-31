@@ -252,7 +252,7 @@ public partial class Game
         if (offer == null) offer = Modules.Offer();
         Window(620, 390, "GUARDIÃO DERROTADO", out float x, out float y);
         Write(new Rect(x + 30, y + 50, 560, 22), $"Laser +{Progression.GiftLaser} níveis  ·  mineração +15%  ·  máquinas +25%", center, Accent);
-        Write(new Rect(x + 30, y + 74, 560, 22), "Agora escolha um módulo permanente:", center, Soft);
+        Write(new Rect(x + 30, y + 74, 560, 22), Save.bossTier <= 3 ? "Protótipos novos no Tab. Escolha um módulo:" : "Agora escolha um módulo permanente:", center, Soft);
         int chosen = -1;
         for (int i = 0; i < offer.Count; i++)
             if (Button(x + 30, y + 110 + i * 74, 560, 62, Modules.Names[offer[i]])) chosen = offer[i];

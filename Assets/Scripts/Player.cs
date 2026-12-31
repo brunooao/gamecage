@@ -306,7 +306,9 @@ public class Player : MonoBehaviour
     void Overload()
     {
         float damage = (10 + Game.I.Save.laser * 6) * Relics.Damage * 10;
-        Game.I.World.DamageAt(World.CellAt(transform.position), damage, 2.5f, true);
+        Game.I.World.Nova(World.CellAt(transform.position), damage);
+        Spectacle.Ring(transform.position, new Color(1f, 0.45f, 0.1f), 5);
+        Spectacle.Ring(transform.position + Vector3.up * 0.6f, new Color(1f, 0.75f, 0.2f), 3.5f);
         foreach (var enemy in Enemy.All.ToArray())
             if (Vector3.Distance(enemy.transform.position, transform.position) < 4) enemy.Hurt(damage);
         Effects.Flash(transform.position, new Color(1f, 0.45f, 0.1f), 8);
@@ -347,6 +349,7 @@ public class Player : MonoBehaviour
             {
                 Game.I.World.DamageAt(cell, mined * 3, 2.5f, true);
                 Effects.Flash(hit.point, new Color(0.4f, 0.9f, 1f), 6);
+                Spectacle.Ring(hit.point, new Color(0.4f, 0.9f, 1f), 2.5f);
                 Shake(0.15f);
             }
             if (Modules.Has(Modules.Pierce)) Game.I.World.DamageAt(behind, damage, 0, true);

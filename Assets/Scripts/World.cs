@@ -376,6 +376,15 @@ public partial class World : MonoBehaviour
         }
     }
 
+    bool sparing; // a Nova não acende gás: a arma não pode explodir na própria mão
+
+    public void Nova(Vector3Int center, float damage)
+    {
+        sparing = true;
+        DamageAt(center, damage, 2.5f, true);
+        sparing = false;
+    }
+
     // Arco Voltaico: salta para o minério mais perto, mesmo escondido atrás da rocha.
     bool Zap(Vector3Int from, Queue<Vector3Int> broken)
     {
@@ -392,6 +401,7 @@ public partial class World : MonoBehaviour
         }
         if (near == int.MaxValue) return false;
         Effects.Flash(Position(best), new Color(0.5f, 0.8f, 1f), 3);
+        Spectacle.Bolt(Position(from), Position(best));
         Hit(best, Get(best).Health, broken);
         return true;
     }
@@ -399,7 +409,7 @@ public partial class World : MonoBehaviour
     void Hit(Vector3Int p, float amount, Queue<Vector3Int> broken)
     {
         var cell = Get(p);
-        if (cell == null || cell.Health <= 0 || Sealed(cell)) return;
+        if (cell == null || cell.Health <= 0 || Sealed(cell) || (sparing && cell.Type.Gas)) return;
         cell.Health -= amount;
         if (cell.Health <= 0) broken.Enqueue(p);
         else if (cell.View) cell.View.transform.localScale = Vector3.one * Mathf.Lerp(0.7f, 0.96f, cell.Health / cell.MaxHealth);

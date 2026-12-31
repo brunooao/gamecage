@@ -13,6 +13,7 @@ public class ViewModel : MonoBehaviour
     Vector3 sway;
     float stride, kick, dip, fall, swap = 1, spin;
     bool wasCannon, wasGrounded = true;
+    int installed; // protótipos já montados na ferramenta
 
     // A ferramenta é encolhida em direção à câmera: na tela fica igual, mas não atravessa paredes.
     const float Shrink = 0.5f;
@@ -45,6 +46,33 @@ public class ViewModel : MonoBehaviour
         return view;
     }
 
+    static readonly Color[] Colors =
+    {
+        new Color(1f, 0.45f, 0.15f), new Color(0.9f, 0.9f, 0.3f), new Color(0.3f, 0.9f, 1f), new Color(0.3f, 1f, 0.5f),
+        new Color(0.45f, 0.6f, 1f), new Color(0.8f, 0.4f, 1f), new Color(1f, 0.2f, 0.25f),
+    };
+
+    // Cada protótipo instalado vira uma célula acesa na lateral da ferramenta.
+    void Mount()
+    {
+        for (int i = 0; i < Prototypes.Count; i++)
+        {
+            if (!Prototypes.Has(i) || (installed & (1 << i)) != 0) continue;
+            installed |= 1 << i;
+            var color = Colors[i];
+            var at = new Vector3(-0.062f, 0.035f, -0.07f + i * 0.04f);
+            foreach (var part in new[]
+            {
+                Game.Shape(PrimitiveType.Cube, at, new Vector3(0.018f, 0.04f, 0.028f), new Color(0.15f, 0.16f, 0.2f), 0, laser),
+                Game.Shape(PrimitiveType.Sphere, at + new Vector3(-0.012f, 0, 0), Vector3.one * 0.022f, color, 1.2f, laser),
+            })
+            {
+                Destroy(part.GetComponent<Collider>());
+                part.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+    }
+
     // Coice de um disparo.
     public void Fire(float strength)
     {
@@ -58,6 +86,7 @@ public class ViewModel : MonoBehaviour
         var player = Game.I.Player;
         float dt = Time.deltaTime;
         if (dt <= 0) return;
+        if ((Game.I.Save.prototypes & ~installed) != 0) Mount();
 
         if (player.Cannon != wasCannon)
         {

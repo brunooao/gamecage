@@ -351,6 +351,13 @@ public static partial class Testes
         var a = Place(Machine.Excavator, new Vector3(0.5f, 0.2f, 0.5f));
         Place(Machine.Excavator, new Vector3(2.5f, 0.2f, 0.5f));
         Sim.Check(Prototypes.Neighbors(a) > 1.1f, "a Malha acelera máquinas vizinhas");
+        var gas = world.OresNear(Vector3.zero, 999).Count(o => o.type.Gas);
+        var bag = world.OresNear(Vector3.zero, 999).FirstOrDefault(o => o.type.Gas);
+        if (bag.type != null)
+        {
+            world.Nova(World.CellAt(bag.position), 1e9f);
+            Sim.Check(world.Has(World.CellAt(bag.position)), "a Nova não acende gás");
+        }
         before = save.blocksMined;
         Sim.Teleport(new Vector3(0.5f, 1.2f, -2.5f));
         Sim.Aim(new Vector3(0.5f, 0, 0.5f));
