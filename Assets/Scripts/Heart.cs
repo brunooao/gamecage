@@ -23,6 +23,8 @@ public partial class World
     }
 
     public float HealthOf(Vector3Int p) => Get(p)?.Health ?? 0;
+    // 0 = intacto, 1 = quase quebrando.
+    public float DamageOf(Vector3Int p) => Get(p) is Cell cell ? 1 - cell.Health / cell.MaxHealth : 0;
     bool Sealed(Cell cell) => cell.Type.Core && AnchorsLeft > 0;
     public bool IsSealed(Vector3Int p) => Get(p) is Cell cell && Sealed(cell);
 

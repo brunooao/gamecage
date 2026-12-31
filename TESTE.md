@@ -115,3 +115,6 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Pontos fracos
 - [ ] O brilho é fácil de ver e acertá-lo é gostoso, sem cansar o pulso.
+
+## Rachaduras
+- [ ] As trincas aparecem no bloco mirado e crescem até ele quebrar, sem vazar para os vizinhos.

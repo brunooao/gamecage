@@ -22,7 +22,7 @@ Shader "CoreBreaker/Flat" {
     fixed4 _Color; half _Glow, _Edge, _Tiling, _Metal, _Local, _Bump, _Flow;
     sampler2D _MainTex, _DetailTex;
     // Globais, definidos pelo jogo conforme o setor: chão molhado e veios acesos na rocha.
-    half _Wet; fixed4 _VeinColor;
+    half _Wet; fixed4 _VeinColor; float4 _Crack;
 
     // Empacotado para gastar poucos interpoladores: objPos.w é a oclusão das arestas,
     // objN.w é o sinal da binormal.
@@ -52,6 +52,21 @@ Shader "CoreBreaker/Flat" {
       f = f * f * (3 - 2 * f);
       return lerp(lerp(lerp(hash(i), hash(i + float3(1,0,0)), f.x), lerp(hash(i + float3(0,1,0)), hash(i + float3(1,1,0)), f.x), f.y),
                   lerp(lerp(hash(i + float3(0,0,1)), hash(i + float3(1,0,1)), f.x), lerp(hash(i + float3(0,1,1)), hash(i + float3(1,1,1)), f.x), f.y), f.z);
+    }
+
+    // Rede de trincas: distância até a borda entre duas células aleatórias.
+    float cracks(float3 p) {
+      float3 i = floor(p), f = frac(p);
+      float first = 8, second = 8;
+      for (int x = -1; x <= 1; x++)
+      for (int y = -1; y <= 1; y++)
+      for (int z = -1; z <= 1; z++) {
+        float3 g = float3(x, y, z);
+        float3 q = g + float3(hash(i + g), hash(i + g + 17), hash(i + g + 43)) - f;
+        float d = dot(q, q);
+        if (d < first) { second = first; first = d; } else if (d < second) second = d;
+      }
+      return sqrt(second) - sqrt(first);
     }
 
     void surf(Input IN, inout SurfaceOutputStandard o) {
@@ -103,6 +118,13 @@ Shader "CoreBreaker/Flat" {
         float crack = 1 - smoothstep(0.12, 0.34, base.a);
         float patch = smoothstep(0.55, 0.75, noise(IN.wet.xyz * 0.7));
         o.Emission += _VeinColor.rgb * crack * patch * (0.8 + 0.2 * sin(_Time.y * 1.6 + IN.wet.y * 2));
+      }
+      // Rachaduras do bloco que o laser está quebrando: crescem com o dano e acendem por dentro.
+      float3 off = abs(IN.wet.xyz - _Crack.xyz);
+      if (_Crack.w > 0 && max(off.x, max(off.y, off.z)) < 0.52) {
+        float open = 1 - smoothstep(0.02 + _Crack.w * 0.12, 0.05 + _Crack.w * 0.2, cracks(IN.wet.xyz * 3.2));
+        o.Albedo *= 1 - open * 0.85;
+        o.Emission += float3(1.6, 0.55, 0.1) * open * _Crack.w * _Crack.w;
       }
       // Lava: manchas claras e crosta escura escorrendo devagar.
       if (_Flow > 0) {

@@ -319,6 +319,13 @@ public class Player : MonoBehaviour
         Shake(0.3f);
     }
 
+    // Só o bloco mirado racha: um valor global no shader, sem material por bloco.
+    static void Cracks(Block block)
+    {
+        var at = block ? block.transform.position : Vector3.zero;
+        Shader.SetGlobalVector("_Crack", new Vector4(at.x, at.y, at.z, block ? Game.I.World.DamageOf(block.Cell) : 0));
+    }
+
     void Shoot(float dt)
     {
         fireTimer -= dt;
@@ -332,6 +339,7 @@ public class Player : MonoBehaviour
         bool found = Physics.Raycast(ray, out var hit, 40);
         var block = found ? hit.collider.GetComponent<Block>() : null;
         Target = block ? Game.I.World.Describe(block) : "";
+        Cracks(block);
         Aimed = firing ? block : null;
         if (!firing) return;
         Draw(beam, found ? hit.point : ray.GetPoint(40), 0.25f);
@@ -376,6 +384,7 @@ public class Player : MonoBehaviour
         Heat = Mathf.Clamp01(Heat - 0.6f * dt);
         if (Heat < 0.3f) Overheated = false;
         Target = "";
+        Cracks(null);
         if (!Controls.Fire || fireTimer > 0) return;
         fireTimer = 0.7f;
         Shake(0.15f);

@@ -135,3 +135,6 @@ sem superaquecer) ou azul (carvão, cobre e ligas). Atire para colher. Feixes de
 
 ## Pontos fracos
 Blocos que aguentam três tiros ou mais mostram um brilho na face; acertar nele causa 3x e o move. Mira conta.
+
+## Rachaduras
+O bloco mirado racha conforme perde vida e acende por dentro (Flat.shader, global _Crack).

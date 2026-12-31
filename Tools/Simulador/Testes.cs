@@ -366,6 +366,12 @@ public static partial class Testes
         Input.Mouse0 = true;
         Sim.Run(8);
         Input.Mouse0 = false;
+        var aimed = Game.I.World.Blocks.First(b => b.Cell.x == 3 && b.Cell.y == 0 && b.Cell.z == 3);
+        Game.I.World.Damage(aimed, 1, 0, false);
+        Sim.Teleport(aimed.transform.position + new Vector3(0, 2, -1));
+        Sim.Aim(aimed.transform.position);
+        Sim.Run(0.2f);
+        Sim.Check(Shader.crack.w > 0, $"o bloco mirado e ferido mostra rachaduras ({Shader.crack.w:0.00})");
         Sim.Check(save.blocksMined > before + 20, $"disparando com eco, calor e nova ({save.blocksMined - before} blocos)");
         Sim.Press(KeyCode.Tab);
         Sim.Check(Sim.Click("Protótipos") && Sim.Click("Voltar"), "a página abre e volta");

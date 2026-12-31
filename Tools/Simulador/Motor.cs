@@ -409,7 +409,7 @@ namespace UnityEngine
     public class MeshRenderer : Renderer { }
     public class LineRenderer : Renderer { public float widthMultiplier; public int positionCount; public void SetPosition(int i, Vector3 p) { } }
     public struct Bounds { public Bounds(Vector3 center, Vector3 size) { } }
-    public class Shader : Object { public static void SetGlobalFloat(string n, float v) { } public static void SetGlobalColor(string n, Color v) { }  }
+    public class Shader : Object { public static void SetGlobalFloat(string n, float v) { } public static void SetGlobalColor(string n, Color v) { } public static Vector4 crack; public static void SetGlobalVector(string n, Vector4 v) { if (n == "_Crack") crack = v; }  }
     public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin; public Material(Shader s) { } public void SetVectorArray(string n, Vector4[] v) { }
         public void SetFloat(string n, float v) => floats[n] = v; public void SetTexture(string n, Texture t) { if (n == "_MainTex" && t != null) skin = t.name; } }
     public enum RenderTextureFormat { Default }
