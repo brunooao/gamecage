@@ -12,7 +12,7 @@ public class BlockType
     public Color Color;
     public float Health, Glow;
     public int Value;
-    public bool Ore, Gas, Lava, Treasure, Anchor, Core;
+    public bool Ore, Gas, Lava, Treasure, Anchor, Core, Geode;
     public int Relic = -1; // qual bônus guarda, se for uma relíquia
 
     public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
@@ -201,6 +201,7 @@ public partial class World : MonoBehaviour
             cells[p.x, p.y, p.z] = new Cell { Type = RelicBlocks[k], Health = RelicBlocks[k].Health * tier, MaxHealth = RelicBlocks[k].Health * tier };
         }
         PlaceHeart();
+        PlaceGeodes();
         for (int x = 0; x < Size; x++)
         for (int y = 0; y < Depth; y++)
         for (int z = 0; z < Size; z++)
@@ -258,7 +259,7 @@ public partial class World : MonoBehaviour
         go.GetComponent<MeshFilter>().sharedMesh = Models.Rock(p.x * 7 + p.y * 13 + p.z * 3);
         if (cell.Type.Relic >= 0 || cell.Type.Anchor) Models.Relic(go.transform, cell.Type.Color);
         else if (cell.Type.Treasure) Models.Chest(go.transform);
-        else if (cell.Type.Ore || cell.Type.Core) Models.Crystals(go.transform, cell.Type.Color, cell.Type.Glow);
+        else if (cell.Type.Ore || cell.Type.Core || cell.Type.Geode) Models.Crystals(go.transform, cell.Type.Color, cell.Type.Glow);
         cell.View = go.AddComponent<Block>();
         cell.View.Cell = p;
         Blocks.Add(cell.View);
@@ -424,7 +425,7 @@ public partial class World : MonoBehaviour
         for (int z = 0; z < Size; z++)
         {
             var cell = cells[x, y, z];
-            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0 || cell.Type.Anchor || cell.Type.Core)) continue;
+            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Geode)) continue;
             var position = Position(new Vector3Int(x, y, z));
             if (Vector3.Distance(origin, position) < radius) found.Add((position, cell.Type));
         }

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace UnityEngine
 {
     public class Collider : Component
-    {
+    { public bool isTrigger;
         internal override void Kill() { dead = true; Physics.colliders.Remove(this); }
         internal virtual Vector3 Half { get { var s = transform.lossyScale; return new Vector3(Math.Abs(s.x), Math.Abs(s.y), Math.Abs(s.z)) * 0.5f; } }
     }

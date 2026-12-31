@@ -28,6 +28,8 @@ public class Anomaly : Breakable
         if (Current) Destroy(Current.gameObject);
         var color = Colors[kind];
         var body = Game.Shape(PrimitiveType.Sphere, position, Vector3.one * 0.55f, color, 1.3f);
+        // O laser acerta, mas o jogador atravessa: nunca prende num corredor.
+        body.GetComponent<Collider>().isTrigger = true;
         var orb = body.AddComponent<Anomaly>();
         orb.Kind = kind;
         orb.home = position;

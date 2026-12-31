@@ -118,3 +118,6 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Rachaduras
 - [ ] As trincas aparecem no bloco mirado e crescem até ele quebrar, sem vazar para os vizinhos.
+
+## Geodos
+- [ ] Dá vontade de desviar do caminho para pegar um geodo.

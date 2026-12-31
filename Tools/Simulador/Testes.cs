@@ -108,6 +108,7 @@ public static partial class Testes
         Gadgets();
         Anomalies();
         WeakSpots();
+        Geodes();
         Machines();
         Automation();
         Foundry();
@@ -416,6 +417,21 @@ public static partial class Testes
         var before = spot.Point;
         Sim.Check(spot.Strike(block, spot.Point, up, 1) == WeakSpot.Bonus && spot.Point != before, "acertar triplica e o brilho muda de lugar");
         Sim.Check(spot.Strike(block, spot.Point, up, 1e6f) == 1 && !spot.Visible, "bloco fraco dispensa mira");
+    }
+
+    static void Geodes()
+    {
+        Console.WriteLine("Geodos");
+        Fresh();
+        var world = Game.I.World;
+        var save = Game.I.Save;
+        var found = world.OresNear(Vector3.zero, 999).Where(o => o.type.Geode).ToList();
+        Sim.Check(found.Count == World.GeodesPerMine, "a mina nasce com geodos, visíveis no scanner");
+        float mining = Progression.Mining;
+        foreach (var geode in found.Take(5)) world.DamageAt(World.CellAt(geode.position), 1e9f, 0, true);
+        Sim.Check(save.geodes >= 5 && Progression.Mining > mining * 1.015f && save.ore > 0, "cinco geodos: mineração +2% e minério");
+        Sim.Boot();
+        Sim.Check(Game.I.Save.geodes >= 5, "a coleção volta do save");
     }
 
     static void Automation()

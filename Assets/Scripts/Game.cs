@@ -15,6 +15,7 @@ public class SaveData
     public int giftLaser; // níveis de laser ganhos dos guardiões
     public int prototypes; // um bit por protótipo instalado
     public int rocks; // rochas contadas pelo Transmutador
+    public int geodes; // coleção permanente
     public int calib; // calibragem da broca para a rocha do setor atual
     public int coal, copper;
     public int modules;
@@ -368,7 +369,7 @@ public partial class Game : MonoBehaviour
         if (type.Ore && !belt) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
         Sound.Break(type.Ore);
         if (type.Name == Sector.Current.Ore) CountObjective();
-        bool plain = !type.Ore && !type.Gas && !type.Lava && !type.Anchor && !type.Core && type.Relic < 0;
+        bool plain = !type.Ore && !type.Gas && !type.Lava && !type.Anchor && !type.Core && !type.Geode && type.Relic < 0;
         if (byPlayer && plain && Prototypes.Has(Prototypes.Transmuter) && ++Save.rocks % Prototypes.TransmuteEvery == 0)
         {
             CountObjective();
@@ -378,6 +379,7 @@ public partial class Game : MonoBehaviour
         if (type.Name == "Cobre") { Save.copper++; if (!byPlayer) Meter.Add(Meter.Copper, 1); }
         if (type.Anchor) World.AnchorBroken();
         if (type.Core) World.CoreBroken();
+        if (type.Geode) Progression.FoundGeode();
         if (Boss == null) Charge = Mathf.Min(1, Charge + (type.Ore ? 0.006f : 0.002f));
     }
 

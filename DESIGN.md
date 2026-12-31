@@ -138,3 +138,6 @@ Blocos que aguentam três tiros ou mais mostram um brilho na face; acertar nele 
 
 ## Rachaduras
 O bloco mirado racha conforme perde vida e acende por dentro (Flat.shader, global _Crack).
+
+## Geodos
+12 por mina, visíveis no scanner. Pagam minério; cada 5 (somados entre setores) dão +2% de mineração, até 40%.

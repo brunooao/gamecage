@@ -5,6 +5,17 @@ using UnityEngine;
 public static class Progression
 {
     public const int CalibMax = 4;
+    public const int GeodesPerStep = 5, GeodeSteps = 20;
+    public static float Collection => 1 + 0.02f * Mathf.Min(Game.I.Save.geodes / GeodesPerStep, GeodeSteps);
+
+    public static void FoundGeode()
+    {
+        int count = ++Game.I.Save.geodes;
+        if (count / GeodesPerStep > GeodeSteps) return;
+        Game.I.Announce(count % GeodesPerStep == 0
+            ? $"COLEÇÃO DE GEODOS: MINERAÇÃO +{2 * count / GeodesPerStep}%"
+            : $"GEODO {count % GeodesPerStep}/{GeodesPerStep} PARA +2% DE MINERAÇÃO");
+    }
     public const int GiftLaser = 3; // níveis de laser que cada guardião entrega de graça
     public const float CalibStep = 1.35f;
     public const float Automation = 1.7f; // máquinas cavam firme, para valer a instalação
@@ -13,7 +24,7 @@ public static class Progression
 
     static int Guardians => Mathf.Min(Game.I.Save.bossTier, Sector.All.Length);
 
-    public static float Mining => Mathf.Pow(CalibStep, Game.I.Save.calib) * (1 + GuardianMining * Guardians) * (Anomaly.Furious ? 2 : 1);
+    public static float Mining => Mathf.Pow(CalibStep, Game.I.Save.calib) * (1 + GuardianMining * Guardians) * (Anomaly.Furious ? 2 : 1) * Collection;
     public static float Machines => (1 + GuardianMachines * Guardians) * (1 + 0.1f * Milestones);
 
     // Marcos de produção: o minério que as máquinas entregaram, somado desde o começo.
