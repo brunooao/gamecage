@@ -120,6 +120,8 @@ static class Retrato
             if (!go.Active) continue;
             var renderer = go.GetComponent<Renderer>();
             if (renderer == null || renderer is LineRenderer || !renderer.enabled || renderer.sharedMaterial == null) continue;
+            // Somado à cena no Unity; aqui viraria uma placa preta.
+            if (renderer.sharedMaterial.shaderName == "Shaft") continue;
             var mesh = go.GetComponent<MeshFilter>().sharedMesh;
             if (mesh == null) mesh = go.name == "Cube" ? cube : go.name == "Cylinder" || go.name == "Capsule" ? cylinder : sphere;
             var t = go.transform;
@@ -448,6 +450,17 @@ public static partial class Testes
         Sim.Aim(new Vector3(3, -0.8f, 4));
         Sim.Run(1);
         Retrato.Render(Path.Combine(folder, "superficie.ppm"));
+
+        // Monumentos erguidos depois de quatro guardiões.
+        Fresh();
+        Game.I.Save.bossTier = 4;
+        Game.I.World.Build();
+        Sim.Teleport(new Vector3(-9, 6, -20));
+        Sim.Run(2);
+        Sim.Teleport(new Vector3(-9, 6, -20));
+        Sim.Aim(new Vector3(4, 4, 4));
+        Sim.Run(1 / 60f);
+        Retrato.Render(Path.Combine(folder, "monumentos.ppm"));
 
         // Dentro da mina, no terceiro setor.
         Fresh();
