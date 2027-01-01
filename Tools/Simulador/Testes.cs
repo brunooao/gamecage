@@ -108,6 +108,7 @@ public static partial class Testes
         Gadgets();
         Resonance();
         Town();
+        Construction();
         Anomalies();
         WeakSpots();
         Geodes();
@@ -352,6 +353,22 @@ public static partial class Testes
         Sim.Check(Game.I.Player.transform.position.y > -0.5f, $"o chão do distrito segura o jogador (y {Game.I.Player.transform.position.y:0.0})");
         Sim.Press(KeyCode.E);
         Sim.Check(!Game.I.MenuOpen, "E de novo fecha");
+    }
+
+    static void Construction()
+    {
+        Console.WriteLine("Obras");
+        Fresh();
+        var save = Game.I.Save;
+        save.ore = Works.Costs[0] + 500;
+        float mining = Progression.Mining;
+        Sim.Teleport(Works.Pad(Districts.Workshop) + Vector3.up);
+        Sim.Run(2);
+        Sim.Check(save.worksPaid[1] > 0 && save.works[1] == 0, $"o minério escoa aos poucos ({save.worksPaid[1]})");
+        Sim.Run(3);
+        Sim.Check(save.works[1] == 1 && save.ore == 500, $"a etapa fica pronta e cobra o preço exato (sobrou {save.ore})");
+        Sim.Check(Progression.Mining > mining * 1.07f, "a obra da Oficina aumenta a mineração");
+        Sim.Check(Enumerable.Range(0, 4).All(i => Districts.Near(Works.Pad(i) + Vector3.up) < 0), "a plataforma fica fora do balcão");
     }
 
     static void Resonance()

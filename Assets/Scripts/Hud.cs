@@ -525,6 +525,14 @@ public partial class Game
             var point = view.WorldToScreenPoint(Districts.Station(i) + Vector3.up * 5);
             if (point.z > 0) Write(new Rect(point.x / scale - 90, H - point.y / scale, 180, 24), Districts.Names[i], center, Districts.Colors[i]);
         }
+        int pad = Works.Under(p);
+        if (pad >= 0)
+        {
+            bool done = Works.Level(pad) >= Works.Max;
+            string line = done ? $"{Districts.Names[pad]}: todas as obras prontas" : $"OBRA {Works.Level(pad) + 1}/{Works.Max}  ·  {Works.Effects[pad]}";
+            Write(new Rect(W / 2 - 250, H * 0.62f, 500, 30), line, big, Districts.Colors[pad]);
+            if (!done) Write(new Rect(W / 2 - 250, H * 0.62f + 32, 500, 22), $"{Save.worksPaid[pad]} / {Works.Cost(pad)} minério  ·  fique na plataforma", center, Color.white);
+        }
         int near = Districts.Near(p);
         if (near >= 0) Write(new Rect(W / 2 - 250, H * 0.62f, 500, 30), $"E  ·  {Districts.Names[near]}: {Districts.Hints[near]}", big, Districts.Colors[near]);
     }

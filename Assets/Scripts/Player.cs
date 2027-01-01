@@ -330,7 +330,7 @@ public class Player : MonoBehaviour
     {
         fireTimer -= dt;
         bool firing = Controls.Fire && !Overheated;
-        Heat = Mathf.Clamp01(Heat + (firing ? (Modules.Has(Modules.Cooling) ? 0.132f : 0.22f) * Relics.Heat * (Anomaly.Furious ? 0 : 1) : -0.6f) * dt);
+        Heat = Mathf.Clamp01(Heat + (firing ? (Modules.Has(Modules.Cooling) ? 0.132f : 0.22f) * Relics.Heat * Works.Heat * (Anomaly.Furious ? 0 : 1) : -0.6f) * dt);
         if (Heat >= 1 && !Overheated && Prototypes.Has(Prototypes.Nova)) Overload();
         if (Heat >= 1) Overheated = true;
         if (Heat < 0.3f) Overheated = false;

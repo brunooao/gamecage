@@ -35,6 +35,7 @@ public class Districts : MonoBehaviour
         var root = new GameObject("Distritos").AddComponent<Districts>();
         root.transform.SetParent(parent, false);
         for (int i = 0; i < 4; i++) root.Raise(i);
+        root.gameObject.AddComponent<Works>();
     }
 
     void Raise(int kind)
