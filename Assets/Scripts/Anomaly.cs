@@ -94,7 +94,7 @@ public class Anomaly : Breakable
         }
         else if (Kind == Fury)
         {
-            furyUntil = Time.time + FuryTime;
+            furyUntil = Time.time + FuryTime + SkillTree.Fury;
             Game.I.Announce("FÚRIA: MINERAÇÃO EM DOBRO, SEM SUPERAQUECER");
         }
         else

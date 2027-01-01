@@ -9,7 +9,7 @@ public partial class Game
     public static readonly long[] Targets = { 10000, 100000, 1000000, 10000000, 100000000 };
     public const float TargetBonus = 0.05f;
 
-    public int BagCapacity => 600 * (1 + 3 * Works.Level(Districts.Shop)) * Sector.Current.ValueMultiplier * (Sector.Index + 1);
+    public int BagCapacity => (int)(SkillTree.BagSize * 600) * (1 + 3 * Works.Level(Districts.Shop)) * Sector.Current.ValueMultiplier * (Sector.Index + 1);
 
     public int TargetsReached
     {
@@ -35,9 +35,9 @@ public partial class Game
     }
 
     // Só o que você mesmo minera vai para a sacola: um bônus que espera na Loja.
-    public void Bag(int gain) => Save.bag = Mathf.Max(Save.bag, Mathf.Min(BagCapacity, Save.bag + gain / 2));
+    public void Bag(int gain) => Save.bag = Mathf.Max(Save.bag, Mathf.Min(BagCapacity, Save.bag + (int)(gain * SkillTree.BagShare)));
 
-    public int ArtifactPrize => 3000 * Sector.Current.ValueMultiplier * (Sector.Index + 1) * (Sector.Index + 1);
+    public int ArtifactPrize => (int)(3000 * SkillTree.Prizes) * Sector.Current.ValueMultiplier * (Sector.Index + 1) * (Sector.Index + 1);
 
     void Unearth(Vector3 position)
     {
@@ -67,7 +67,7 @@ public partial class Game
 
         int stage = DigStage;
         if (stage >= DigStages.Length || World.Dug * 100 < World.Total * DigStages[stage]) return;
-        int prize = DigPrizes[stage] * Sector.Current.ValueMultiplier * (Sector.Index + 1);
+        int prize = (int)(DigPrizes[stage] * SkillTree.Prizes) * Sector.Current.ValueMultiplier * (Sector.Index + 1);
         Save.digSector = Sector.Index + Sector.Endless;
         Save.digStage = stage + 1;
         Save.ore += prize;

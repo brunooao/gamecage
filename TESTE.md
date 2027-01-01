@@ -160,3 +160,13 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Evolução da ferramenta
 - [ ] Nos níveis 10, 25 e 45 do laser a ferramenta ganha peças e não tapa a mira.
+
+## Árvore de habilidades (T)
+- [ ] Os 48 nós cabem na tela, o texto não corta e dá para entender o que cada um faz passando o mouse.
+- [ ] Os preços parecem justos?
+
+## Linha de produção
+- [ ] G escolhe a peça e 0 instala. Fundidora → prensa → montadora, nessa ordem, dá mais minério.
+- [ ] Divisor reveza saídas; junção é só apontar duas esteiras para a mesma casa.
+- [ ] Elevador leva o item para a esteira da casa à frente, em outra altura.
+- [ ] U numa esteira melhora a linha inteira (Mk2, Mk3).

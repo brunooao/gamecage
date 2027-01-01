@@ -150,6 +150,7 @@ public partial class Boss : MonoBehaviour
     {
         if (Health <= 0) return;
         if (Shielded) return;
+        damage *= SkillTree.Hunter;
         Health -= Exposed ? damage * 3 : damage;
         bool final = Game.I.Save.bossTier >= Sector.All.Length - 1;
         if (final && Health > 0 && phase < 2 && Health < maxHealth * (2 - phase) / 3)

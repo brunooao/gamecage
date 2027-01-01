@@ -4,7 +4,7 @@ using UnityEngine;
 public class Player : MonoBehaviour
 {
     public float Health;
-    public float MaxHealth => 100 + Game.I.Save.health * 25;
+    public float MaxHealth => 100 + Game.I.Save.health * 25 + SkillTree.Health;
 
     // Raio da explosão por nível: vizinhos, arestas, cantos e depois a segunda camada.
     public static readonly float[] BlastRadius = { 0, 1f, 1.42f, 1.75f, 2f };
@@ -36,7 +36,7 @@ public class Player : MonoBehaviour
     public bool CanSlam => Game.I.Save.bossTier >= 2;
     public bool CanGlide => Game.I.Save.bossTier >= 3;
     // Mochila a jato: vem com a primeira grande meta e ganha fôlego a cada nova.
-    public float MaxFuel => Game.I.TargetsReached > 0 ? 0.8f + 0.6f * Game.I.TargetsReached : 0;
+    public float MaxFuel => Game.I.TargetsReached > 0 ? 0.8f + 0.6f * Game.I.TargetsReached + SkillTree.Fuel : 0;
     public float Fuel { get; private set; }
     int MaxDashes => Game.I.Save.bossTier >= 4 ? 2 : 1;
     int AirJumps => Modules.Has(Modules.Jump) ? 2 : 1;
@@ -130,6 +130,7 @@ public class Player : MonoBehaviour
     {
         if (Modules.Has(Modules.Armor)) damage *= 0.75f;
         if (invulnerable > 0) return;
+        damage *= SkillTree.Armor;
         Health -= damage;
         invulnerable = 0.4f;
         shake = 0.25f;
@@ -173,7 +174,7 @@ public class Player : MonoBehaviour
         if (Cannon) Blast(dt);
         else Shoot(dt);
         if (Controls.Surface && !Game.I.Boss) Return();
-        Health = Mathf.Min(MaxHealth, Health + dt * 2);
+        Health = Mathf.Min(MaxHealth, Health + dt * (2 + SkillTree.Regen));
         if (transform.position.y < -World.Depth - 10) Respawn();
     }
 
@@ -203,7 +204,7 @@ public class Player : MonoBehaviour
         if (wantSlide && !sliding) flat = flat.normalized * (flat.magnitude + 5);
         sliding = wantSlide;
 
-        float speed = Controls.Sprint ? 11 : 7;
+        float speed = (Controls.Sprint ? 11 : 7) * SkillTree.Speed;
         float control = sliding ? 0.7f : grounded ? 12 : 2.5f;
         Vector3 target = sliding ? Vector3.zero : wish * speed;
         // No ar, sem comando, o embalo é mantido.
@@ -239,7 +240,7 @@ public class Player : MonoBehaviour
         if (dashCooldown <= 0 && dashes < MaxDashes)
         {
             dashes++;
-            if (dashes < MaxDashes) dashCooldown = 1.2f / mobility;
+            if (dashes < MaxDashes) dashCooldown = 1.2f * SkillTree.Dash / mobility;
         }
         if (Controls.Dash && dashes > 0 && dashTime <= 0)
         {
@@ -247,7 +248,7 @@ public class Player : MonoBehaviour
             velocity = dir * 24 * mobility;
             dashTime = 0.18f;
             invulnerable = 0.35f;
-            if (dashes == MaxDashes) dashCooldown = 1.2f / mobility;
+            if (dashes == MaxDashes) dashCooldown = 1.2f * SkillTree.Dash / mobility;
             dashes--;
         }
         if (dashTime > 0)
@@ -350,10 +351,10 @@ public class Player : MonoBehaviour
     {
         fireTimer -= dt;
         bool firing = Controls.Fire && !Overheated;
-        Heat = Mathf.Clamp01(Heat + (firing ? (Modules.Has(Modules.Cooling) ? 0.132f : 0.22f) * Relics.Heat * Works.Heat * (Anomaly.Furious ? 0 : 1) : -0.6f) * dt);
+        Heat = Mathf.Clamp01(Heat + (firing ? (Modules.Has(Modules.Cooling) ? 0.132f : 0.22f) * Relics.Heat * Works.Heat * SkillTree.Heat * (Anomaly.Furious ? 0 : 1) : -0.6f * SkillTree.Cooling) * dt);
         if (Heat >= 1 && !Overheated && Prototypes.Has(Prototypes.Nova)) Overload();
         if (Heat >= 1) Overheated = true;
-        if (Heat < 0.3f) Overheated = false;
+        if (Heat < SkillTree.Recover) Overheated = false;
 
         var ray = new Ray(cam.transform.position, cam.transform.forward);
         bool found = Physics.Raycast(ray, out var hit, 40);
@@ -364,7 +365,7 @@ public class Player : MonoBehaviour
         if (!firing) return;
         Draw(beam, found ? hit.point : ray.GetPoint(40), 0.25f);
         if (!found || fireTimer > 0) return;
-        fireTimer = 0.12f;
+        fireTimer = 0.12f * SkillTree.FireRate;
         Effects.Burst(hit.point + hit.normal * 0.1f, new Color(1f, 0.6f, 0.3f), 2, 2.5f, 0.05f);
         view.Fire(0.3f);
         float damage = (10 + Game.I.Save.laser * 6) * Relics.Damage;
@@ -373,10 +374,12 @@ public class Player : MonoBehaviour
             var cell = block.Cell;
             // Na grade, o eixo y cresce para baixo.
             var behind = cell + new Vector3Int(-Mathf.RoundToInt(hit.normal.x), Mathf.RoundToInt(hit.normal.y), -Mathf.RoundToInt(hit.normal.z));
-            float mined = damage * Prototypes.HeatBonus(Heat);
+            float mined = damage * Prototypes.HeatBonus(Heat) * SkillTree.Temper(Heat);
+            if (SkillTree.Roll(SkillTree.Crit)) mined *= 3;
             if (!weak) weak = WeakSpot.Create();
-            mined *= weak.Strike(block, hit.point, hit.normal, mined);
-            Game.I.World.Damage(block, mined, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)], true, Splash);
+            float strike = weak.Strike(block, hit.point, hit.normal, mined);
+            mined *= strike > 1 ? strike + SkillTree.WeakBonus : strike;
+            Game.I.World.Damage(block, mined, BlastRadius[Mathf.Min(Game.I.Save.radius, BlastRadius.Length - 1)] + SkillTree.Splash, true, Splash);
             if (Prototypes.Has(Prototypes.Echo) && ++shots % Prototypes.EchoEvery == 0)
             {
                 Game.I.World.DamageAt(cell, mined * 3, 2.5f, true);
@@ -384,7 +387,7 @@ public class Player : MonoBehaviour
                 Spectacle.Ring(hit.point, new Color(0.4f, 0.9f, 1f), 2.5f);
                 Shake(0.15f);
             }
-            if (Modules.Has(Modules.Pierce)) Game.I.World.DamageAt(behind, damage, 0, true);
+            if (Modules.Has(Modules.Pierce) || SkillTree.Roll(SkillTree.Drill)) Game.I.World.DamageAt(behind, damage, 0, true);
         }
         var boss = hit.collider.GetComponentInParent<Boss>();
         if (boss) boss.Hurt(damage);
@@ -411,7 +414,7 @@ public class Player : MonoBehaviour
         view.Fire(1);
         Game.I.Sound.Boom();
         Effects.Flash(cam.transform.position + cam.transform.forward, new Color(0.5f, 0.8f, 1f), 4);
-        float damage = (14 + Game.I.Save.laser * 5) * Relics.Damage;
+        float damage = (14 + Game.I.Save.laser * 5) * Relics.Damage * SkillTree.Cannon;
         for (int i = 0; i < 7; i++)
         {
             var direction = (cam.transform.forward + Random.insideUnitSphere * 0.07f).normalized;

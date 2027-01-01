@@ -28,6 +28,8 @@ public partial class Game
         "Plataformas nos distritos: fique em cima para pagar uma obra permanente.",
         "Mochila a jato: segure Espaço no ar.",
         "Há um artefato escondido no fundo de cada setor.",
+        "Aperte T: a árvore de habilidades já tem o que comprar.",
+        "Linha de produção: G escolhe a peça, 0 instala na esteira. Fundidora, prensa, montadora.",
     };
 
     int tip = -1;
@@ -56,7 +58,9 @@ public partial class Game
         : i == 19 ? Player.transform.position.y < -6
         : i == 20 ? Save.ore >= Works.Costs[0]
         : i == 21 ? Player.MaxFuel > 0
-        : Player.transform.position.y < -25;
+        : i == 22 ? Player.transform.position.y < -25
+        : i == 23 ? SkillTree.Affordable > 0
+        : Save.machines.Count > 2 && Save.ore >= 400 && Save.copper >= 20;
 
     void CheckTips()
     {

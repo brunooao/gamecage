@@ -160,3 +160,5 @@ Oito veios iguais seguidos derrubam até 6 vizinhos; o eco não conta para a cot
 Obras (tycoon): plataforma em cada distrito, 4 etapas (3 mil a 1,5 milhão), bônus permanente. Preços não calibrados; o robô não usa.
 Sacola (50% extra do minério de mão, vendido na Loja), prêmios por % escavado e metas de 10 mil a 100 milhões (+5% de valor cada, silo no pátio). Referências: Moon Sweepers e jogos de cavar.
 Artefato no fundo de cada setor (troféu no pátio) e mochila a jato liberada pela meta de 10 mil.
+Árvore de habilidades (T): 6 ramos, 48 nós, cerca de 8 milhões de minério para completar.
+Linha de produção: divisor, fundidora, prensa, montadora, elevador; esteiras Mk1 a Mk3. Perfuratriz entrega na esteira mais próxima (até 6 m).

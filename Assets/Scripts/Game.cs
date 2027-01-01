@@ -16,6 +16,7 @@ public class SaveData
     public int prototypes; // um bit por protótipo instalado
     public long lifetime; // todo o minério já juntado, para as grandes metas
     public int bag, digStage, digSector;
+    public int[] tree = new int[SkillTree.Count];
     public int artifacts; // um bit por setor cujo segredo do fundo já foi achado
     public int rocks; // rochas contadas pelo Transmutador
     public int[] works = new int[4], worksPaid = new int[4]; // obras dos distritos: etapa e quanto já foi pago
@@ -141,7 +142,13 @@ public partial class Game : MonoBehaviour
         if (Save.choosing) { Lock(false); return; }
         if (Controls.Pause) { SetPaused(!paused); return; }
         if (paused) return;
-        if (Controls.Menu) { menu = !menu; lab = false; protos = false; station = -1; Lock(!menu); }
+        if (Controls.Menu) { menu = !menu; lab = false; protos = false; tree = false; station = -1; Lock(!menu); }
+        if (Controls.Tree)
+        {
+            if (TreeOpen) { menu = tree = false; Lock(true); }
+            else { menu = tree = true; lab = protos = false; station = -1; Lock(false); }
+            return;
+        }
         if (menu)
         {
             if (station >= 0 && Controls.Scan) { menu = false; station = -1; Lock(true); }
@@ -178,6 +185,8 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceFoundry) Place(Machine.Foundry);
         if (Controls.PlaceBorer) Place(Machine.Borer);
         if (Controls.Improve) Improve();
+        if (Controls.NextPart) { part = part % (Factory.Names.Length - 1) + 1; Sound.Click(); }
+        if (Controls.PlacePart) Place(Machine.Belt, false, part);
         if (Controls.PlaceBelt) Place(Machine.Belt);
         else if (Controls.BeltHeld) Place(Machine.Belt, true);
         CheckDepth();
@@ -249,11 +258,22 @@ public partial class Game : MonoBehaviour
     }
 
     // Instala no chão que o jogador está mirando.
-    void Place(int kind, bool dragging = false)
+    int part = Factory.Splitter; // peça que o 0 instala
+    public int Part => part;
+
+    void Place(int kind, bool dragging = false, int piece = Factory.Plain)
     {
         var view = Camera.main.transform;
         bool usesCopper = Machine.UsesCopper(kind);
-        if (Save.ore < Machine.Costs[kind] || (usesCopper ? Save.copper : Save.coal) < Machine.Materials[kind]) return;
+        bool isBelt = kind == Machine.Belt;
+        int price = isBelt ? Factory.Costs[piece] : Machine.Costs[kind];
+        int material = isBelt ? Factory.Copper[piece] : Machine.Materials[kind];
+        if (isBelt) usesCopper = true;
+        if (Save.ore < price || (usesCopper ? Save.copper : Save.coal) < material)
+        {
+            if (!dragging) Banner($"FALTA: {price} minério" + (material > 0 ? $" e {material} {(usesCopper ? "cobre" : "carvão")}" : ""));
+            return;
+        }
         if (!Physics.Raycast(view.position, view.forward, out var hit, 6) || hit.normal.y < 0.5f) return;
         var point = hit.point;
         // Na mina, tudo no centro do bloco: fora dele, a máquina caía pela fresta quando o bloco
@@ -285,15 +305,17 @@ public partial class Game : MonoBehaviour
             {
                 // Arrastando, não troca a direção do que já existe.
                 if (dragging) return;
-                Save.ore += Machine.Costs[kind];
+                // Trocar a peça devolve o que a antiga custou.
+                Save.ore += Factory.Costs[existing.Data.part];
+                Save.copper += Factory.Copper[existing.Data.part];
                 Save.machines.Remove(existing.Data);
                 Destroy(existing.gameObject);
             }
         }
-        Save.ore -= Machine.Costs[kind];
-        if (usesCopper) Save.copper -= Machine.Materials[kind];
-        else Save.coal -= Machine.Materials[kind];
-        var data = new MachineData { kind = kind, position = point + Vector3.up * 0.2f, direction = Belts.Facing(view.forward) };
+        Save.ore -= price;
+        if (usesCopper) Save.copper -= material;
+        else Save.coal -= material;
+        var data = new MachineData { kind = kind, position = point + Vector3.up * 0.2f, direction = Belts.Facing(view.forward), part = piece };
         Save.machines.Add(data);
         Spawn(data);
         if (!dragging) Persist();
@@ -312,10 +334,35 @@ public partial class Game : MonoBehaviour
         return nearest;
     }
 
+    // Esteiras sobem de nível a linha inteira de uma vez (Mk2, Mk3).
+    void ImproveLine(Machine start)
+    {
+        if (!start || start.Data.level >= Machine.MaxLevel) return;
+        int level = start.Data.level;
+        var line = new System.Collections.Generic.List<Machine> { start };
+        for (int i = 0; i < line.Count; i++)
+            foreach (var other in Machine.All)
+                if (other.Data.kind == Machine.Belt && other.Data.level == level && !line.Contains(other) &&
+                    Vector3.Distance(other.transform.position, line[i].transform.position) < 1.3f)
+                    line.Add(other);
+        int cost = 30 * (level + 1) * line.Count;
+        if (Save.ore < cost) { Banner($"ESTEIRA Mk{level + 2}: {cost} minério"); return; }
+        Save.ore -= cost;
+        foreach (var belt in line)
+        {
+            belt.Data.spent += cost / line.Count;
+            belt.Upgrade();
+        }
+        Banner($"{line.Count} TRECHOS AGORA SÃO Mk{level + 2}");
+        Sound.Sting();
+        Persist();
+    }
+
     void Improve()
     {
         var machine = NearestMachine(false);
-        if (!machine || machine.Data.level >= Machine.MaxLevel) return;
+        if (!machine) { ImproveLine(NearestMachine()); return; }
+        if (machine.Data.level >= Machine.MaxLevel) return;
         int cost = Machine.UpgradeCost(machine.Data.level);
         if (Save.ore < cost || Save.copper < 5) return;
         Save.ore -= cost;
@@ -332,17 +379,19 @@ public partial class Game : MonoBehaviour
         var nearest = NearestMachine();
         if (!nearest) return;
         int kind = nearest.Data.kind;
-        Save.ore += Machine.Costs[kind];
-        if (Machine.UsesCopper(kind)) Save.copper += Machine.Materials[kind];
+        bool isBelt = kind == Machine.Belt;
+        Save.ore += isBelt ? Factory.Costs[nearest.Data.part] : Machine.Costs[kind];
+        if (isBelt) Save.copper += Factory.Copper[nearest.Data.part];
+        else if (Machine.UsesCopper(kind)) Save.copper += Machine.Materials[kind];
         else Save.coal += Machine.Materials[kind];
         Save.ore += nearest.Data.spent;
-        Save.copper += 5 * nearest.Data.level;
+        if (!isBelt) Save.copper += 5 * nearest.Data.level;
         Save.machines.Remove(nearest.Data);
         Destroy(nearest.gameObject);
         Persist();
     }
 
-    float Multiplier => 1 + Mathf.Min(combo, 50) / 25f;
+    float Multiplier => 1 + Mathf.Min(combo / 25f, 2 + SkillTree.ComboCap);
 
     // Só o que o jogador quebra alimenta o combo; drones rendem o valor base.
     public void Reward(BlockType type, bool byPlayer, Vector3 position)
@@ -352,7 +401,7 @@ public partial class Game : MonoBehaviour
         {
             combo++;
             Save.bestCombo = Mathf.Max(Save.bestCombo, combo);
-            comboTimer = 2.5f;
+            comboTimer = 2.5f + SkillTree.ComboTime;
             Progress(Blocks, 1);
             Progress(Combo, combo);
         }
@@ -376,8 +425,14 @@ public partial class Game : MonoBehaviour
             Effects.Burst(position, type.Color, 60, 9);
             Persist();
         }
-        int gain = Mathf.RoundToInt(type.Value * Relics.Value * Works.Value * (1 + TargetBonus * TargetsReached) * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
+        int gain = Mathf.RoundToInt(type.Value * Relics.Value * Works.Value * SkillTree.Value * (1 + TargetBonus * TargetsReached) * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
         if (type.Ore && Modules.Has(Modules.Siphon)) Player.Health = Mathf.Min(Player.MaxHealth, Player.Health + 2);
+        if (byPlayer && type.Ore && !type.Treasure)
+        {
+            if (SkillTree.Roll(SkillTree.Fortune)) { gain *= 2; }
+            if (SkillTree.Roll(SkillTree.AlloyFind)) Save.alloy++;
+        }
+        if (byPlayer && !type.Ore && SkillTree.Roll(SkillTree.CoalFind)) Save.coal += 3;
         if (type.Value > 0)
         {
             Collect(gain);

@@ -133,6 +133,7 @@ public partial class Game
         W = Screen.width / scale;
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
 
+        if (TreeOpen && !title && !won && !paused) { DrawTree(); return; }
         if (title || won) TitleScreen();
         else if (paused) PauseScreen();
         else if (Save.choosing) ModuleScreen();
@@ -373,8 +374,12 @@ public partial class Game
         Write(new Rect(28, 297, 240, 20), stage < DigStages.Length ? $"ESCAVADO {dug}%  ·  prêmio aos {DigStages[stage]}%" : $"ESCAVADO {dug}%  ·  prêmios colhidos", tiny, Accent);
         Write(new Rect(28, 317, 240, 20), goals < Targets.Length ? $"META {Short((int)Targets[goals])}: {(int)(Game.I.TargetProgress * 100)}%" : "TODAS AS METAS BATIDAS", tiny, Color.white);
         Write(new Rect(28, 337, 240, 20), Save.bag >= Game.I.BagCapacity ? "SACOLA CHEIA: venda na Loja" : $"Sacola {Save.bag}/{Game.I.BagCapacity}", tiny, Save.bag >= Game.I.BagCapacity ? Accent : Soft);
+        int skills = SkillTree.Affordable;
+        Write(new Rect(16, 384, 260, 20), skills > 0 ? $"T  ·  Árvore: {skills} para comprar" : "T  ·  Árvore de habilidades", tiny, skills > 0 ? Accent : Soft);
+        Write(new Rect(16, 406, 420, 20), $"0  ·  {Factory.Names[Game.I.Part]} ({Factory.Costs[Game.I.Part]} min. + {Factory.Copper[Game.I.Part]} cobre)  ·  G troca", tiny, Soft);
+        Write(new Rect(16, 424, 420, 20), Factory.Hints[Game.I.Part], tiny, Soft);
         if (Player.MaxFuel > 0) Bar(new Rect(16, 374, 252, 6), Player.Fuel / Player.MaxFuel, new Color(0.3f, 0.8f, 1f));
-        if (World.Resonance > 1) Write(new Rect(W - 224, 112, 200, 20), $"Ressonância {World.Resonance}/{World.ResonanceGoal}  ·  {World.Resonating.Name}", tiny, World.Resonating.Color);
+        if (World.Resonance > 1) Write(new Rect(W - 224, 112, 200, 20), $"Ressonância {World.Resonance}/{World.Goal}  ·  {World.Resonating.Name}", tiny, World.Resonating.Color);
 
         // Objetivo e boss.
         Box(new Rect(W / 2 - 200, 12, 400, 62), Panel);
@@ -553,14 +558,14 @@ public partial class Game
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
         for (int i = 0; i < Names.Length; i++)
         {
-            int cost = Mathf.RoundToInt(Price(i, i == 0 ? Progression.LaserPriceLevel : levels[i]) * Off(Districts.Shop));
+            int cost = Mathf.RoundToInt(Price(i, i == 0 ? Progression.LaserPriceLevel : levels[i]) * Off(Districts.Shop) * SkillTree.Discount);
             bool maxed = levels[i] >= Caps[i];
             GUI.enabled = !maxed && Save.ore >= cost;
             string price = maxed ? "MÁXIMO" : cost.ToString();
             if (Button(x + 30, y + 86 + i * 50, 460, 46, $"{Names[i]}  nv {levels[i]}  ·  {price}\n{Hints[i]}")) Buy(i, cost);
         }
         bool full = Save.calib >= Progression.CalibMax;
-        int calibration = Mathf.RoundToInt(Progression.Cost * Off(Districts.Workshop));
+        int calibration = Mathf.RoundToInt(Progression.Cost * Off(Districts.Workshop) * SkillTree.Calibration);
         GUI.enabled = !full && Save.ore >= calibration;
         if (Button(x + 30, y + 336, 460, 46, $"Calibrar a broca para {Sector.Current.Name}  {Save.calib}/{Progression.CalibMax}  ·  {(full ? "MÁXIMO" : calibration.ToString())}\nVocê e as máquinas mineram 35% mais forte"))
         {

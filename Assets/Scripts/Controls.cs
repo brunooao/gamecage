@@ -22,6 +22,9 @@ public static class Controls
     public static bool Hook => M.rightButton.wasPressedThisFrame;
     public static bool HookHeld => M.rightButton.isPressed;
     public static bool Menu => K.tabKey.wasPressedThisFrame;
+    public static bool Tree => K.tKey.wasPressedThisFrame;
+    public static bool NextPart => K.gKey.wasPressedThisFrame;
+    public static bool PlacePart => K.digit0Key.wasPressedThisFrame;
     public static bool Boss => K.bKey.wasPressedThisFrame;
     public static bool Scan => K.eKey.wasPressedThisFrame;
     public static bool Surface => K.rKey.wasPressedThisFrame;
@@ -54,6 +57,9 @@ public static class Controls
     public static bool Hook => Input.GetMouseButtonDown(1);
     public static bool HookHeld => Input.GetMouseButton(1);
     public static bool Menu => Input.GetKeyDown(KeyCode.Tab);
+    public static bool Tree => Input.GetKeyDown(KeyCode.T);
+    public static bool NextPart => Input.GetKeyDown(KeyCode.G);
+    public static bool PlacePart => Input.GetKeyDown(KeyCode.Alpha0);
     public static bool Boss => Input.GetKeyDown(KeyCode.B);
     public static bool Scan => Input.GetKeyDown(KeyCode.E);
     public static bool Surface => Input.GetKeyDown(KeyCode.R);

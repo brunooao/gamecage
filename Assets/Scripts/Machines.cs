@@ -7,6 +7,7 @@ public class MachineData
     public int direction; // para onde a esteira leva (0 a 3)
     public int lane; // Tatu: lado para onde avançam as faixas
     public int level; // melhorias compradas (0 a 2)
+    public int part, turn; // peça de esteira (ver Factory) e a vez do divisor
     public int spent; // minério gasto em melhorias, devolvido ao recolher
     public Vector3 position;
 }
@@ -77,7 +78,41 @@ public partial class Machine : MonoBehaviour
             Part(PrimitiveType.Cube, new Vector3(s * 0.46f, -0.04f, 0), new Vector3(0.08f, 0.1f, 1f), new Color(0.45f, 0.5f, 0.6f), 0);
         for (int i = 0; i < arrows.Length; i++)
             arrows[i] = Part(PrimitiveType.Cube, Vector3.zero, new Vector3(0.5f, 0.02f, 0.07f), new Color(1f, 0.6f, 0.15f), 0.7f);
+        BuildPart();
+        ShowLevel();
     }
+
+    // Cada peça tem um corpo próprio por cima da esteira, com vão para o item passar.
+    void BuildPart()
+    {
+        int part = Data.part;
+        if (part == Factory.Plain) return;
+        var steel = new Color(0.34f, 0.37f, 0.46f);
+        var tint = PartColors[part];
+        if (part == Factory.Splitter)
+        {
+            Part(PrimitiveType.Cube, Vector3.down * 0.06f, new Vector3(1.05f, 0.04f, 1.05f), tint, 0.6f);
+            foreach (int x in new[] { -1, 1 })
+                Part(PrimitiveType.Cube, new Vector3(x * 0.46f, 0.18f, 0.46f), new Vector3(0.1f, 0.4f, 0.1f), tint, 0.9f);
+            return;
+        }
+        foreach (int s in new[] { -1, 1 })
+            Part(PrimitiveType.Cube, new Vector3(s * 0.52f, 0.3f, 0), new Vector3(0.14f, 0.8f, 0.6f), steel, 0);
+        Part(PrimitiveType.Cube, new Vector3(0, 0.76f, 0), new Vector3(1.18f, 0.2f, 0.7f), steel, 0);
+        Part(PrimitiveType.Cube, new Vector3(0, 0.89f, 0), new Vector3(0.9f, 0.08f, 0.5f), tint, 1.1f);
+        if (part == Factory.Smelter) Part(PrimitiveType.Cylinder, new Vector3(0.3f, 1.25f, 0), new Vector3(0.24f, 0.35f, 0.24f), steel, 0);
+        if (part == Factory.Press) Part(PrimitiveType.Cube, new Vector3(0, 0.55f, 0), new Vector3(0.4f, 0.24f, 0.4f), tint, 0.5f);
+        if (part == Factory.Assembler)
+            foreach (int s in new[] { -1, 1 })
+                Part(PrimitiveType.Cube, new Vector3(s * 0.3f, 1.12f, 0), new Vector3(0.16f, 0.36f, 0.16f), tint, 0.8f);
+        if (part == Factory.Lift) Part(PrimitiveType.Cube, new Vector3(0, 2.4f, 0), new Vector3(0.18f, 3.2f, 0.18f), tint, 0.7f);
+    }
+
+    static readonly Color[] PartColors =
+    {
+        Color.white, new Color(1f, 0.85f, 0.2f), new Color(1f, 0.45f, 0.15f), new Color(0.3f, 0.7f, 1f),
+        new Color(0.8f, 0.4f, 1f), new Color(0.3f, 1f, 0.6f),
+    };
 
     public void Upgrade()
     {
@@ -152,7 +187,7 @@ public partial class Machine : MonoBehaviour
             if (Idle) return;
             save.coal -= 2;
             save.copper--;
-            int made = Modules.Has(Modules.Alchemy) ? 2 : 1;
+            int made = (Modules.Has(Modules.Alchemy) ? 2 : 1) + (SkillTree.Roll(SkillTree.ExtraAlloy) ? 1 : 0);
             save.alloy += made;
             Meter.Add(Meter.Coal, -2);
             Meter.Add(Meter.Copper, -1);
@@ -181,7 +216,7 @@ public partial class Machine : MonoBehaviour
             if (!block) return;
             Fire(block.transform.position);
             Game.I.Feeding = this;
-            Game.I.World.Damage(block, (15 + Game.I.Save.laser * 4) * Power, Research.Level(Research.WideDrill), false);
+            Game.I.World.Damage(block, (15 + Game.I.Save.laser * 4) * Power * SkillTree.Excavator, Research.Level(Research.WideDrill), false);
             Game.I.Feeding = null;
         }
         else
@@ -194,7 +229,7 @@ public partial class Machine : MonoBehaviour
                 float distance = Vector3.Distance(transform.position, enemy.transform.position);
                 if (distance < best) { best = distance; target = enemy; }
             }
-            float damage = (8 + Game.I.Save.laser * 2) * Power;
+            float damage = (8 + Game.I.Save.laser * 2) * Power * SkillTree.Turrets;
             Target = target ? target.transform.position
                 : Game.I.Boss && Vector3.Distance(transform.position, Game.I.Boss.transform.position) < 20 ? Game.I.Boss.transform.position : (Vector3?)null;
             if (target) { Fire(target.transform.position); target.Hurt(damage); }

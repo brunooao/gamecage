@@ -113,6 +113,8 @@ public static partial class Testes
         Ambitions();
         Secrets();
         Evolution();
+        Skills();
+        Production();
         Anomalies();
         WeakSpots();
         Geodes();
@@ -408,6 +410,83 @@ public static partial class Testes
         Sim.Check(!world.OresNear(Vector3.zero, 999).Any(o => o.type.Artifact), "não volta numa mina nova");
         save.lifetime = Game.Targets[0];
         Sim.Check(Game.I.Player.MaxFuel > 1, "a primeira meta libera a mochila");
+    }
+
+    static Machine Tile(Vector3 at, int direction, int part)
+    {
+        var machine = new GameObject("Machine").AddComponent<Machine>();
+        machine.transform.position = at;
+        machine.Data = new MachineData { kind = Machine.Belt, position = at, direction = direction, part = part };
+        return machine;
+    }
+
+    static int Feed(Machine first, int value, float seconds)
+    {
+        var item = BeltItem.Get(first.transform.position, Color.white, 0.3f);
+        item.Value = value;
+        item.Launch(first.transform.position + Vector3.up, first);
+        int before = Game.I.Save.ore;
+        Sim.Run(seconds);
+        return Game.I.Save.ore - before;
+    }
+
+    static void Production()
+    {
+        Console.WriteLine("Linha de produção");
+        Fresh();
+        // Uma fileira no pátio, fora da mina, indo para +z.
+        var parts = new[] { global::Factory.Plain, global::Factory.Smelter, global::Factory.Press, global::Factory.Assembler };
+        var line = parts.Select((p, i) => Tile(new Vector3(-17.5f, 0.2f, i + 0.5f), 0, p)).ToList();
+        Sim.Run(0.5f);
+        int made = Feed(line[0], 100, 8);
+        int expected = Mathf.RoundToInt(Mathf.RoundToInt(Mathf.RoundToInt(Mathf.RoundToInt(100 * 1.3f) * 1.3f) * 1.4f) * 1.25f);
+        Sim.Check(made == expected, $"fundidora, prensa e montadora somam valor ({made} de 100)");
+        foreach (var m in line) UnityEngine.Object.Destroy(m.gameObject);
+
+        // Divisor: itens saem por lados diferentes.
+        var split = Tile(new Vector3(-17.5f, 0.2f, 8.5f), 0, global::Factory.Splitter);
+        Tile(new Vector3(-17.5f, 0.2f, 9.5f), 0, global::Factory.Plain);
+        Tile(new Vector3(-16.5f, 0.2f, 8.5f), 1, global::Factory.Plain);
+        Sim.Run(0.5f);
+        Feed(split, 10, 5);
+        int first = split.Data.turn;
+        Feed(split, 10, 5);
+        Sim.Check(split.Data.turn != first, "o divisor reveza as saídas");
+        Sim.Check(global::Factory.Names.Length == global::Factory.Costs.Length && global::Factory.Names.Length == global::Factory.Copper.Length, "toda peça tem preço");
+        int stage = 0, value = 100;
+        Sim.Check(!global::Factory.Process(global::Factory.Press, ref stage, ref value), "a prensa não aceita minério cru");
+
+        // G troca a peça escolhida.
+        int chosen = Game.I.Part;
+        Sim.Press(KeyCode.G);
+        Sim.Check(Game.I.Part != chosen && Game.I.Part != global::Factory.Plain, "G troca a peça");
+    }
+
+    static void Skills()
+    {
+        Console.WriteLine("Árvore de habilidades");
+        Fresh();
+        var save = Game.I.Save;
+        Sim.Check(SkillTree.Names.Length == SkillTree.Count && SkillTree.Effects.Length == SkillTree.Count, "todo nó tem nome e efeito");
+        save.ore = 100000000;
+        Sim.Check(!SkillTree.Buy(1), "nó filho começa bloqueado");
+        float mining = Progression.Mining, health = Game.I.Player.MaxHealth;
+        Sim.Check(SkillTree.Buy(0) && SkillTree.Buy(1), "comprar o pai abre o filho");
+        Sim.Check(Progression.Mining > mining, "Força aumenta a mineração");
+        SkillTree.Buy(40);
+        Sim.Check(Game.I.Player.MaxHealth == health + 15, "Vitalidade aumenta a vida");
+        long spent = 100000000 - save.ore;
+        for (int pass = 0; pass < 8; pass++)
+            for (int i = 0; i < SkillTree.Count; i++)
+                while (SkillTree.Buy(i)) spent += 0;
+        Sim.Check(Enumerable.Range(0, SkillTree.Count).All(SkillTree.Maxed), "dá para completar a árvore inteira");
+        Console.WriteLine($"        árvore completa custa {100000000 - save.ore:N0} de minério");
+        Sim.Check(World.Goal >= 5 && SkillTree.Heat > 0.4f && SkillTree.Armor > 0.6f, "no máximo, os limites continuam sãos");
+        Sim.Press(KeyCode.T);
+        Sim.Check(Game.I.TreeOpen, "T abre a árvore");
+        Sim.Run(0.2f);
+        Sim.Press(KeyCode.T);
+        Sim.Check(!Game.I.MenuOpen, "T fecha");
     }
 
     static void Evolution()

@@ -165,8 +165,8 @@ public partial class World : MonoBehaviour
             if (special != null && y > 2 && Random.value < (special == Unstable ? 0.025f : 0.04f)) type = special;
             // Blocos especiais: raros, e mudam o caminho de quem está cavando.
             float luck = Random.value;
-            if (y > 2 && luck < 0.004f) type = Keg;
-            else if (y > 5 && luck < 0.0065f) type = Mirror;
+            if (y > 2 && luck < 0.004f * SkillTree.Luck) type = Keg;
+            else if (y > 5 && luck < 0.0065f * SkillTree.Luck && luck >= 0.004f * SkillTree.Luck) type = Mirror;
             cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
         }
         // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).
@@ -355,24 +355,26 @@ public partial class World : MonoBehaviour
     public int Dug { get; private set; }
     public BlockType Resonating { get; private set; }
     public int Resonance { get; private set; }
+    public static int Goal => ResonanceGoal - SkillTree.ResonanceCut;
 
     bool Resonate(Vector3Int from, BlockType type, Queue<Vector3Int> broken, HashSet<Vector3Int> echoed)
     {
         if (type != Resonating) { Resonating = type; Resonance = 0; }
-        if (++Resonance < ResonanceGoal) return false;
+        if (++Resonance < Goal) return false;
 
         // Segue o filão de vizinho em vizinho, só pelo mesmo minério.
         var open = new Queue<Vector3Int>();
         open.Enqueue(from);
         int found = 0;
-        while (open.Count > 0 && found < ResonanceReach)
+        int reach = ResonanceReach + SkillTree.ResonanceReach;
+        while (open.Count > 0 && found < reach)
         {
             var p = open.Dequeue();
             foreach (var side in Sides)
             {
                 var next = p + side;
                 var cell = Get(next);
-                if (found >= ResonanceReach || cell == null || cell.Health <= 0 || cell.Type != type || Sealed(cell)) continue;
+                if (found >= reach || cell == null || cell.Health <= 0 || cell.Type != type || Sealed(cell)) continue;
                 echoed.Add(next);
                 Hit(next, cell.Health, broken);
                 Spectacle.Bolt(Position(p), Position(next));
@@ -381,7 +383,7 @@ public partial class World : MonoBehaviour
             }
         }
         // Sem vizinhos para levar junto, a carga fica guardada para o próximo veio.
-        if (found == 0) { Resonance = ResonanceGoal - 1; return false; }
+        if (found == 0) { Resonance = Goal - 1; return false; }
         Resonance = 0;
         return true;
     }
@@ -492,17 +494,18 @@ public partial class World : MonoBehaviour
     {
         if (type.Blast == BlockType.Powder)
         {
-            for (int x = -2; x <= 2; x++)
-            for (int y = -2; y <= 2; y++)
-            for (int z = -2; z <= 2; z++)
-                if (x * x + y * y + z * z <= 5) Shatter(p + new Vector3Int(x, y, z), broken, echoed);
-            if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 2.5f) Game.I.Player.Hurt(15);
+            int area = SkillTree.BlastArea, span = (int)System.Math.Sqrt(area);
+            for (int x = -span; x <= span; x++)
+            for (int y = -span; y <= span; y++)
+            for (int z = -span; z <= span; z++)
+                if (x * x + y * y + z * z <= area) Shatter(p + new Vector3Int(x, y, z), broken, echoed);
+            if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 2.5f) Game.I.Player.Hurt(15 * SkillTree.OwnBlast);
         }
         else
             foreach (var side in Sides)
             {
                 var at = p;
-                for (int n = 0; n < PrismReach; n++)
+                for (int n = 0; n < PrismReach + SkillTree.PrismReach; n++)
                 {
                     at += side;
                     Shatter(at, broken, echoed);

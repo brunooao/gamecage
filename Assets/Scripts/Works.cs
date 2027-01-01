@@ -9,7 +9,7 @@ public class Works : MonoBehaviour
     public static readonly string[] Effects = { "+5% de valor do minério", "+8% de mineração", "+10% de velocidade das máquinas", "-7% de aquecimento" };
 
     public static int Level(int kind) => Game.I.Save.works[kind];
-    public static int Cost(int kind) => Level(kind) < Max ? Costs[Level(kind)] : 0;
+    public static int Cost(int kind) => Level(kind) < Max ? Mathf.RoundToInt(Costs[Level(kind)] * SkillTree.WorksPrice) : 0;
 
     public static float Value => 1 + 0.05f * Level(Districts.Shop);
     public static float Mining => 1 + 0.08f * Level(Districts.Workshop);
@@ -70,8 +70,8 @@ public class Works : MonoBehaviour
         if (kind != finished) finished = -1;
         if (kind < 0 || kind == finished || Level(kind) >= Max || save.ore <= 0) { leftover = 0; return; }
         leftover += Cost(kind) / Seconds * Time.deltaTime;
-        int paid = Mathf.Min((int)leftover, Mathf.Min(save.ore, Cost(kind) - save.worksPaid[kind]));
-        if (paid <= 0) return;
+        int paid = Mathf.Min((int)leftover, Mathf.Max(0, Mathf.Min(save.ore, Cost(kind) - save.worksPaid[kind])));
+        if (paid <= 0 && save.worksPaid[kind] < Cost(kind)) return;
         leftover -= paid;
         save.ore -= paid;
         save.worksPaid[kind] += paid;

@@ -49,6 +49,6 @@ public class Drone : MonoBehaviour
         beam.enabled = true;
         beam.SetPosition(0, transform.position);
         beam.SetPosition(1, best.transform.position);
-        Game.I.World.Damage(best, (8 + Game.I.Save.laser * 2) * force, 0, false);
+        Game.I.World.Damage(best, (8 + Game.I.Save.laser * 2) * force * SkillTree.Drones, 0, false);
     }
 }

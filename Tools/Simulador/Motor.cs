@@ -438,7 +438,7 @@ namespace UnityEngine
     public enum TextureFormat { RGBA32 }
     public class Cubemap : Texture { public Cubemap(int size, TextureFormat format, bool mips) { } public void SetPixel(CubemapFace face, int x, int y, Color c) { } public void Apply() { } }
     public enum EventType { Repaint, Layout }
-    public class Event { public static Event current = new Event(); public EventType type = EventType.Repaint; }
+    public class Event { public static Event current = new Event(); public EventType type = EventType.Repaint; public Vector2 mousePosition; }
     public static class RenderSettings { public static Rendering.DefaultReflectionMode defaultReflectionMode; public static Texture customReflectionTexture; public static Rendering.AmbientMode ambientMode; public static Color ambientLight, fogColor; public static bool fog; public static Material skybox; public static FogMode fogMode; public static float fogDensity; }
     public enum FogMode { Exponential }
     public class AudioListener : Behaviour { public static float volume = 1; }
@@ -501,7 +501,7 @@ namespace UnityEngine
     public class RequireComponent : Attribute { public Type Type; public RequireComponent(Type t) { Type = t; } }
     public enum RuntimeInitializeLoadType { AfterSceneLoad }
     public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
-    public enum KeyCode { Space, LeftShift, LeftControl, C, Q, Tab, B, E, R, Alpha1, Alpha2, F, Alpha3, X, Escape, V, H, Alpha4, U, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9, W, A, S, D }
+    public enum KeyCode { T, G, Alpha0, Space, LeftShift, LeftControl, C, Q, Tab, B, E, R, Alpha1, Alpha2, F, Alpha3, X, Escape, V, H, Alpha4, U, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9, W, A, S, D }
     public static class Input
     {
         public static readonly HashSet<KeyCode> Held = new HashSet<KeyCode>(), Pressed = new HashSet<KeyCode>();
