@@ -153,3 +153,7 @@ Sombras tingidas com a cor do setor, leve nitidez e bordas ardendo durante a Fú
 
 ## Monumentos
 Cada guardião vencido ergue um monumento com feixe de luz em volta do poço (até 8).
+
+## Distritos e Ressonância (01/01)
+Quatro áreas além de portões (Loja, Oficina, Laboratório, Protótipos). Tab continua abrindo tudo; ir ao balcão da Loja ou Oficina dá 15% de desconto.
+Oito veios iguais seguidos derrubam até 6 vizinhos; o eco não conta para a cota. Robô: 63 min de mineração mínima.

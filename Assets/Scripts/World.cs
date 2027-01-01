@@ -109,8 +109,13 @@ public partial class World : MonoBehaviour
             // Borda, muralhas e painéis para wall run.
             Slab(new Vector3(s * (half + 6), -0.5f, 0), new Vector3(12, 1, Size + 24), floor);
             Slab(new Vector3(0, -0.5f, s * (half + 6)), new Vector3(Size, 1, 12), floor);
-            Slab(new Vector3(s * (half + 12), 4, 0), new Vector3(1, 10, Size + 25), floor * 1.3f);
-            Slab(new Vector3(0, 4, s * (half + 12)), new Vector3(Size + 25, 10, 1), floor * 1.3f);
+            // Cada muralha tem um portão no meio, que leva a um distrito.
+            float length = (Size + 25 - Districts.Gate) / 2, middle = (Districts.Gate + length) / 2;
+            foreach (int half_ in new[] { -1, 1 })
+            {
+                Slab(new Vector3(s * (half + 12), 4, half_ * middle), new Vector3(1, 10, length), floor * 1.3f);
+                Slab(new Vector3(half_ * middle, 4, s * (half + 12)), new Vector3(length, 10, 1), floor * 1.3f);
+            }
             // Painel de wall run: chapa escura com trilhos de luz.
             Game.Shape(PrimitiveType.Cube, new Vector3(s * (half + 3), 3, 0), new Vector3(0.5f, 4, 10), new Color(0.2f, 0.25f, 0.36f), 0, transform);
             var light = new Color(0.2f, 0.75f, 1f);
@@ -136,6 +141,8 @@ public partial class World : MonoBehaviour
         foreach (var b in Blocks) if (b) Destroy(b.gameObject);
         Blocks.Clear();
         cells = new Cell[Size, Depth, Size];
+        Resonating = null;
+        Resonance = 0;
         float tier = Sector.Current.Hardness;
         RenderSettings.fogColor = Sector.Current.Fog;
         if (Camera.main) Camera.main.backgroundColor = Sector.Current.Fog;
@@ -313,10 +320,48 @@ public partial class World : MonoBehaviour
     public void Damage(Block block, float amount, float radius, bool byPlayer = true, float splash = 1) => DamageAt(block.Cell, amount, radius, byPlayer, splash);
 
     // splash: fração do dano que chega aos blocos em volta do centro.
+    // Ressonância: o mesmo minério várias vezes seguidas faz o filão inteiro desabar.
+    public const int ResonanceGoal = 8, ResonanceReach = 6;
+    // O bloco sendo pago caiu pela ressonância: rende minério, mas não adianta a cota do guardião.
+    public bool Echoing { get; private set; }
+    public BlockType Resonating { get; private set; }
+    public int Resonance { get; private set; }
+
+    bool Resonate(Vector3Int from, BlockType type, Queue<Vector3Int> broken, HashSet<Vector3Int> echoed)
+    {
+        if (type != Resonating) { Resonating = type; Resonance = 0; }
+        if (++Resonance < ResonanceGoal) return false;
+
+        // Segue o filão de vizinho em vizinho, só pelo mesmo minério.
+        var open = new Queue<Vector3Int>();
+        open.Enqueue(from);
+        int found = 0;
+        while (open.Count > 0 && found < ResonanceReach)
+        {
+            var p = open.Dequeue();
+            foreach (var side in Sides)
+            {
+                var next = p + side;
+                var cell = Get(next);
+                if (found >= ResonanceReach || cell == null || cell.Health <= 0 || cell.Type != type || Sealed(cell)) continue;
+                echoed.Add(next);
+                Hit(next, cell.Health, broken);
+                Spectacle.Bolt(Position(p), Position(next));
+                open.Enqueue(next);
+                found++;
+            }
+        }
+        // Sem vizinhos para levar junto, a carga fica guardada para o próximo veio.
+        if (found == 0) { Resonance = ResonanceGoal - 1; return false; }
+        Resonance = 0;
+        return true;
+    }
+
     public void DamageAt(Vector3Int center, float amount, float radius, bool byPlayer, float splash = 1)
     {
         var broken = new Queue<Vector3Int>();
         int arcs = byPlayer && Prototypes.Has(Prototypes.Arc) ? 3 : 0;
+        var echoed = new HashSet<Vector3Int>(); // caídos pela ressonância: não carregam a próxima
         amount *= Progression.Mining * (byPlayer ? 1 : Progression.Automation);
         int r = Mathf.CeilToInt(radius);
         for (int x = -r; x <= r; x++)
@@ -341,7 +386,11 @@ public partial class World : MonoBehaviour
                 Burst(Position(p), cell.Type.Color, cell.Type.Ore ? 10 : 4);
                 if (cell.Type.Ore) Effects.Flash(Position(p), cell.Type.Color, 2.5f);
             }
+            Echoing = echoed.Contains(p);
             Game.I.Reward(cell.Type, byPlayer, Position(p));
+            Echoing = false;
+            if (byPlayer && cell.Type.Ore && !cell.Type.Treasure && !echoed.Contains(p) && Resonate(p, cell.Type, broken, echoed))
+                Game.I.Announce("RESSONÂNCIA: O FILÃO DESABOU");
             if (arcs > 0 && cell.Type.Ore && !cell.Type.Treasure && Zap(p, broken)) arcs--;
             foreach (var side in Sides)
             {

@@ -43,6 +43,9 @@ public partial class Game : MonoBehaviour
     public World World;
     public float Charge { get => Save.charge; set => Save.charge = value; }
     bool menu, title = true, won;
+    int station = -1; // distrito cuja tela está aberta
+    public int Station => station;
+    float Off(int kind) => station == kind ? Districts.Discount : 1;
     bool BossReady => Charge >= 1 && Save.quotaOre >= Sector.Current.Quota && Save.alloy >= Sector.Current.Alloy && Save.heart;
     float bombCooldown, saveTimer = 30, kitCooldown, hitTime;
     int combo;
@@ -134,8 +137,25 @@ public partial class Game : MonoBehaviour
         if (Save.choosing) { Lock(false); return; }
         if (Controls.Pause) { SetPaused(!paused); return; }
         if (paused) return;
-        if (Controls.Menu) { menu = !menu; lab = false; protos = false; Lock(!menu); }
-        if (menu) return;
+        if (Controls.Menu) { menu = !menu; lab = false; protos = false; station = -1; Lock(!menu); }
+        if (menu)
+        {
+            if (station >= 0 && Controls.Scan) { menu = false; station = -1; Lock(true); }
+            return;
+        }
+        station = -1;
+        // No balcão de um distrito, E abre a tela dele em vez do scanner.
+        int counter = Districts.Near(Player.transform.position);
+        if (counter >= 0 && Controls.Scan)
+        {
+            station = counter;
+            menu = true;
+            lab = counter == Districts.Laboratory;
+            protos = counter == Districts.Foundry;
+            Lock(false);
+            Sound.Click();
+            return;
+        }
         if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         Save.playSeconds += Time.deltaTime;
         saveTimer -= Time.deltaTime;
@@ -369,7 +389,7 @@ public partial class Game : MonoBehaviour
         }
         if (type.Ore && !belt) Popup(position, $"+{gain}", type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color);
         Sound.Break(type.Ore);
-        if (type.Name == Sector.Current.Ore) CountObjective();
+        if (type.Name == Sector.Current.Ore && !World.Echoing) CountObjective();
         bool plain = !type.Ore && !type.Gas && !type.Lava && !type.Anchor && !type.Core && !type.Geode && type.Relic < 0;
         if (byPlayer && plain && Prototypes.Has(Prototypes.Transmuter) && ++Save.rocks % Prototypes.TransmuteEvery == 0)
         {

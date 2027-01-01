@@ -106,6 +106,8 @@ public static partial class Testes
         Milestones();
         GuardianGift();
         Gadgets();
+        Resonance();
+        Town();
         Anomalies();
         WeakSpots();
         Geodes();
@@ -335,6 +337,44 @@ public static partial class Testes
         Sim.Run(0.2f);
         var monuments = UnityEngine.Object.FindObjectsByType<Monuments>(FindObjectsSortMode.None).FirstOrDefault();
         Sim.Check(monuments && monuments.Count == 1, "um monumento se ergue para o guardião vencido");
+    }
+
+    static void Town()
+    {
+        Console.WriteLine("Distritos");
+        Fresh();
+        Sim.Check(Enumerable.Range(0, 4).All(i => Districts.Near(Districts.Station(i) + Vector3.up) == i), "cada balcão é reconhecido no seu lugar");
+        Sim.Check(Districts.Near(new Vector3(0, 1, -10)) < 0, "no pátio não há balcão ao alcance");
+        Sim.Teleport(Districts.Station(Districts.Laboratory) + Vector3.up);
+        Sim.Run(0.3f);
+        Sim.Press(KeyCode.E);
+        Sim.Check(Game.I.Station == Districts.Laboratory && Game.I.MenuOpen, "E no balcão abre a tela do lugar");
+        Sim.Check(Game.I.Player.transform.position.y > -0.5f, $"o chão do distrito segura o jogador (y {Game.I.Player.transform.position.y:0.0})");
+        Sim.Press(KeyCode.E);
+        Sim.Check(!Game.I.MenuOpen, "E de novo fecha");
+    }
+
+    static void Resonance()
+    {
+        Console.WriteLine("Ressonância");
+        Fresh();
+        var world = Game.I.World;
+        var save = Game.I.Save;
+        // Procura um filão com pelo menos dois blocos encostados e quatro soltos do mesmo tipo.
+        var ores = world.OresNear(Vector3.zero, 999).Where(o => o.type.Ore && !o.type.Treasure).ToList();
+        var type = ores.GroupBy(o => o.type).OrderByDescending(g => g.Count()).First().Key;
+        var cells = ores.Where(o => o.type == type).Select(o => World.CellAt(o.position)).ToList();
+        var set = new HashSet<Vector3Int>(cells);
+        var sides = new[] { new Vector3Int(1, 0, 0), new Vector3Int(-1, 0, 0), new Vector3Int(0, 1, 0), new Vector3Int(0, -1, 0), new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) };
+        var pair = cells.First(c => sides.Any(s => set.Contains(c + s)));
+        var lone = cells.Where(c => sides.All(s => !set.Contains(c + s))).Take(World.ResonanceGoal - 1).ToList();
+        foreach (var c in lone) world.DamageAt(c, 1e9f, 0, true);
+        int before = save.blocksMined, quota = save.quotaOre;
+        world.DamageAt(pair, 1e9f, 0, true);
+        int fell = save.blocksMined - before;
+        Sim.Check(fell >= 2 && fell <= 1 + World.ResonanceReach + 6, $"o oitavo veio leva o filão junto ({fell} blocos)");
+        Sim.Check(save.quotaOre <= quota + 1, "o eco não adianta a cota do guardião");
+        Sim.Check(world.Resonance < World.ResonanceGoal, "a carga recomeça depois");
     }
 
     static void Gadgets()

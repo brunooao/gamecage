@@ -280,6 +280,7 @@ public partial class Game
             color.a = 1 - age / 0.8f;
             Write(new Rect(point.x / scale - 60, H - point.y / scale, 120, 28), popup.text, big, color);
         }
+        if (!menu) Signs(view);
         if (scanTimer <= 0) return;
         foreach (var (position, type) in scan)
         {
@@ -366,6 +367,7 @@ public partial class Game
         Bar(new Rect(W - 224, 50, 196, 10), depth / (float)World.Depth, Soft);
         Write(new Rect(W - 224, 68, 200, 24), combo > 1 ? $"COMBO {combo}   x{Multiplier:0.0}" : "Sem combo", text, combo > 1 ? Accent : Soft);
         if (combo > 1) Bar(new Rect(W - 236, 100, 220, 8), comboTimer / 2.5f, Accent);
+        if (World.Resonance > 1) Write(new Rect(W - 224, 112, 200, 20), $"Ressonância {World.Resonance}/{World.ResonanceGoal}  ·  {World.Resonating.Name}", tiny, World.Resonating.Color);
 
         // Objetivo e boss.
         Box(new Rect(W / 2 - 200, 12, 400, 62), Panel);
@@ -513,26 +515,41 @@ public partial class Game
         if (Button(x + 180, y + 480, 260, 40, "Voltar")) lab = false;
     }
 
+    // Nomes dos distritos sobre os portões e o convite para entrar no balcão.
+    void Signs(Camera view)
+    {
+        var p = Player.transform.position;
+        if (p.y < -1) return;
+        for (int i = 0; i < Districts.Names.Length; i++)
+        {
+            var point = view.WorldToScreenPoint(Districts.Station(i) + Vector3.up * 5);
+            if (point.z > 0) Write(new Rect(point.x / scale - 90, H - point.y / scale, 180, 24), Districts.Names[i], center, Districts.Colors[i]);
+        }
+        int near = Districts.Near(p);
+        if (near >= 0) Write(new Rect(W / 2 - 250, H * 0.62f, 500, 30), $"E  ·  {Districts.Names[near]}: {Districts.Hints[near]}", big, Districts.Colors[near]);
+    }
+
     void UpgradeScreen()
     {
         if (lab) { LabScreen(); return; }
         if (protos) { ProtoScreen(); return; }
-        Window(520, 618, "UPGRADES", out float x, out float y);
+        Window(520, 618, station == Districts.Shop ? "LOJA  ·  -15%" : station == Districts.Workshop ? "OFICINA  ·  -15%" : "UPGRADES", out float x, out float y);
         int[] levels = { Save.laser, Save.radius, Save.mobility, Save.drones, Save.health };
         Write(new Rect(x + 30, y + 52, 460, 24), $"Minério disponível: {Save.ore}", center, Accent);
         for (int i = 0; i < Names.Length; i++)
         {
-            int cost = Price(i, i == 0 ? Progression.LaserPriceLevel : levels[i]);
+            int cost = Mathf.RoundToInt(Price(i, i == 0 ? Progression.LaserPriceLevel : levels[i]) * Off(Districts.Shop));
             bool maxed = levels[i] >= Caps[i];
             GUI.enabled = !maxed && Save.ore >= cost;
             string price = maxed ? "MÁXIMO" : cost.ToString();
             if (Button(x + 30, y + 86 + i * 50, 460, 46, $"{Names[i]}  nv {levels[i]}  ·  {price}\n{Hints[i]}")) Buy(i, cost);
         }
         bool full = Save.calib >= Progression.CalibMax;
-        GUI.enabled = Progression.CanCalibrate;
-        if (Button(x + 30, y + 336, 460, 46, $"Calibrar a broca para {Sector.Current.Name}  {Save.calib}/{Progression.CalibMax}  ·  {(full ? "MÁXIMO" : Progression.Cost.ToString())}\nVocê e as máquinas mineram 35% mais forte"))
+        int calibration = Mathf.RoundToInt(Progression.Cost * Off(Districts.Workshop));
+        GUI.enabled = !full && Save.ore >= calibration;
+        if (Button(x + 30, y + 336, 460, 46, $"Calibrar a broca para {Sector.Current.Name}  {Save.calib}/{Progression.CalibMax}  ·  {(full ? "MÁXIMO" : calibration.ToString())}\nVocê e as máquinas mineram 35% mais forte"))
         {
-            Save.ore -= Progression.Cost;
+            Save.ore -= calibration;
             Save.calib++;
             Sound.Sting();
             Persist();

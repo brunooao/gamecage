@@ -462,6 +462,15 @@ public static partial class Testes
         Sim.Run(1 / 60f);
         Retrato.Render(Path.Combine(folder, "monumentos.ppm"));
 
+        // Um distrito visto do portão.
+        Fresh();
+        Sim.Teleport(new Vector3(17, 2.5f, -7));
+        Sim.Run(0.3f);
+        Sim.Teleport(new Vector3(21, 2, -4));
+        Sim.Aim(new Vector3(33, 2.5f, 1));
+        Sim.Run(1 / 60f);
+        Retrato.Render(Path.Combine(folder, "distrito.ppm"));
+
         // Dentro da mina, no terceiro setor.
         Fresh();
         Game.I.Save.bossTier = 2;

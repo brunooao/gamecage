@@ -45,6 +45,7 @@ public static class Scenery
 
         // Colunas com faixas de luz ao longo das muralhas.
         for (int i = -2; i <= 2; i++)
+            if (i != 0) // no meio fica o portão
             foreach (int s in new[] { -1, 1 })
                 foreach (bool alongX in new[] { true, false })
                 {
@@ -88,6 +89,7 @@ public static class Scenery
                 Flag.Raise(parent, new Vector3(offset, 0, side * (half + 5)), 0, cloth[raised++ % 2]);
             }
         Flora.Surround(parent, half);
+        Districts.Build(parent, half + 12);
         var monuments = new GameObject("Monumentos");
         monuments.transform.SetParent(parent, false);
         monuments.AddComponent<Monuments>();
@@ -106,7 +108,7 @@ public static class Scenery
         for (int i = 0; i < 26; i++)
         {
             float a = i * 2 * Mathf.PI / 26 + Random.Range(-0.08f, 0.08f);
-            float distance = Random.Range(38f, 60f);
+            float distance = Random.Range(50f, 70f);
             var size = new Vector3(Random.Range(6f, 12f), Random.Range(16f, 34f), Random.Range(6f, 12f));
             var peak = Deco(Game.Shape(PrimitiveType.Cube, new Vector3(Mathf.Cos(a) * distance, size.y * 0.3f, Mathf.Sin(a) * distance), size, new Color(0.13f, 0.14f, 0.2f), 0, parent, Skin.Rock));
             peak.GetComponent<MeshFilter>().sharedMesh = Models.Rock(i);

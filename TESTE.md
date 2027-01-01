@@ -134,3 +134,11 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Monumentos
 - [ ] Depois do chefe, o monumento se ergue, fica visível da borda do poço e não atrapalha máquinas.
+
+## Distritos
+- [ ] Os quatro portões no meio das muralhas levam à Loja (leste), Oficina (oeste), Laboratório (norte) e Protótipos (sul).
+- [ ] E no balcão abre a tela certa; Loja e Oficina dão 15% de desconto.
+- [ ] Os portões fecham durante a luta com o guardião.
+
+## Ressonância
+- [ ] Oito veios iguais seguidos derrubam o filão: dá para perceber e é gostoso?
