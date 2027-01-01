@@ -14,6 +14,12 @@ public class ViewModel : MonoBehaviour
     float stride, kick, dip, fall, swap = 1, spin;
     bool wasCannon, wasGrounded = true;
     int installed; // protótipos já montados na ferramenta
+    // A ferramenta cresce com o laser: como a escova que vira máquina nos jogos de limpeza.
+    public static readonly int[] TierLevels = { 10, 25, 45 };
+    static readonly string[] TierNames = { "FERRAMENTA REFORÇADA", "FERRAMENTA DE CRISTAL", "FERRAMENTA ESTELAR" };
+    public int Tier { get; private set; }
+    bool fitted; // já conferiu o save: evoluções antigas não são anunciadas de novo
+    Transform halo;
 
     // A ferramenta é encolhida em direção à câmera: na tela fica igual, mas não atravessa paredes.
     const float Shrink = 0.5f;
@@ -73,6 +79,51 @@ public class ViewModel : MonoBehaviour
         }
     }
 
+    void Evolve()
+    {
+        int wanted = 0;
+        while (wanted < TierLevels.Length && Game.I.Save.laser >= TierLevels[wanted]) wanted++;
+        bool announce = fitted;
+        fitted = true;
+        while (Tier < wanted)
+        {
+            if (Tier == 0)
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Part(laser, PrimitiveType.Cube, new Vector3(s * 0.052f, -0.01f, 0.07f), new Vector3(0.014f, 0.02f, 0.26f), new Color(0.75f, 0.78f, 0.85f), 0);
+                    Part(laser, PrimitiveType.Cube, new Vector3(s * 0.061f, -0.01f, 0.07f), new Vector3(0.004f, 0.006f, 0.22f), new Color(1f, 0.6f, 0.15f), 1.4f);
+                }
+            else if (Tier == 1)
+            {
+                var gem = Part(laser, PrimitiveType.Cube, new Vector3(0, 0.082f, 0.03f), Vector3.one * 0.032f, new Color(0.35f, 0.95f, 1f), 1.5f);
+                gem.localRotation = Quaternion.Euler(45, 0, 45);
+                for (int i = 0; i < 3; i++)
+                    Part(laser, PrimitiveType.Cube, new Vector3(0, 0.052f, -0.03f + i * 0.06f), new Vector3(0.05f, 0.008f, 0.012f), new Color(0.35f, 0.95f, 1f), 1.2f);
+            }
+            else
+            {
+                halo = new GameObject("Halo").transform;
+                halo.SetParent(laser, false);
+                halo.localPosition = new Vector3(0, 0, 0.2f);
+                for (int i = 0; i < 5; i++)
+                {
+                    var at = Quaternion.Euler(0, 0, i * 72) * new Vector3(0, 0.085f, 0);
+                    Part(halo, PrimitiveType.Cube, at, new Vector3(0.012f, 0.028f, 0.012f), new Color(1f, 0.85f, 0.35f), 1.6f).localRotation = Quaternion.Euler(0, 0, i * 72);
+                }
+            }
+            if (announce) Game.I.Announce(TierNames[Tier]);
+            Tier++;
+        }
+    }
+
+    static Transform Part(Transform parent, PrimitiveType type, Vector3 at, Vector3 scale, Color color, float glow)
+    {
+        var part = Game.Shape(type, at, scale, color, glow, parent);
+        Destroy(part.GetComponent<Collider>());
+        part.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return part.transform;
+    }
+
     // Coice de um disparo.
     public void Fire(float strength)
     {
@@ -87,6 +138,8 @@ public class ViewModel : MonoBehaviour
         float dt = Time.deltaTime;
         if (dt <= 0) return;
         if ((Game.I.Save.prototypes & ~installed) != 0) Mount();
+        if (Tier < TierLevels.Length) Evolve();
+        if (halo) halo.localRotation = Quaternion.Euler(0, 0, Time.time * (60 + player.Heat * 500));
 
         if (player.Cannon != wasCannon)
         {

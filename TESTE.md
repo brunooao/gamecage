@@ -157,3 +157,6 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 ## Artefato e mochila a jato
 - [ ] Há um artefato no fundo de cada setor (o scanner mostra de perto); o troféu aparece ao lado do silo.
 - [ ] Depois de 10 mil minérios, segurar Espaço no ar dá empuxo. Ajuda a subir sem ficar exagerado?
+
+## Evolução da ferramenta
+- [ ] Nos níveis 10, 25 e 45 do laser a ferramenta ganha peças e não tapa a mira.

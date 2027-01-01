@@ -112,6 +112,7 @@ public static partial class Testes
         Explosives();
         Ambitions();
         Secrets();
+        Evolution();
         Anomalies();
         WeakSpots();
         Geodes();
@@ -407,6 +408,18 @@ public static partial class Testes
         Sim.Check(!world.OresNear(Vector3.zero, 999).Any(o => o.type.Artifact), "não volta numa mina nova");
         save.lifetime = Game.Targets[0];
         Sim.Check(Game.I.Player.MaxFuel > 1, "a primeira meta libera a mochila");
+    }
+
+    static void Evolution()
+    {
+        Console.WriteLine("Evolução da ferramenta");
+        Fresh();
+        var tool = UnityEngine.Object.FindObjectsByType<ViewModel>(FindObjectsSortMode.None).First();
+        Sim.Run(0.2f);
+        Sim.Check(tool.Tier == 0, "começa simples");
+        Game.I.Save.laser = ViewModel.TierLevels[2];
+        Sim.Run(0.2f);
+        Sim.Check(tool.Tier == 3, $"o laser forte muda a ferramenta ({tool.Tier})");
     }
 
     static void Ambitions()
