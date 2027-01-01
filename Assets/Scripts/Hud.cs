@@ -373,6 +373,7 @@ public partial class Game
         Write(new Rect(28, 297, 240, 20), stage < DigStages.Length ? $"ESCAVADO {dug}%  ·  prêmio aos {DigStages[stage]}%" : $"ESCAVADO {dug}%  ·  prêmios colhidos", tiny, Accent);
         Write(new Rect(28, 317, 240, 20), goals < Targets.Length ? $"META {Short((int)Targets[goals])}: {(int)(Game.I.TargetProgress * 100)}%" : "TODAS AS METAS BATIDAS", tiny, Color.white);
         Write(new Rect(28, 337, 240, 20), Save.bag >= Game.I.BagCapacity ? "SACOLA CHEIA: venda na Loja" : $"Sacola {Save.bag}/{Game.I.BagCapacity}", tiny, Save.bag >= Game.I.BagCapacity ? Accent : Soft);
+        if (Player.MaxFuel > 0) Bar(new Rect(16, 374, 252, 6), Player.Fuel / Player.MaxFuel, new Color(0.3f, 0.8f, 1f));
         if (World.Resonance > 1) Write(new Rect(W - 224, 112, 200, 20), $"Ressonância {World.Resonance}/{World.ResonanceGoal}  ·  {World.Resonating.Name}", tiny, World.Resonating.Color);
 
         // Objetivo e boss.

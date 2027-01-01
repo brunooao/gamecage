@@ -13,6 +13,7 @@ public class BlockType
     public float Health, Glow;
     public int Value;
     public bool Ore, Gas, Lava, Treasure, Anchor, Core, Geode;
+    public bool Artifact; // o segredo no fundo de cada setor
     public int Blast; // 1 = pólvora (esfera), 2 = prisma (raios nas seis direções)
     public const int Powder = 1, Prism = 2;
     public int Relic = -1; // qual bônus guarda, se for uma relíquia
@@ -40,6 +41,7 @@ public partial class World : MonoBehaviour
     public static readonly BlockType Keg = new BlockType("Pólvora (explode em volta)", new Color(1f, 0.2f, 0.05f), 35, 2, 0.8f) { Blast = BlockType.Powder };
     public static readonly BlockType Mirror = new BlockType("Prisma (corta em seis direções)", new Color(0.95f, 0.75f, 1f), 70, 3, 0.9f) { Blast = BlockType.Prism };
     public const int PrismReach = 6;
+    static readonly BlockType Idol = new BlockType("Artefato do fundo", new Color(1f, 0.88f, 0.35f), 220, 0, 1.5f) { Artifact = true };
     static readonly BlockType[] Ores =
     {
         new BlockType("Carvão", new Color(0.05f, 0.05f, 0.05f), 30, 4, 0, true),
@@ -218,6 +220,7 @@ public partial class World : MonoBehaviour
         }
         PlaceHeart();
         PlaceGeodes();
+        PlaceArtifact(tier);
         for (int x = 0; x < Size; x++)
         for (int y = 0; y < Depth; y++)
         for (int z = 0; z < Size; z++)
@@ -230,6 +233,17 @@ public partial class World : MonoBehaviour
         for (int x = 0; x < Size; x++)
         for (int z = 0; z < Size; z++)
             Expose(new Vector3Int(x, 0, z));
+    }
+
+    public static int ArtifactBit => 1 << Mathf.Min(30, Sector.Index + Sector.Endless);
+
+    void PlaceArtifact(float tier)
+    {
+        if ((Game.I.Save.artifacts & ArtifactBit) != 0) return;
+        var p = new Vector3Int(Random.Range(2, Size - 2), Depth - 1 - Random.Range(0, 3), Random.Range(2, Size - 2));
+        while (hollow.ContainsKey(p) || cells[p.x, p.y, p.z]?.Type.Core == true || cells[p.x, p.y, p.z]?.Type.Anchor == true)
+            p = new Vector3Int(Random.Range(2, Size - 2), Depth - 1 - Random.Range(0, 3), Random.Range(2, Size - 2));
+        cells[p.x, p.y, p.z] = new Cell { Type = Idol, Health = Idol.Health * tier, MaxHealth = Idol.Health * tier };
     }
 
     public static bool Inside(Vector3Int p) => p.x >= 0 && p.x < Size && p.y >= 0 && p.y < Depth && p.z >= 0 && p.z < Size;
@@ -504,7 +518,7 @@ public partial class World : MonoBehaviour
     void Shatter(Vector3Int p, Queue<Vector3Int> broken, HashSet<Vector3Int> echoed)
     {
         var cell = Get(p);
-        if (cell == null || cell.Health <= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Treasure || cell.Type.Relic >= 0 || cell.Type.Gas) return;
+        if (cell == null || cell.Health <= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Treasure || cell.Type.Relic >= 0 || cell.Type.Gas || cell.Type.Artifact) return;
         // O que cai assim rende minério, mas não adianta a cota nem carrega a ressonância.
         echoed.Add(p);
         Hit(p, cell.Health, broken);
@@ -529,7 +543,7 @@ public partial class World : MonoBehaviour
         for (int z = 0; z < Size; z++)
         {
             var cell = cells[x, y, z];
-            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Geode || cell.Type.Blast > 0)) continue;
+            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Geode || cell.Type.Blast > 0 || cell.Type.Artifact)) continue;
             var position = Position(new Vector3Int(x, y, z));
             if (Vector3.Distance(origin, position) < radius) found.Add((position, cell.Type));
         }

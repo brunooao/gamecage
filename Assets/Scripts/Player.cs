@@ -35,6 +35,9 @@ public class Player : MonoBehaviour
     // Habilidades ganhas dos guardiões.
     public bool CanSlam => Game.I.Save.bossTier >= 2;
     public bool CanGlide => Game.I.Save.bossTier >= 3;
+    // Mochila a jato: vem com a primeira grande meta e ganha fôlego a cada nova.
+    public float MaxFuel => Game.I.TargetsReached > 0 ? 0.8f + 0.6f * Game.I.TargetsReached : 0;
+    public float Fuel { get; private set; }
     int MaxDashes => Game.I.Save.bossTier >= 4 ? 2 : 1;
     int AirJumps => Modules.Has(Modules.Jump) ? 2 : 1;
     bool hooked, sliding, wallRunning;
@@ -245,6 +248,13 @@ public class Player : MonoBehaviour
         }
 
         Hook(dt, mobility);
+        if (grounded) Fuel = Mathf.Min(MaxFuel, Fuel + MaxFuel * dt);
+        // Só depois do pico do pulo, para o pulo normal continuar igual.
+        else if (Fuel > 0 && !hooked && !slamming && Controls.JumpHeld && velocity.y < 2)
+        {
+            velocity.y = Mathf.Min(6, velocity.y + 60 * dt);
+            Fuel -= dt;
+        }
         // Planar: segure o pulo durante a queda.
         if (CanGlide && !grounded && !hooked && Controls.JumpHeld && velocity.y < -3) velocity.y = -3;
         // Impacto: agache no ar para descer como um martelo e abrir o chão.

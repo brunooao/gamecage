@@ -37,6 +37,22 @@ public partial class Game
     // Só o que você mesmo minera vai para a sacola: um bônus que espera na Loja.
     public void Bag(int gain) => Save.bag = Mathf.Max(Save.bag, Mathf.Min(BagCapacity, Save.bag + gain / 2));
 
+    public int ArtifactPrize => 3000 * Sector.Current.ValueMultiplier * (Sector.Index + 1) * (Sector.Index + 1);
+
+    void Unearth(Vector3 position)
+    {
+        if ((Save.artifacts & World.ArtifactBit) != 0) return;
+        Save.artifacts |= World.ArtifactBit;
+        Save.ore += ArtifactPrize;
+        Save.alloy += 3;
+        Collect(ArtifactPrize);
+        Banner($"ARTEFATO DO FUNDO  +{ArtifactPrize} e 3 ligas");
+        Sound.Sting();
+        Effects.Flash(position, new Color(1f, 0.88f, 0.35f), 10);
+        Effects.Burst(position, new Color(1f, 0.88f, 0.35f), 70, 9);
+        Persist();
+    }
+
     void UpdateGoals()
     {
         if (Save.bag > 0 && Districts.Near(Player.transform.position) == Districts.Shop)

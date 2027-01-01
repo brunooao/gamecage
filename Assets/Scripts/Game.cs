@@ -16,6 +16,7 @@ public class SaveData
     public int prototypes; // um bit por protótipo instalado
     public long lifetime; // todo o minério já juntado, para as grandes metas
     public int bag, digStage, digSector;
+    public int artifacts; // um bit por setor cujo segredo do fundo já foi achado
     public int rocks; // rochas contadas pelo Transmutador
     public int[] works = new int[4], worksPaid = new int[4]; // obras dos distritos: etapa e quanto já foi pago
     public int geodes; // coleção permanente
@@ -355,6 +356,7 @@ public partial class Game : MonoBehaviour
             Progress(Blocks, 1);
             Progress(Combo, combo);
         }
+        if (type.Artifact) Unearth(position);
         if (type.Treasure)
         {
             Save.chests++;

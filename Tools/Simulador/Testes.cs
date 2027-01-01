@@ -111,6 +111,7 @@ public static partial class Testes
         Construction();
         Explosives();
         Ambitions();
+        Secrets();
         Anomalies();
         WeakSpots();
         Geodes();
@@ -388,6 +389,24 @@ public static partial class Testes
             Sim.Check(save.blocksMined - before >= 5, $"um tiro derruba vários blocos ({save.blocksMined - before})");
             Sim.Check(save.quotaOre == quota, "sem adiantar a cota do guardião");
         }
+    }
+
+    static void Secrets()
+    {
+        Console.WriteLine("Artefato e mochila a jato");
+        Fresh();
+        var world = Game.I.World;
+        var save = Game.I.Save;
+        var idol = world.OresNear(Vector3.zero, 999).Where(o => o.type.Artifact).ToList();
+        Sim.Check(idol.Count == 1 && idol[0].position.y < -World.Depth + 4, $"um artefato no fundo da mina ({idol.Count})");
+        Sim.Check(Game.I.Player.MaxFuel == 0, "sem meta não há mochila a jato");
+        int money = save.ore;
+        world.DamageAt(World.CellAt(idol[0].position), 1e9f, 0, true);
+        Sim.Check(save.ore >= money + Game.I.ArtifactPrize && save.artifacts != 0, "o artefato paga e fica registrado");
+        world.Build();
+        Sim.Check(!world.OresNear(Vector3.zero, 999).Any(o => o.type.Artifact), "não volta numa mina nova");
+        save.lifetime = Game.Targets[0];
+        Sim.Check(Game.I.Player.MaxFuel > 1, "a primeira meta libera a mochila");
     }
 
     static void Ambitions()

@@ -25,8 +25,24 @@ public class Silo : MonoBehaviour
         }
     }
 
+    int trophies;
+
+    // Um troféu em fila ao lado do silo para cada artefato trazido do fundo.
+    void Trophies()
+    {
+        int found = 0;
+        for (int bits = Game.I.Save.artifacts; bits != 0; bits >>= 1) found += bits & 1;
+        for (; trophies < Mathf.Min(found, 8); trophies++)
+        {
+            var at = transform.position + new Vector3(-3.2f - trophies * 1.3f, 0, 0);
+            Piece(at + Vector3.up * 0.5f, new Vector3(0.8f, 1, 0.8f), new Color(0.3f, 0.33f, 0.42f), 0);
+            Piece(at + Vector3.up * 1.5f, Vector3.one * 0.5f, Districts.Colors[trophies % Districts.Colors.Length], 1.4f).localRotation = Quaternion.Euler(45, 0, 45);
+        }
+    }
+
     void Update()
     {
+        Trophies();
         float height = Mathf.Max(0.05f, Game.I.TargetProgress * Height);
         fill.localScale = new Vector3(2, height, 2);
         fill.position = transform.position + Vector3.up * (0.8f + height / 2);

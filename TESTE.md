@@ -153,3 +153,7 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 ## Sacola, escavação e metas
 - [ ] Chegar ao balcão da Loja vende a sacola. O painel da esquerda é claro e não cobre nada.
 - [ ] O silo no pátio enche e ganha um anel a cada meta.
+
+## Artefato e mochila a jato
+- [ ] Há um artefato no fundo de cada setor (o scanner mostra de perto); o troféu aparece ao lado do silo.
+- [ ] Depois de 10 mil minérios, segurar Espaço no ar dá empuxo. Ajuda a subir sem ficar exagerado?
