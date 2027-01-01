@@ -22,6 +22,12 @@ public partial class Game
         "Tudo que as máquinas entregam conta para marcos que as aceleram para sempre.",
         "Tab > Protótipos: upgrades únicos que mudam o jeito de minerar.",
         "Mire no brilho do bloco: o ponto fraco quebra três vezes mais rápido.",
+        "Atrás dos portões há quatro distritos. Aperte E no balcão.",
+        "Sua sacola tem um bônus: leve até o balcão da Loja para vender.",
+        "Blocos vermelhos explodem e os lilases cortam em cruz. Use a seu favor.",
+        "Plataformas nos distritos: fique em cima para pagar uma obra permanente.",
+        "Mochila a jato: segure Espaço no ar.",
+        "Há um artefato escondido no fundo de cada setor.",
     };
 
     int tip = -1;
@@ -44,7 +50,13 @@ public partial class Game
         : i == 13 ? Progression.CanCalibrate
         : i == 14 ? Save.autoOre > 0
         : i == 15 ? Prototypes.Affordable > 0
-        : Player.Weak && Player.Weak.Visible;
+        : i == 16 ? Player.Weak && Player.Weak.Visible
+        : i == 17 ? Save.ore >= 250 && Player.transform.position.y > -1
+        : i == 18 ? Save.bag >= 150
+        : i == 19 ? Player.transform.position.y < -6
+        : i == 20 ? Save.ore >= Works.Costs[0]
+        : i == 21 ? Player.MaxFuel > 0
+        : Player.transform.position.y < -25;
 
     void CheckTips()
     {

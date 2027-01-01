@@ -621,5 +621,6 @@ public partial class Game
         Boss = null;
         World.Build();
         Player.Respawn();
+        Player.NewTool();
     }
 }

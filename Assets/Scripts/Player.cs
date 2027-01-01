@@ -65,6 +65,7 @@ public class Player : MonoBehaviour
         lamp.shadows = LightShadows.Soft;
         headlamp = lamp;
         view = ViewModel.Create(cam.transform);
+        toolRoot = cam.transform;
         tool = view.transform;
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
@@ -107,6 +108,15 @@ public class Player : MonoBehaviour
         Heat = 0;
         Overheated = false;
         Health = MaxHealth;
+    }
+
+    Transform toolRoot;
+
+    // Save apagado: a ferramenta volta ao modelo inicial, sem peças de evolução nem protótipos.
+    public void NewTool()
+    {
+        Destroy(view.gameObject);
+        view = ViewModel.Create(toolRoot);
     }
 
     public void Shake(float amount) => shake = Mathf.Max(shake, amount);

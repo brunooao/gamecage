@@ -420,6 +420,11 @@ public static partial class Testes
         Game.I.Save.laser = ViewModel.TierLevels[2];
         Sim.Run(0.2f);
         Sim.Check(tool.Tier == 3, $"o laser forte muda a ferramenta ({tool.Tier})");
+        Game.I.Save.laser = 0;
+        Game.I.Player.NewTool();
+        Sim.Run(0.2f);
+        var tools = UnityEngine.Object.FindObjectsByType<ViewModel>(FindObjectsSortMode.None);
+        Sim.Check(tools.Count() == 1 && tools.First().Tier == 0, "apagar o save volta à ferramenta simples");
     }
 
     static void Ambitions()
