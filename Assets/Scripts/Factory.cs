@@ -12,6 +12,8 @@ public static class Factory
     };
     public static readonly int[] Costs = { 10, 60, 300, 1500, 6000, 250 };
     public static readonly int[] Copper = { 0, 0, 20, 60, 150, 15 };
+    // Segundos que cada peça leva por item; o que passa enquanto ela está ocupada segue sem mudar.
+    public const float Cycle = 1.5f;
     static readonly float[] Gain = { 1.3f, 1.3f, 1.4f };
 
     // Cada máquina só aceita o que saiu da anterior: a ordem da linha importa.

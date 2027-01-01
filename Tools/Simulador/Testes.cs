@@ -441,6 +441,19 @@ public static partial class Testes
         int made = Feed(line[0], 100, 8);
         int expected = Mathf.RoundToInt(Mathf.RoundToInt(Mathf.RoundToInt(Mathf.RoundToInt(100 * 1.3f) * 1.3f) * 1.4f) * 1.25f);
         Sim.Check(made == expected, $"fundidora, prensa e montadora somam valor ({made} de 100)");
+        var busy = Tile(new Vector3(-15.5f, 0.2f, 0.5f), 0, global::Factory.Smelter);
+        Sim.Run(0.5f);
+        int both = 0, money = Game.I.Save.ore;
+        for (int i = 0; i < 2; i++)
+        {
+            var item = BeltItem.Get(busy.transform.position, Color.white, 0.3f);
+            item.Value = 100;
+            item.Launch(busy.transform.position + Vector3.up, busy);
+        }
+        Sim.Run(6);
+        both = Game.I.Save.ore - money;
+        Sim.Check(both < 2 * Mathf.RoundToInt(130 * 1.25f), $"a fundidora só trabalha um item por vez ({both})");
+        UnityEngine.Object.Destroy(busy.gameObject);
         foreach (var m in line) UnityEngine.Object.Destroy(m.gameObject);
 
         // Divisor: itens saem por lados diferentes.

@@ -162,3 +162,4 @@ Sacola (50% extra do minério de mão, vendido na Loja), prêmios por % escavado
 Artefato no fundo de cada setor (troféu no pátio) e mochila a jato liberada pela meta de 10 mil.
 Árvore de habilidades (T): 6 ramos, 48 nós, cerca de 8 milhões de minério para completar.
 Linha de produção: divisor, fundidora, prensa, montadora, elevador; esteiras Mk1 a Mk3. Perfuratriz entrega na esteira mais próxima (até 6 m).
+Fundidora, prensa e montadora levam 1,5 s por item (menos com U); o excedente passa sem processar.

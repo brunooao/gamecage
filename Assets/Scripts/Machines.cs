@@ -35,6 +35,7 @@ public partial class Machine : MonoBehaviour
     public static readonly int[] Materials = { 10, 10, 20, 15, 0, 40, 30, 30, 50 }; // carvão, cobre, carvão, cobre, nada, cobre, carvão, cobre
     public MachineData Data;
     float timer, beamTime, fuel;
+    public float FreeAt; // peça de fábrica: quando aceita o próximo item
     LineRenderer beam;
     MachineArt art;
     Color color;

@@ -135,8 +135,9 @@ public class BeltItem : MonoBehaviour
     void Enter()
     {
         int part = belt.Data.part;
-        if (Factory.Process(part, ref Stage, ref Value))
+        if (Time.time >= belt.FreeAt && Factory.Process(part, ref Stage, ref Value))
         {
+            belt.FreeAt = Time.time + Factory.Cycle / (1 + 0.5f * belt.Data.level);
             transform.localScale = Stage == 1 ? new Vector3(0.18f, 0.16f, 0.46f) : Stage == 2 ? new Vector3(0.42f, 0.09f, 0.42f) : Vector3.one * 0.38f;
             Effects.Burst(transform.position, new Color(1f, 0.7f, 0.3f), 5, 2);
         }
