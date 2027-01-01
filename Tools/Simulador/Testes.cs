@@ -332,6 +332,9 @@ public static partial class Testes
         int price = Game.Price(0, Progression.LaserPriceLevel);
         Game.I.BossDefeated();
         Sim.Check(save.laser == 5 + Progression.GiftLaser && Game.Price(0, Progression.LaserPriceLevel) == price, "laser sobe de graça sem encarecer a loja");
+        Sim.Run(0.2f);
+        var monuments = UnityEngine.Object.FindObjectsByType<Monuments>(FindObjectsSortMode.None).FirstOrDefault();
+        Sim.Check(monuments && monuments.Count == 1, "um monumento se ergue para o guardião vencido");
     }
 
     static void Gadgets()
@@ -598,8 +601,13 @@ public static partial class Testes
         Game.I.World.Build();
         Sim.Run(2);
         Sim.Check(tatu.Data.position.y > -0.5f, $"numa mina nova ele volta para a superfície (y {tatu.Data.position.y:0.0})");
+        // O carvão que ele mesmo cava reabastece o estoque, então zeramos até ele gastar tudo.
+        for (int i = 0; i < 30; i++)
+        {
+            save.coal = 0;
+            Sim.Run(2);
+        }
         save.coal = 0;
-        Sim.Run(30);
         var stopped = tatu.Data.position;
         Sim.Run(5);
         Sim.Check(tatu.Idle && tatu.Data.position.Equals(stopped), "sem carvão ele para");

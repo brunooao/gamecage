@@ -131,3 +131,6 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 
 ## Cristalino
 - [ ] A perseguição é divertida, dá tempo de alcançar e ele não fica preso nem some dentro da parede.
+
+## Monumentos
+- [ ] Depois do chefe, o monumento se ergue, fica visível da borda do poço e não atrapalha máquinas.

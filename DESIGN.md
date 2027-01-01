@@ -150,3 +150,6 @@ Sombras tingidas com a cor do setor, leve nitidez e bordas ardendo durante a Fú
 
 ## Cristalino (31/12)
 1 em 70 veios quebrados pelo jogador acorda um bicho de cristal que foge cavando por 12 s; capturado paga 25x o veio.
+
+## Monumentos
+Cada guardião vencido ergue um monumento com feixe de luz em volta do poço (até 8).

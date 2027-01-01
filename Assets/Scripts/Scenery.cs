@@ -88,6 +88,9 @@ public static class Scenery
                 Flag.Raise(parent, new Vector3(offset, 0, side * (half + 5)), 0, cloth[raised++ % 2]);
             }
         Flora.Surround(parent, half);
+        var monuments = new GameObject("Monumentos");
+        monuments.transform.SetParent(parent, false);
+        monuments.AddComponent<Monuments>();
         var air = new GameObject("Atmosfera");
         air.transform.SetParent(parent, false);
         air.AddComponent<Atmosphere>();
