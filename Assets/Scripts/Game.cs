@@ -14,6 +14,8 @@ public class SaveData
     public long autoOre; // minério já entregue pelas máquinas (marcos de produção)
     public int giftLaser; // níveis de laser ganhos dos guardiões
     public int prototypes; // um bit por protótipo instalado
+    public long lifetime; // todo o minério já juntado, para as grandes metas
+    public int bag, digStage, digSector;
     public int rocks; // rochas contadas pelo Transmutador
     public int[] works = new int[4], worksPaid = new int[4]; // obras dos distritos: etapa e quanto já foi pago
     public int geodes; // coleção permanente
@@ -178,6 +180,7 @@ public partial class Game : MonoBehaviour
         if (Controls.PlaceBelt) Place(Machine.Belt);
         else if (Controls.BeltHeld) Place(Machine.Belt, true);
         CheckDepth();
+        UpdateGoals();
         CheckFeats();
         CheckTips();
         comboTimer -= Time.deltaTime;
@@ -371,8 +374,13 @@ public partial class Game : MonoBehaviour
             Effects.Burst(position, type.Color, 60, 9);
             Persist();
         }
-        int gain = Mathf.RoundToInt(type.Value * Relics.Value * Works.Value * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
+        int gain = Mathf.RoundToInt(type.Value * Relics.Value * Works.Value * (1 + TargetBonus * TargetsReached) * Sector.Current.ValueMultiplier * (byPlayer ? Multiplier : 1) * (Modules.Has(Modules.Fortune) ? 1.25f : 1));
         if (type.Ore && Modules.Has(Modules.Siphon)) Player.Health = Mathf.Min(Player.MaxHealth, Player.Health + 2);
+        if (type.Value > 0)
+        {
+            Collect(gain);
+            if (byPlayer && type.Ore) Bag(gain);
+        }
         var belt = Feeding && type.Ore && BeltItem.All.Count < 80 ? Belts.Intake(Feeding.transform.position) : null;
         if (belt)
         {

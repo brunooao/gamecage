@@ -13,6 +13,8 @@ public class BlockType
     public float Health, Glow;
     public int Value;
     public bool Ore, Gas, Lava, Treasure, Anchor, Core, Geode;
+    public int Blast; // 1 = pólvora (esfera), 2 = prisma (raios nas seis direções)
+    public const int Powder = 1, Prism = 2;
     public int Relic = -1; // qual bônus guarda, se for uma relíquia
 
     public BlockType(string name, Color color, float health, int value, float glow = 0, bool ore = false, bool gas = false)
@@ -35,6 +37,9 @@ public partial class World : MonoBehaviour
         new BlockType("Geodo", new Color(0.10f, 0.25f, 0.30f), 130, 2),
         new BlockType("Manto", new Color(0.28f, 0.08f, 0.12f), 200, 3),
     };
+    public static readonly BlockType Keg = new BlockType("Pólvora (explode em volta)", new Color(1f, 0.2f, 0.05f), 35, 2, 0.8f) { Blast = BlockType.Powder };
+    public static readonly BlockType Mirror = new BlockType("Prisma (corta em seis direções)", new Color(0.95f, 0.75f, 1f), 70, 3, 0.9f) { Blast = BlockType.Prism };
+    public const int PrismReach = 6;
     static readonly BlockType[] Ores =
     {
         new BlockType("Carvão", new Color(0.05f, 0.05f, 0.05f), 30, 4, 0, true),
@@ -156,6 +161,10 @@ public partial class World : MonoBehaviour
             // Basalto: obsidiana. Geodo: cristais que explodem. Manto e Núcleo: lava.
             var special = Sector.Index == 1 ? Obsidian : Sector.Index == 2 ? Unstable : Sector.Index >= 3 ? Lava : null;
             if (special != null && y > 2 && Random.value < (special == Unstable ? 0.025f : 0.04f)) type = special;
+            // Blocos especiais: raros, e mudam o caminho de quem está cavando.
+            float luck = Random.value;
+            if (y > 2 && luck < 0.004f) type = Keg;
+            else if (y > 5 && luck < 0.0065f) type = Mirror;
             cells[x, y, z] = new Cell { Type = type, Health = type.Health * tier, MaxHealth = type.Health * tier };
         }
         // Veios: passeios aleatórios do minério de cada camada (e, raro, o da camada de baixo).
@@ -214,6 +223,10 @@ public partial class World : MonoBehaviour
         for (int z = 0; z < Size; z++)
             if (cells[x, y, z] is Cell hard)
                 hard.Health = hard.MaxHealth *= Progression.Toughness(y);
+        Total = 0;
+        Dug = 0;
+        foreach (var cell in cells)
+            if (cell != null) Total++;
         for (int x = 0; x < Size; x++)
         for (int z = 0; z < Size; z++)
             Expose(new Vector3Int(x, 0, z));
@@ -324,6 +337,8 @@ public partial class World : MonoBehaviour
     public const int ResonanceGoal = 8, ResonanceReach = 6;
     // O bloco sendo pago caiu pela ressonância: rende minério, mas não adianta a cota do guardião.
     public bool Echoing { get; private set; }
+    public int Total { get; private set; } // blocos da mina recém-aberta
+    public int Dug { get; private set; }
     public BlockType Resonating { get; private set; }
     public int Resonance { get; private set; }
 
@@ -379,6 +394,7 @@ public partial class World : MonoBehaviour
             var cell = Get(p);
             if (cell == null) continue;
             cells[p.x, p.y, p.z] = null;
+            Dug++;
             if (cell.View)
             {
                 Blocks.Remove(cell.View);
@@ -416,6 +432,7 @@ public partial class World : MonoBehaviour
                 Game.I.Player.Shake(0.3f);
                 if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 3.5f) Game.I.Player.Hurt(30);
             }
+            if (cell.Type.Blast > 0) Detonate(p, cell.Type, broken, echoed);
             // Reação em cadeia: o veio inteiro racha junto.
             if (cell.Type.Ore && byPlayer)
                 foreach (var side in Sides)
@@ -456,6 +473,44 @@ public partial class World : MonoBehaviour
         return true;
     }
 
+    // Pólvora e prisma derrubam rocha e minério, mas poupam o que precisa ser minerado à mão.
+    void Detonate(Vector3Int p, BlockType type, Queue<Vector3Int> broken, HashSet<Vector3Int> echoed)
+    {
+        if (type.Blast == BlockType.Powder)
+        {
+            for (int x = -2; x <= 2; x++)
+            for (int y = -2; y <= 2; y++)
+            for (int z = -2; z <= 2; z++)
+                if (x * x + y * y + z * z <= 5) Shatter(p + new Vector3Int(x, y, z), broken, echoed);
+            if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 2.5f) Game.I.Player.Hurt(15);
+        }
+        else
+            foreach (var side in Sides)
+            {
+                var at = p;
+                for (int n = 0; n < PrismReach; n++)
+                {
+                    at += side;
+                    Shatter(at, broken, echoed);
+                }
+                Spectacle.Bolt(Position(p), Position(at));
+            }
+        Burst(Position(p), type.Color, 40);
+        Effects.Flash(Position(p), type.Color, 7);
+        Game.I.Sound.Boom();
+        Game.I.Player.Shake(0.25f);
+    }
+
+    void Shatter(Vector3Int p, Queue<Vector3Int> broken, HashSet<Vector3Int> echoed)
+    {
+        var cell = Get(p);
+        if (cell == null || cell.Health <= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Treasure || cell.Type.Relic >= 0 || cell.Type.Gas) return;
+        // O que cai assim rende minério, mas não adianta a cota nem carrega a ressonância.
+        echoed.Add(p);
+        Hit(p, cell.Health, broken);
+        if (cell.Health > 0) echoed.Remove(p);
+    }
+
     void Hit(Vector3Int p, float amount, Queue<Vector3Int> broken)
     {
         var cell = Get(p);
@@ -474,7 +529,7 @@ public partial class World : MonoBehaviour
         for (int z = 0; z < Size; z++)
         {
             var cell = cells[x, y, z];
-            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Geode)) continue;
+            if (cell == null || !(cell.Type.Ore || cell.Type.Gas || cell.Type.Relic >= 0 || cell.Type.Anchor || cell.Type.Core || cell.Type.Geode || cell.Type.Blast > 0)) continue;
             var position = Position(new Vector3Int(x, y, z));
             if (Vector3.Distance(origin, position) < radius) found.Add((position, cell.Type));
         }

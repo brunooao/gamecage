@@ -90,6 +90,10 @@ public static class Scenery
             }
         Flora.Surround(parent, half);
         Districts.Build(parent, half + 12);
+        var silo = new GameObject("Silo");
+        silo.transform.SetParent(parent, false);
+        silo.transform.localPosition = new Vector3(half + 6.5f, 0, -half - 6.5f);
+        silo.AddComponent<Silo>();
         var monuments = new GameObject("Monumentos");
         monuments.transform.SetParent(parent, false);
         monuments.AddComponent<Monuments>();

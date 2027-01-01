@@ -367,6 +367,12 @@ public partial class Game
         Bar(new Rect(W - 224, 50, 196, 10), depth / (float)World.Depth, Soft);
         Write(new Rect(W - 224, 68, 200, 24), combo > 1 ? $"COMBO {combo}   x{Multiplier:0.0}" : "Sem combo", text, combo > 1 ? Accent : Soft);
         if (combo > 1) Bar(new Rect(W - 236, 100, 220, 8), comboTimer / 2.5f, Accent);
+        Box(new Rect(16, 292, 252, 78), Panel);
+        int stage = Game.I.DigStage, goals = Game.I.TargetsReached;
+        int dug = World.Total > 0 ? World.Dug * 100 / World.Total : 0;
+        Write(new Rect(28, 297, 240, 20), stage < DigStages.Length ? $"ESCAVADO {dug}%  ·  prêmio aos {DigStages[stage]}%" : $"ESCAVADO {dug}%  ·  prêmios colhidos", tiny, Accent);
+        Write(new Rect(28, 317, 240, 20), goals < Targets.Length ? $"META {Short((int)Targets[goals])}: {(int)(Game.I.TargetProgress * 100)}%" : "TODAS AS METAS BATIDAS", tiny, Color.white);
+        Write(new Rect(28, 337, 240, 20), Save.bag >= Game.I.BagCapacity ? "SACOLA CHEIA: venda na Loja" : $"Sacola {Save.bag}/{Game.I.BagCapacity}", tiny, Save.bag >= Game.I.BagCapacity ? Accent : Soft);
         if (World.Resonance > 1) Write(new Rect(W - 224, 112, 200, 20), $"Ressonância {World.Resonance}/{World.ResonanceGoal}  ·  {World.Resonating.Name}", tiny, World.Resonating.Color);
 
         // Objetivo e boss.

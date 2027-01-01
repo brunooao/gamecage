@@ -146,3 +146,10 @@ O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **N
 ## Obras dos distritos
 - [ ] Parar na plataforma escoa o minério, a coluna enche e uma torre aparece ao concluir.
 - [ ] Para pagar a etapa seguinte é preciso sair e voltar. Os preços parecem justos?
+
+## Pólvora e prisma
+- [ ] Os blocos se destacam; a explosão e o corte em cruz são gostosos e não confundem.
+
+## Sacola, escavação e metas
+- [ ] Chegar ao balcão da Loja vende a sacola. O painel da esquerda é claro e não cobre nada.
+- [ ] O silo no pátio enche e ganha um anel a cada meta.

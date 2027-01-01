@@ -109,6 +109,8 @@ public static partial class Testes
         Resonance();
         Town();
         Construction();
+        Explosives();
+        Ambitions();
         Anomalies();
         WeakSpots();
         Geodes();
@@ -371,6 +373,46 @@ public static partial class Testes
         Sim.Check(Enumerable.Range(0, 4).All(i => Districts.Near(Works.Pad(i) + Vector3.up) < 0), "a plataforma fica fora do balcão");
     }
 
+    static void Explosives()
+    {
+        Console.WriteLine("Pólvora e prisma");
+        foreach (var type in new[] { World.Keg, World.Mirror })
+        {
+            Fresh();
+            var world = Game.I.World;
+            var save = Game.I.Save;
+            var found = world.OresNear(Vector3.zero, 999).Where(o => o.type == type).ToList();
+            Sim.Check(found.Count > 10, $"{type.Name}: espalhado pela mina ({found.Count})");
+            int before = save.blocksMined, quota = save.quotaOre;
+            world.DamageAt(World.CellAt(found[found.Count / 2].position), 1e9f, 0, true);
+            Sim.Check(save.blocksMined - before >= 5, $"um tiro derruba vários blocos ({save.blocksMined - before})");
+            Sim.Check(save.quotaOre == quota, "sem adiantar a cota do guardião");
+        }
+    }
+
+    static void Ambitions()
+    {
+        Console.WriteLine("Sacola, escavação e metas");
+        Fresh();
+        var world = Game.I.World;
+        var save = Game.I.Save;
+        var ore = world.OresNear(Vector3.zero, 999).First(o => o.type.Ore && !o.type.Treasure);
+        world.DamageAt(World.CellAt(ore.position), 1e9f, 0, true);
+        Sim.Check(save.bag > 0 && save.lifetime > 0, $"o minério de mão enche a sacola ({save.bag})");
+        int money = save.ore, bag = save.bag;
+        Sim.Teleport(Districts.Station(Districts.Shop) + Vector3.up);
+        Sim.Run(0.3f);
+        Sim.Check(save.bag == 0 && save.ore >= money + bag, "chegar à Loja vende a sacola");
+        Sim.Check(world.Total > 20000 && world.Dug > 0, $"a mina conta o que foi escavado ({world.Dug}/{world.Total})");
+        for (int x = 0; x < World.Size && world.Dug * 100 < world.Total * 5; x++)
+            world.DamageAt(new Vector3Int(x, 2, 12), 1e9f, 5, true);
+        Sim.Run(0.3f);
+        Sim.Check(Game.I.DigStage >= 1, $"5% escavado paga prêmio (etapa {Game.I.DigStage})");
+        save.lifetime = Game.Targets[0] - 1;
+        Game.I.Collect(5);
+        Sim.Check(Game.I.TargetsReached == 1, "a primeira meta conta");
+    }
+
     static void Resonance()
     {
         Console.WriteLine("Ressonância");
@@ -384,8 +426,8 @@ public static partial class Testes
         var set = new HashSet<Vector3Int>(cells);
         var sides = new[] { new Vector3Int(1, 0, 0), new Vector3Int(-1, 0, 0), new Vector3Int(0, 1, 0), new Vector3Int(0, -1, 0), new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) };
         var pair = cells.First(c => sides.Any(s => set.Contains(c + s)));
-        var lone = cells.Where(c => sides.All(s => !set.Contains(c + s))).Take(World.ResonanceGoal - 1).ToList();
-        foreach (var c in lone) world.DamageAt(c, 1e9f, 0, true);
+        foreach (var c in cells.Where(c => c != pair && sides.All(s => c + s != pair)))
+            if (world.Resonating != type || world.Resonance < World.ResonanceGoal - 1) world.DamageAt(c, 1e9f, 0, true);
         int before = save.blocksMined, quota = save.quotaOre;
         world.DamageAt(pair, 1e9f, 0, true);
         int fell = save.blocksMined - before;
