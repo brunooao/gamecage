@@ -935,7 +935,7 @@ public static partial class Testes
         Sim.Check(Pad.Active && Vector3.Distance(start, Game.I.Player.transform.position) > 1, "o analógico move o jogador");
         Tap(Pad.Btn.Start);
         Sim.Check(Game.I.MenuOpen, "Start pausa");
-        Sim.Set(Game.I, "cursor", new Vector2(640, 290));
+        Sim.Set(Game.I, "cursor", new Vector2(640, 255));
         Tap(Pad.Btn.A);
         Sim.Check(Sim.Get<int>(Game.I, "page") == 4, "A clica no botão sob o ponteiro");
         Tap(Pad.Btn.B);

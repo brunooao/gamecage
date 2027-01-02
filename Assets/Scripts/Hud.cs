@@ -258,13 +258,17 @@ public partial class Game
     {
         if (page == 1) { HelpScreen(); return; }
         if (page == 2) { FeatScreen(); return; }
-        Window(380, 420, "PAUSA", out float x, out float y);
+        Window(380, 490, "PAUSA", out float x, out float y);
         if (Button(x + 40, y + 62, 300, 44, "Continuar")) SetPaused(false);
         if (Button(x + 40, y + 118, 300, 44, "Opções")) OpenSettings();
         if (Button(x + 40, y + 174, 300, 44, "Controles")) page = 1;
         if (Button(x + 40, y + 230, 300, 44, "Conquistas")) page = 2;
         Write(new Rect(x + 40, y + 284, 300, 22), $"{fps:0} quadros por segundo", center, fps < 30 ? Accent : Soft);
-        if (!Button(x + 40, y + 330, 300, 44, "Voltar ao título")) return;
+        Write(new Rect(x + 20, y + 312, 340, 18), Missing, tiny, Color.white);
+        Write(new Rect(x + 20, y + 336, 340, 18), $"Máquinas ×{Progression.Machines * Progression.Overclock:0.00}  (overclock {Progression.Overclock:0.00})", tiny, Soft);
+        Write(new Rect(x + 20, y + 354, 340, 18), Progression.MachineBreakdown, tiny, Soft);
+        Write(new Rect(x + 20, y + 372, 340, 18), $"Mineração ×{Progression.Mining:0.00}", tiny, Soft);
+        if (!Button(x + 40, y + 402, 300, 44, "Voltar ao título")) return;
         SetPaused(false);
         title = true;
         Lock(false);

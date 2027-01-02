@@ -58,6 +58,37 @@ public class Sound : MonoBehaviour
         effects.PlayOneShot(clip, volume);
     }
 
+    // Som com lugar no mundo: dá para saber de que lado veio.
+    readonly AudioSource[] placed = new AudioSource[6];
+    int nextPlaced;
+
+    void At(AudioClip clip, Vector3 position, float volume, float pitch = 1)
+    {
+        var source = placed[nextPlaced];
+        if (!source)
+        {
+            source = placed[nextPlaced] = new GameObject("Som no lugar").AddComponent<AudioSource>();
+            source.spatialBlend = 1;
+            source.dopplerLevel = 0;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 4;
+            source.maxDistance = 45;
+        }
+        nextPlaced = (nextPlaced + 1) % placed.Length;
+        source.transform.position = position;
+        source.pitch = pitch * Random.Range(0.95f, 1.05f);
+        source.PlayOneShot(clip, volume);
+    }
+
+    public void BoomAt(Vector3 position)
+    {
+        Describe("[explosão]");
+        At(boom, position, Settings.S.effects * Settings.Loud);
+    }
+
+    // Chamado do cristalino: dá para procurá-lo de ouvido.
+    public void Chirp(Vector3 position) => At(ore, position, 0.7f * Settings.S.effects * Settings.Quiet, 1.7f);
+
     public void Break(bool isOre)
     {
         // Uma cratera quebra muitos blocos de uma vez: limita a repetição.

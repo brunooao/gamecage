@@ -9,7 +9,7 @@ public class Critter : Breakable
 
     public static Critter Current { get; private set; }
 
-    float born;
+    float born, chirp;
     Vector3 heading;
     int prize;
     readonly Transform[] legs = new Transform[4];
@@ -75,6 +75,8 @@ public class Critter : Breakable
             Destroy(gameObject);
             return;
         }
+        chirp -= Time.deltaTime;
+        if (chirp <= 0) { chirp = 0.8f; Game.I.Sound.Chirp(transform.position); }
         var next = transform.position + heading * Speed * Time.deltaTime;
         var ahead = World.CellAt(next + heading * 0.4f);
         var world = Game.I.World;

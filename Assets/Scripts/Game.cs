@@ -248,7 +248,7 @@ public partial class Game : MonoBehaviour
         var view = Camera.main.transform;
         if (!Physics.Raycast(view.position, view.forward, out var hit, 25)) return;
         bombCooldown = 10;
-        Sound.Boom();
+        Sound.BoomAt(hit.point);
         Player.Shake(0.4f);
         float damage = (120 + Save.laser * 30) * Relics.Damage;
         var block = hit.collider.GetComponent<Block>();
@@ -486,6 +486,20 @@ public partial class Game : MonoBehaviour
     void CountObjective()
     {
         if (++Save.quotaOre == Sector.Current.Quota) Banner("OBJETIVO COMPLETO");
+    }
+
+    // O que ainda falta para chamar o guardião, com a espera estimada pelo ritmo atual.
+    public string Missing
+    {
+        get
+        {
+            var need = new System.Collections.Generic.List<string>();
+            if (!Save.heart) need.Add("o Coração");
+            if (Save.quotaOre < Sector.Current.Quota) need.Add($"{Sector.Current.Quota - Save.quotaOre} de {Sector.Current.Ore}");
+            int alloy = Sector.Current.Alloy - Save.alloy, rate = Meter.PerMinute(Meter.Alloy);
+            if (alloy > 0) need.Add(rate > 0 ? $"{alloy} ligas (~{(alloy + rate - 1) / rate} min)" : $"{alloy} ligas (nada produzindo)");
+            return need.Count > 0 ? "Falta: " + string.Join(" · ", need) : "Guardião pronto para ser chamado";
+        }
     }
 
     void SummonBoss()

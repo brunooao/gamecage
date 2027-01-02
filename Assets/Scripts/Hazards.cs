@@ -58,7 +58,7 @@ public class Danger : MonoBehaviour
         if (Geyser) Effects.Flash(transform.position + Vector3.up, color, 7);
         var to = Game.I.Player.transform.position - transform.position;
         if (new Vector2(to.x, to.z).magnitude < 1.4f && Mathf.Abs(to.y) < 3) Game.I.Player.Hurt(15 + Sector.Index * 5);
-        Game.I.Sound.Boom();
+        Game.I.Sound.BoomAt(transform.position);
         Destroy(gameObject);
     }
 

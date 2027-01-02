@@ -72,7 +72,7 @@ public class Nest : Breakable
         Game.I.Announce($"CASULO DESTRUÍDO: +{ore} minério, 6 carvão, 4 cobre{bonus}");
         Effects.Burst(transform.position, new Color(1f, 0.3f, 0.3f), 40, 7);
         Effects.Flash(transform.position, new Color(1f, 0.4f, 0.2f), 8);
-        Game.I.Sound.Boom();
+        Game.I.Sound.BoomAt(transform.position);
         gameObject.SetActive(false);
         Destroy(gameObject);
     }

@@ -24,8 +24,12 @@ public static class Progression
 
     static int Guardians => Mathf.Min(Game.I.Save.bossTier, Sector.All.Length);
 
+    public static float Overclock => (1 + Game.I.Save.overclock * 0.15f) * (Modules.Has(Modules.Foreman) ? 1.3f : 1);
     public static float Mining => Mathf.Pow(CalibStep, Game.I.Save.calib) * (1 + GuardianMining * Guardians) * (Anomaly.Furious ? 2 : 1) * Collection * Works.Mining * SkillTree.Mining;
     public static float Machines => (1 + GuardianMachines * Guardians) * (1 + 0.1f * Milestones) * Works.Machines * SkillTree.Machines;
+
+    // De onde vem a velocidade das máquinas, fator por fator.
+    public static string MachineBreakdown => $"guardiões {1 + GuardianMachines * Guardians:0.00} × marcos {1 + 0.1f * Milestones:0.00} × obras {Works.Machines:0.00} × árvore {SkillTree.Machines:0.00}";
 
     // Marcos de produção: o minério que as máquinas entregaram, somado desde o começo.
     // Calibrados com a base automática do simulador (cerca de 700/min na Crosta, 13 mil/min no Coração).

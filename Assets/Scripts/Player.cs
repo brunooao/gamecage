@@ -40,6 +40,8 @@ public class Player : MonoBehaviour
     int MaxDashes => Game.I.Save.bossTier >= 4 ? 2 : 1;
     int AirJumps => Modules.Has(Modules.Jump) ? 2 : 1;
     bool hooked, sliding, wallRunning;
+    float groundedFor, dashEntry;
+    Vector3 carry; // empurrão da esteira, levado junto no pulo
 
     void Awake()
     {
@@ -96,7 +98,7 @@ public class Player : MonoBehaviour
         body.enabled = false;
         transform.position = new Vector3(0, 2, -World.Size / 2f - 2);
         body.enabled = true;
-        velocity = pull = Vector3.zero;
+        velocity = pull = carry = Vector3.zero;
         hooked = false;
         slamming = false;
         sliding = false;
@@ -213,10 +215,16 @@ public class Player : MonoBehaviour
         sliding = wantSlide;
 
         float speed = (Controls.Sprint ? 11 : 7) * SkillTree.Speed;
-        float control = sliding ? 0.7f : grounded ? 12 : 2.5f;
+        // Ao pousar há um instante sem atrito: dá para emendar deslize ou pulo sem perder o embalo.
+        groundedFor = grounded ? groundedFor + dt : 0;
+        float control = sliding ? 0.7f : grounded && (groundedFor > 0.15f || flat.magnitude <= speed) ? 12 : 2.5f;
         Vector3 target = sliding ? Vector3.zero : wish * speed;
         // No ar, sem comando, o embalo é mantido.
-        if (dashTime <= 0 && (grounded || wish.sqrMagnitude > 0)) flat = Vector3.Lerp(flat, target, control * dt);
+        float pace = flat.magnitude;
+        if (dashTime <= 0 && !grounded && pace > speed && Vector3.Dot(wish, flat) > 0)
+            // Mais rápido que a corrida e indo junto: o comando só faz curva, sem frear para a corrida.
+            flat = (flat + wish * (control * speed * dt)).normalized * Mathf.Max(speed, pace - 3 * dt);
+        else if (dashTime <= 0 && (grounded || wish.sqrMagnitude > 0)) flat = Vector3.Lerp(flat, target, control * dt);
         velocity.x = flat.x;
         velocity.z = flat.z;
 
@@ -253,6 +261,7 @@ public class Player : MonoBehaviour
         if (Controls.Dash && dashes > 0 && dashTime <= 0)
         {
             Vector3 dir = wish.sqrMagnitude > 0 ? wish.normalized : transform.forward;
+            dashEntry = new Vector3(velocity.x, 0, velocity.z).magnitude;
             velocity = dir * 24 * mobility;
             dashTime = 0.18f;
             invulnerable = 0.35f;
@@ -263,7 +272,7 @@ public class Player : MonoBehaviour
         {
             dashTime -= dt;
             velocity.y = 0;
-            if (dashTime <= 0) velocity = Vector3.ClampMagnitude(velocity, 12);
+            if (dashTime <= 0) velocity = Vector3.ClampMagnitude(velocity, Mathf.Max(12, dashEntry));
         }
 
         Hook(dt, mobility);
@@ -284,7 +293,16 @@ public class Player : MonoBehaviour
         }
         if (slamming) velocity = new Vector3(0, -34, 0);
         var carrier = grounded ? Belts.At(transform.position + Vector3.down * 0.7f) : null;
-        if (carrier) body.Move(Belts.Directions[carrier.Data.direction] * (carrier.Powered ? 6 : 3) * dt);
+        if (carrier)
+        {
+            carry = Belts.Directions[carrier.Data.direction] * (carrier.Powered ? 6 : 3);
+            body.Move(carry * dt);
+        }
+        else
+        {
+            if (!grounded) velocity += carry; // saiu da esteira no ar
+            carry = Vector3.zero;
+        }
         var flags = body.Move(velocity * dt + pull);
         pull = Vector3.zero;
         if (slamming && (flags & CollisionFlags.Below) != 0) Slam();

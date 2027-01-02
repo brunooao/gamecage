@@ -49,7 +49,7 @@ public class Enemy : MonoBehaviour
     void Explode()
     {
         Game.I.Player.Hurt(28);
-        Game.I.Sound.Boom();
+        Game.I.Sound.BoomAt(transform.position);
         Effects.Flash(transform.position, new Color(1f, 0.5f, 0.1f), 8);
         Effects.Burst(transform.position, new Color(1f, 0.5f, 0.1f), 30, 7);
         Destroy(gameObject);

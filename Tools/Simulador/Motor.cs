@@ -452,7 +452,8 @@ namespace UnityEngine
         public static string GetString(string k, string d) => texts.TryGetValue(k, out var v) ? v : d; public static void SetString(string k, string v) => texts[k] = v;
         public static void DeleteAll() { values.Clear(); texts.Clear(); }
     }
-    public class AudioSource : Behaviour { public void PlayOneShot(AudioClip c, float v) { } public AudioClip clip; public bool loop; public float volume, pitch; public void Play() { } }
+    public class AudioSource : Behaviour { public void PlayOneShot(AudioClip c, float v) { } public AudioClip clip; public bool loop; public float volume, pitch, spatialBlend, dopplerLevel, minDistance, maxDistance; public AudioRolloffMode rolloffMode; public void Play() { } }
+    public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public class AudioClip : Object { public static AudioClip Create(string n, int l, int c, int f, bool s) => new AudioClip(); public bool SetData(float[] d, int o) => true; }
     public static class Time { public static float deltaTime, time, unscaledTime, unscaledDeltaTime, timeScale = 1; }
     public static class Cursor { public static CursorLockMode lockState; public static bool visible; }

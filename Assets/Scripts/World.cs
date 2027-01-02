@@ -443,7 +443,7 @@ public partial class World : MonoBehaviour
                     Hit(near, 100 * Sector.Current.Hardness, broken);
                 }
                 Burst(Position(p), cell.Type.Color, 30);
-                Game.I.Sound.Boom();
+                Game.I.Sound.BoomAt(Position(p));
                 Effects.Flash(Position(p), cell.Type.Color, 6);
                 Game.I.Player.Shake(0.3f);
                 if (Vector3.Distance(Game.I.Player.transform.position, Position(p)) < 3.5f) Game.I.Player.Hurt(30);
@@ -514,7 +514,7 @@ public partial class World : MonoBehaviour
             }
         Burst(Position(p), type.Color, 40);
         Effects.Flash(Position(p), type.Color, 7);
-        Game.I.Sound.Boom();
+        Game.I.Sound.BoomAt(Position(p));
         Game.I.Player.Shake(0.25f);
     }
 
