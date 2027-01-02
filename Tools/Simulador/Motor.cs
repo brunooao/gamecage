@@ -412,9 +412,9 @@ namespace UnityEngine
     public class Shader : Object { public static void SetGlobalFloat(string n, float v) { } public static void SetGlobalColor(string n, Color v) { } public static Vector4 crack; public static void SetGlobalVector(string n, Vector4 v) { if (n == "_Crack") crack = v; }  }
     public class Material : Object { public bool enableInstancing; public Color color; public readonly Dictionary<string, float> floats = new Dictionary<string, float>(); public string skin, shaderName; public Material(Shader s) { shaderName = s?.name; } public void SetColor(string n, Color v) { } public void SetVectorArray(string n, Vector4[] v) { }
         public void SetFloat(string n, float v) => floats[n] = v; public void SetTexture(string n, Texture t) { if (n == "_MainTex" && t != null) skin = t.name; } }
-    public enum RenderTextureFormat { Default }
+    public enum RenderTextureFormat { Default, DefaultHDR }
     public class Texture : Object { }
-    public class RenderTexture : Texture { public int width, height; public RenderTextureFormat format; public static RenderTexture GetTemporary(int w, int h, int d, RenderTextureFormat f) => new RenderTexture(); public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(); public static void ReleaseTemporary(RenderTexture r) { } }
+    public class RenderTexture : Texture { public int width, height, antiAliasing; public RenderTextureFormat format; public RenderTexture() { } public RenderTexture(int w, int h, int d, RenderTextureFormat f) { width = w; height = h; } public void Release() { } public static RenderTexture GetTemporary(int w, int h, int d, RenderTextureFormat f) => new RenderTexture(); public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(); public static void ReleaseTemporary(RenderTexture r) { } }
     public class Texture2D : Texture { public Texture2D() { } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } public static Texture2D blackTexture; public static Texture2D whiteTexture = new Texture2D(); }
     public static class Graphics { public static void Blit(Texture s, RenderTexture d) { } public static void Blit(Texture s, RenderTexture d, Material m, int pass) { } }
     public enum ShadowQuality { All, Disable }
@@ -426,9 +426,9 @@ namespace UnityEngine
         internal static readonly List<Camera> all = new List<Camera>();
         public static Camera main => all.Find(c => !c.dead && c.tag == "MainCamera");
         public CameraClearFlags clearFlags; public Color backgroundColor; public float farClipPlane; public bool allowMSAA; public DepthTextureMode depthTextureMode; public float nearClipPlane, fieldOfView = 75; public bool allowHDR;
-        public Vector3 WorldToScreenPoint(Vector3 p) { var v = Quaternion.Inverse(transform.rotation) * (p - transform.position); return new Vector3(640, 360, v.z); }
+        public RenderTexture targetTexture; public int cullingMask; public float depth; public Vector3 WorldToViewportPoint(Vector3 p) { var s = WorldToScreenPoint(p); return new Vector3(0.5f, 0.5f, s.z); } public Vector3 WorldToScreenPoint(Vector3 p) { var v = Quaternion.Inverse(transform.rotation) * (p - transform.position); return new Vector3(640, 360, v.z); }
     }
-    public enum CameraClearFlags { SolidColor, Skybox }
+    public enum CameraClearFlags { SolidColor, Skybox, Nothing }
     public enum DepthTextureMode { None, DepthNormals }
     public enum AnisotropicFiltering { ForceEnable }
     public class Light : Behaviour { public LightType type; public LightShadows shadows; public float intensity, range, spotAngle; public Color color; }
@@ -448,6 +448,9 @@ namespace UnityEngine
         public static int GetInt(string k, int d) => (int)GetFloat(k, d); public static void SetInt(string k, int v) => SetFloat(k, v);
         public static float GetFloat(string k, float d) => values.TryGetValue(k, out var v) ? v : d;
         public static void SetFloat(string k, float v) => values[k] = v;
+        static readonly Dictionary<string, string> texts = new Dictionary<string, string>();
+        public static string GetString(string k, string d) => texts.TryGetValue(k, out var v) ? v : d; public static void SetString(string k, string v) => texts[k] = v;
+        public static void DeleteAll() { values.Clear(); texts.Clear(); }
     }
     public class AudioSource : Behaviour { public void PlayOneShot(AudioClip c, float v) { } public AudioClip clip; public bool loop; public float volume, pitch; public void Play() { } }
     public class AudioClip : Object { public static AudioClip Create(string n, int l, int c, int f, bool s) => new AudioClip(); public bool SetData(float[] d, int o) => true; }
@@ -456,8 +459,13 @@ namespace UnityEngine
     public enum CursorLockMode { None, Locked }
     public static class SystemInfo { public static string graphicsDeviceName = "Teste"; public static int graphicsMemorySize = 8000; }
     public class Display { public static Display main = new Display(); public int systemWidth = 1920, systemHeight = 1080; }
-    public enum FullScreenMode { FullScreenWindow }
-    public static class Screen { public static void SetResolution(int w, int h, FullScreenMode mode) { } public static int width = 1280, height = 720; }
+    public enum FullScreenMode { FullScreenWindow, ExclusiveFullScreen, Windowed }
+    public struct Vector2Int { public int x, y; public Vector2Int(int x, int y) { this.x = x; this.y = y; } }
+    public struct RefreshRate { public double value => 60; }
+    public struct Resolution { public int width, height; public RefreshRate refreshRateRatio; }
+    public struct DisplayInfo { }
+
+    public static class Screen { public static void SetResolution(int w, int h, FullScreenMode mode, RefreshRate rate) { } public static Resolution currentResolution; public static Resolution[] resolutions = new Resolution[0]; public static void GetDisplayLayout(System.Collections.Generic.List<DisplayInfo> l) { } public static void MoveMainWindowTo(in DisplayInfo d, Vector2Int p) { } public static int width = 1280, height = 720; }
     public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } }
     public class GUIStyleState { public Color textColor; public Texture2D background; }
     public class GUIStyle
@@ -501,7 +509,7 @@ namespace UnityEngine
     public class RequireComponent : Attribute { public Type Type; public RequireComponent(Type t) { Type = t; } }
     public enum RuntimeInitializeLoadType { AfterSceneLoad }
     public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
-    public enum KeyCode { T, G, Alpha0, Space, LeftShift, LeftControl, C, Q, Tab, B, E, R, Alpha1, Alpha2, F, Alpha3, X, Escape, V, H, Alpha4, U, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9, W, A, S, D }
+    public enum KeyCode { A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, Alpha0, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9, Space, LeftShift, RightShift, LeftControl, RightControl, LeftAlt, Tab, Return, Backspace, UpArrow, DownArrow, LeftArrow, RightArrow, Escape }
     public static class Input
     {
         public static readonly HashSet<KeyCode> Held = new HashSet<KeyCode>(), Pressed = new HashSet<KeyCode>();
@@ -511,8 +519,9 @@ namespace UnityEngine
             : a == "Vertical" ? (Held.Contains(KeyCode.W) ? 1 : 0) - (Held.Contains(KeyCode.S) ? 1 : 0) : 0;
         public static bool GetKeyDown(KeyCode k) => Pressed.Contains(k);
         public static bool GetKey(KeyCode k) => Held.Contains(k) || Pressed.Contains(k);
-        public static bool GetMouseButton(int b) => b == 0 ? Mouse0 : Mouse1;
+        public static bool GetMouseButton(int b) => b == 0 ? Mouse0 : b == 1 && Mouse1;
         public static bool GetMouseButtonDown(int b) => b == 1 && Mouse1Down;
+
     }
 }
 

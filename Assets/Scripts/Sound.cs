@@ -12,12 +12,10 @@ public class Sound : MonoBehaviour
     {
         effects = gameObject.AddComponent<AudioSource>();
         ambient = gameObject.AddComponent<AudioSource>();
-        AudioListener.volume = PlayerPrefs.GetFloat("volume", 0.8f);
-
         float brown = 0;
         ambient.clip = Make("ambiente", 6f, 0.5f, t => brown = Mathf.Clamp(brown * 0.995f + Random.Range(-0.04f, 0.04f), -1, 1));
         ambient.loop = true;
-        ambient.volume = 0.25f;
+        ambient.volume = 0.25f * Settings.S.ambient;
         ambient.Play();
 
         crumble = Make("quebra", 0.09f, 0.005f, t => Random.Range(-1f, 1f) * (1 - t / 0.09f));
@@ -42,6 +40,18 @@ public class Sound : MonoBehaviour
         return clip;
     }
 
+    // Legenda do último som importante, para quem joga sem ouvir.
+    public string Caption { get; private set; } = "";
+    public float CaptionUntil { get; private set; }
+
+    void Describe(string text)
+    {
+        Caption = text;
+        CaptionUntil = Time.unscaledTime + 2;
+    }
+
+    void Update() => ambient.volume = 0.25f * Settings.S.ambient * Settings.Quiet;
+
     void Play(AudioClip clip, float volume)
     {
         effects.pitch = Random.Range(0.92f, 1.08f);
@@ -53,11 +63,26 @@ public class Sound : MonoBehaviour
         // Uma cratera quebra muitos blocos de uma vez: limita a repetição.
         if (Time.unscaledTime - lastCrumble < 0.04f) return;
         lastCrumble = Time.unscaledTime;
-        Play(isOre ? ore : crumble, isOre ? 0.45f : 0.25f);
+        Play(isOre ? ore : crumble, (isOre ? 0.45f : 0.25f) * Settings.S.effects * Settings.Quiet);
     }
 
-    public void Hurt() => Play(hurt, 0.7f);
-    public void Sting() => Play(sting, 0.6f);
-    public void Click() => Play(click, 0.3f);
-    public void Boom() => Play(boom, 0.8f);
+    public void Hurt()
+    {
+        Describe("[você levou dano]");
+        Play(hurt, 0.7f * Settings.S.effects * Settings.Loud);
+    }
+
+    public void Sting()
+    {
+        Describe("[alerta]");
+        Play(sting, 0.6f * Settings.S.interfaceSound);
+    }
+
+    public void Click() => Play(click, 0.3f * Settings.S.interfaceSound);
+
+    public void Boom()
+    {
+        Describe("[explosão]");
+        Play(boom, 0.8f * Settings.S.effects * Settings.Loud);
+    }
 }

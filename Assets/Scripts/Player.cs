@@ -18,8 +18,7 @@ public class Player : MonoBehaviour
     ViewModel view;
     LineRenderer beam, rope;
     Vector3 velocity, hookPoint, wallNormal;
-    public float Sensitivity = 1, Fov = 75;
-    public bool InvertY;
+    Vector2 smoothed;
     public Vector3 Velocity => velocity;
     public bool Grounded => body.isGrounded;
     public bool Sliding => sliding;
@@ -50,7 +49,6 @@ public class Player : MonoBehaviour
         cam = new GameObject("Camera").AddComponent<Camera>();
         cam.tag = "MainCamera";
         cam.clearFlags = CameraClearFlags.Skybox;
-        cam.farClipPlane = 120;
         cam.allowMSAA = true;
         cam.backgroundColor = new Color(0.03f, 0.05f, 0.08f);
         cam.nearClipPlane = 0.05f;
@@ -70,9 +68,6 @@ public class Player : MonoBehaviour
         cam.gameObject.AddComponent<AudioListener>();
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;
-        Sensitivity = PlayerPrefs.GetFloat("sensitivity", 1);
-        Fov = PlayerPrefs.GetFloat("fov", 75);
-        InvertY = PlayerPrefs.GetInt("invertY", 0) != 0;
         beam = Line("Laser", new Color(1f, 0.2f, 0.4f), 0.04f);
         rope = Line("Gancho", new Color(0.2f, 0.9f, 1f), 0.025f);
     }
@@ -160,6 +155,7 @@ public class Player : MonoBehaviour
         }
         if (Game.I.MenuOpen) return;
         float dt = Time.deltaTime;
+        cam.farClipPlane = Settings.S.distance == 0 ? 70 : Settings.S.distance == 1 ? 120 : 170;
         dashCooldown -= dt;
         invulnerable -= dt;
         Look();
@@ -180,12 +176,15 @@ public class Player : MonoBehaviour
 
     void Look()
     {
-        Vector2 look = Controls.Look * Sensitivity;
-        transform.Rotate(0, look.x, 0);
-        pitch = Mathf.Clamp(pitch - (InvertY ? -look.y : look.y), -89, 89);
+        var s = Settings.S;
+        Vector2 look = Controls.Look * s.sensitivity;
+        // Suavização opcional: em zero, o movimento passa direto.
+        smoothed = s.smoothing > 0 ? smoothed * s.smoothing + look * (1 - s.smoothing) : look;
+        transform.Rotate(0, s.invertX ? -smoothed.x : smoothed.x, 0);
+        pitch = Mathf.Clamp(pitch - (s.invertY ? -smoothed.y : smoothed.y), -89, 89);
         cam.transform.localRotation = Quaternion.Euler(pitch, 0, roll);
         shake = Mathf.Max(0, shake - Time.deltaTime);
-        cam.transform.localPosition = Vector3.up * 0.6f + Random.insideUnitSphere * shake * 0.3f;
+        cam.transform.localPosition = Vector3.up * 0.6f + Random.insideUnitSphere * shake * 0.3f * s.shake;
     }
 
     void Move(float dt)
@@ -224,7 +223,7 @@ public class Player : MonoBehaviour
                     side = s;
                     jumps = AirJumps;
                 }
-        roll = Mathf.Lerp(roll, side * 12, 8 * dt);
+        roll = Mathf.Lerp(roll, Settings.S.tilt ? side * 12 : 0, 8 * dt);
 
         if (Controls.Jump)
         {
@@ -282,7 +281,7 @@ public class Player : MonoBehaviour
         if (slamming && (flags & CollisionFlags.Below) != 0) Slam();
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0;
         if ((flags & CollisionFlags.Sides) != 0) { velocity.x = body.velocity.x; velocity.z = body.velocity.z; }
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + Mathf.Min(velocity.magnitude, 30) * 0.6f, 6 * dt);
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Settings.S.fov + (Settings.S.speedFov ? Mathf.Min(velocity.magnitude, 30) * 0.6f : 0), 6 * dt);
     }
 
     void Slam()

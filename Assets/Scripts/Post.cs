@@ -50,7 +50,7 @@ public class Post : MonoBehaviour
         foreach (var light in shadowed)
             if (light) light.shadows = LightShadows.None;
         shadowed.Clear();
-        if (GraphicsLevel.Current != GraphicsLevel.Ultra) return;
+        if (!Settings.S.lampShadows) return;
         foreach (var light in near)
         {
             if (shadowed.Count == ShadowLamps) break;
@@ -62,6 +62,51 @@ public class Post : MonoBehaviour
 
     void OnEnable() => GetComponent<Camera>().depthTextureMode = DepthTextureMode.DepthNormals;
 
+    RenderTexture scaled;
+    Camera presenter;
+
+    // Escala de resolução: o 3D é desenhado num tamanho próprio e uma segunda câmera o leva à tela.
+    // A interface continua na resolução do monitor.
+    void LateUpdate()
+    {
+        var cam = GetComponent<Camera>();
+        int percent = Settings.S.renderScale;
+        int width = Screen.width * percent / 100, height = Screen.height * percent / 100;
+        if (percent == 100 || width < 1 || height < 1)
+        {
+            if (!scaled) return;
+            cam.targetTexture = null;
+            Release();
+            presenter.enabled = false;
+            return;
+        }
+        int samples = Mathf.Max(1, Settings.Msaa);
+        if (scaled && scaled.width == width && scaled.height == height && scaled.antiAliasing == samples) return;
+        cam.targetTexture = null;
+        Release();
+        scaled = new RenderTexture(width, height, 24, RenderTextureFormat.DefaultHDR) { antiAliasing = samples };
+        cam.targetTexture = scaled;
+        if (!presenter)
+        {
+            presenter = new GameObject("Tela").AddComponent<Camera>();
+            presenter.cullingMask = 0;
+            presenter.clearFlags = CameraClearFlags.Nothing;
+            presenter.depth = cam.depth + 1;
+            presenter.gameObject.AddComponent<Presenter>().Source = this;
+        }
+        presenter.enabled = true;
+    }
+
+    public RenderTexture Scaled => scaled;
+
+    void Release()
+    {
+        if (!scaled) return;
+        scaled.Release();
+        Destroy(scaled);
+        scaled = null;
+    }
+
     void OnRenderImage(RenderTexture source, RenderTexture destination)
     {
         if (!material) material = new Material(Resources.Load<Shader>("Post"));
@@ -70,7 +115,8 @@ public class Post : MonoBehaviour
         int w = Mathf.Max(1, source.width / 2), h = Mathf.Max(1, source.height / 2);
         var raw = RenderTexture.GetTemporary(w, h, 0);
         var soft = RenderTexture.GetTemporary(w, h, 0);
-        bool occlusion = GraphicsLevel.Current > GraphicsLevel.Low, haze = GraphicsLevel.Current >= GraphicsLevel.High;
+        var s = Settings.S;
+        bool occlusion = s.occlusion, haze = s.haze;
         if (occlusion)
         {
             Graphics.Blit(source, raw, material, 4);
@@ -96,15 +142,24 @@ public class Post : MonoBehaviour
             Graphics.Blit(i == 0 ? source : levels[i - 1], levels[i], material, i == 0 ? 0 : 1);
         }
         for (int i = mips - 2; i >= 0; i--) Graphics.Blit(levels[i + 1], levels[i], material, 2);
-        material.SetTexture("_Bloom", levels[0]);
+        material.SetTexture("_Bloom", s.bloom ? (Texture)levels[0] : Texture2D.blackTexture);
         material.SetTexture("_AO", occlusion ? (Texture)soft : Texture2D.whiteTexture);
         material.SetFloat("_Grain", Time.unscaledTime % 10);
+        material.SetFloat("_GrainAmount", s.grain ? 1 : 0);
+        material.SetFloat("_Vignette", s.vignette ? 1 : 0);
+        material.SetFloat("_Sharp", s.sharpness * 1.2f);
+        material.SetFloat("_Bright", s.brightness);
+        material.SetFloat("_Gamma", s.gamma);
+        material.SetFloat("_Contrast", s.contrast);
+        material.SetFloat("_Saturation", s.saturation);
+        material.SetFloat("_Blind", s.colorblind);
         material.SetTexture("_Volume", haze ? (Texture)volume : Texture2D.blackTexture);
         material.SetColor("_Grade", Color.Lerp(Color.white, Flora.Glow, 0.22f));
-        material.SetFloat("_Fury", Anomaly.Furious ? 0.6f + Mathf.Sin(Time.unscaledTime * 8) * 0.15f : 0);
+        material.SetFloat("_Fury", Anomaly.Furious ? s.reduceFlashes ? 0.35f : 0.6f + Mathf.Sin(Time.unscaledTime * 8) * 0.15f : 0);
         var graded = RenderTexture.GetTemporary(source.width, source.height, 0);
         Graphics.Blit(source, graded, material, 3);
-        Graphics.Blit(graded, destination, material, 6); // FXAA: barato, vale em todos os níveis
+        if (s.aa > 0) Graphics.Blit(graded, destination, material, 6); // FXAA: barato
+        else Graphics.Blit(graded, destination);
         RenderTexture.ReleaseTemporary(graded);
         RenderTexture.ReleaseTemporary(scatter);
         RenderTexture.ReleaseTemporary(volume);
@@ -113,3 +168,4 @@ public class Post : MonoBehaviour
         RenderTexture.ReleaseTemporary(soft);
     }
 }
+

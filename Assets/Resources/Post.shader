@@ -5,7 +5,7 @@ Shader "CoreBreaker/Post" {
   #include "UnityCG.cginc"
   sampler2D _MainTex, _Bloom, _AO, _Volume, _CameraDepthNormalsTexture;
   float4 _MainTex_TexelSize;
-  float _Grain, _Fury;
+  float _Grain, _Fury, _GrainAmount, _Vignette, _Sharp, _Bright, _Gamma, _Contrast, _Saturation, _Blind;
   float4 _Grade; // tom das sombras, conforme o setor
 
   struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 screen : TEXCOORD1; };
@@ -102,10 +102,21 @@ Shader "CoreBreaker/Post" {
     return float4(lb < lo || lb > hi ? a : b, 1);
   }
 
+  // Simula o que a pessoa não distingue e leva a diferença para canais que ela enxerga.
+  float3 daltonize(float3 c) {
+    float3x3 m = float3x3(0.567, 0.433, 0, 0.558, 0.442, 0, 0, 0.242, 0.758); // protanopia
+    if (_Blind > 1.5) m = float3x3(0.625, 0.375, 0, 0.7, 0.3, 0, 0, 0.3, 0.7); // deuteranopia
+    if (_Blind > 2.5) m = float3x3(0.95, 0.05, 0, 0, 0.433, 0.567, 0, 0.475, 0.525); // tritanopia
+    float3 lost = c - mul(m, c);
+    float3 shift = float3(0, lost.r * 0.7 + lost.g, lost.r * 0.7 + lost.b);
+    if (_Blind > 2.5) shift = float3(lost.r + lost.b * 0.7, lost.g + lost.b * 0.7, 0);
+    return c + shift;
+  }
+
   float4 combine(V i) : SV_Target {
     // Nitidez: realça a diferença para os vizinhos, sem estourar bordas fortes.
     float3 sharp = tex2D(_MainTex, i.uv).rgb;
-    sharp = max(sharp + clamp(sharp - blur(i.uv), -0.08, 0.08) * 0.6, 0);
+    sharp = max(sharp + clamp(sharp - blur(i.uv), -0.08, 0.08) * _Sharp, 0);
     float3 c = sharp * tex2D(_AO, i.uv).r + tex2D(_Bloom, i.uv).rgb * 0.7 + tex2D(_Volume, i.uv).rgb;
     c *= 1.12;
     c = saturate((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14));
@@ -115,10 +126,17 @@ Shader "CoreBreaker/Post" {
     c = max(lerp(l, c, 1.1), 0);
     c *= lerp(_Grade.rgb, 1, smoothstep(0.02, 0.45, l));
     float2 q = i.uv - 0.5;
-    c *= 1 - dot(q, q) * 0.55;
+    c *= 1 - dot(q, q) * 0.55 * _Vignette;
     // Fúria: as bordas da tela ardem.
     c += float3(0.55, 0.12, 0.02) * _Fury * smoothstep(0.12, 0.5, dot(q, q));
-    c += (frac(sin(dot(i.uv + _Grain, float2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.008;
+    c += (frac(sin(dot(i.uv + _Grain, float2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.008 * _GrainAmount;
+    // Ajustes do jogador: saturação, contraste, gama e brilho.
+    c = saturate(c);
+    float gray = dot(c, float3(0.2126, 0.7152, 0.0722));
+    c = lerp(gray, c, _Saturation);
+    c = saturate((c - 0.4) * _Contrast + 0.4);
+    c = saturate(pow(max(c, 0), 1 / max(_Gamma, 0.1)) * _Bright);
+    if (_Blind > 0.5) c = saturate(daltonize(c));
     return float4(c, 1);
   }
   ENDCG

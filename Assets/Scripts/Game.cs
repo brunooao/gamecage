@@ -66,22 +66,16 @@ public partial class Game : MonoBehaviour
     System.Collections.Generic.List<int> offer;
     readonly System.Collections.Generic.List<(Vector3 position, string text, Color color, float born)> popups = new System.Collections.Generic.List<(Vector3, string, Color, float)>();
 
-    static string SavePath => Path.Combine(Application.persistentDataPath, "savegame.json");
+    static string SavePath => PathOf(Settings.S.slot);
 
     // Se o save estiver corrompido (queda de energia, por exemplo), usa a cópia anterior.
-    static SaveData Load()
+    static SaveData Load() => Read(SavePath) ?? Read(SavePath + ".bak") ?? new SaveData();
+
+    static SaveData Read(string path)
     {
-        foreach (var path in new[] { SavePath, SavePath + ".bak" })
-        {
-            if (!File.Exists(path)) continue;
-            try
-            {
-                var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
-                if (data != null) return data;
-            }
-            catch (System.Exception e) { Debug.LogWarning("Save ilegível: " + e.Message); }
-        }
-        return new SaveData();
+        if (!File.Exists(path)) return null;
+        try { return JsonUtility.FromJson<SaveData>(File.ReadAllText(path)); }
+        catch (System.Exception e) { Debug.LogWarning("Save ilegível: " + e.Message); return null; }
     }
 
     // Monta o jogo em qualquer cena: basta apertar Play.
@@ -91,6 +85,8 @@ public partial class Game : MonoBehaviour
     void Awake()
     {
         I = this;
+        Settings.Load();
+        title = !Settings.S.skipTitle;
         Save = Load();
         Time.timeScale = 1; // pode ter ficado parado se o Play foi encerrado na pausa
         Meter.Reset();
@@ -109,7 +105,6 @@ public partial class Game : MonoBehaviour
         RenderSettings.fogColor = new Color(0.03f, 0.05f, 0.08f);
         RenderSettings.fogMode = FogMode.Exponential;
         RenderSettings.fogDensity = 0.015f;
-        GraphicsLevel.Load();
         useGUILayout = false; // a interface usa só retângulos fixos: pula a passada de layout
         QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
 
@@ -132,16 +127,19 @@ public partial class Game : MonoBehaviour
             data.position.y = Mathf.Max(data.position.y, 0.2f);
             Spawn(data);
         }
-        Lock(false);
+        Lock(!title);
     }
 
     void Update()
     {
         MeasureFps();
+        Settings.LimitFrames(MenuOpen);
+        if (SettingsInput()) return;
         if (title || won) return;
         if (Save.choosing) { Lock(false); return; }
         if (Controls.Pause) { SetPaused(!paused); return; }
         if (paused) return;
+        Controls.Tick();
         if (Controls.Menu) { menu = !menu; lab = false; protos = false; tree = false; station = -1; Lock(!menu); }
         if (Controls.Tree)
         {
@@ -534,10 +532,7 @@ public partial class Game : MonoBehaviour
         if (File.Exists(SavePath)) File.Copy(SavePath, SavePath + ".bak", true);
         File.Copy(temp, SavePath, true);
         File.Delete(temp);
-        PlayerPrefs.SetFloat("volume", AudioListener.volume);
-        PlayerPrefs.SetFloat("sensitivity", Player.Sensitivity);
-        PlayerPrefs.SetFloat("fov", Player.Fov);
-        PlayerPrefs.SetInt("invertY", Player.InvertY ? 1 : 0);
+        Settings.Save();
     }
 
     void CollectBeltItems()
@@ -560,7 +555,8 @@ public partial class Game : MonoBehaviour
     // Console também tira o foco, então lá não pausa.
     void OnApplicationFocus(bool focused)
     {
-        if (!focused && !Application.isEditor && !MenuOpen) SetPaused(true);
+        AudioListener.volume = focused || !Settings.S.muteUnfocused ? Settings.S.master : 0;
+        if (!focused && Settings.S.pauseOnFocus && !Application.isEditor && !MenuOpen) SetPaused(true);
     }
 
     public static void Lock(bool locked)
@@ -576,6 +572,8 @@ public partial class Game : MonoBehaviour
     {
         paused = value;
         page = 0;
+        capturing = -1;
+        Controls.Release();
         menu = false;
         Time.timeScale = paused ? 0 : 1;
         Lock(!paused);

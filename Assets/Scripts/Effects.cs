@@ -29,6 +29,7 @@ public class Effects : MonoBehaviour
 
     public static void Burst(Vector3 position, Color color, int count, float speed = 5, float size = 0.16f)
     {
+        if (Settings.S.particles < 2) count = Mathf.Max(1, count * (Settings.S.particles + 1) / 3);
         for (int i = 0; i < count; i++) I.Emit(position, color, speed, size);
     }
 
@@ -58,7 +59,7 @@ public class Effects : MonoBehaviour
         }
         effects.flash.transform.position = position;
         effects.flash.color = color;
-        effects.flash.intensity = intensity;
+        effects.flash.intensity = Settings.S.reduceFlashes ? intensity * 0.25f : intensity;
     }
 
     void Emit(Vector3 position, Color color, float speed, float size)

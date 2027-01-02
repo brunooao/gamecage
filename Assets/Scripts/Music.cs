@@ -56,7 +56,7 @@ public class Music : MonoBehaviour
         }
         // Troca com um fade rápido, sem corte seco.
         bool change = source.clip != cache[sector];
-        source.volume = Mathf.MoveTowards(source.volume, change ? 0 : fighting ? 0.3f : 0.18f, Time.unscaledDeltaTime * 0.4f);
+        source.volume = Mathf.MoveTowards(source.volume, change ? 0 : (fighting ? 0.3f : 0.18f) * Settings.S.music * (Settings.S.dynamics == 3 ? 0.7f : 1), Time.unscaledDeltaTime * 0.4f);
         if (!change || source.volume > 0.001f) return;
         source.clip = cache[sector];
         source.Play();

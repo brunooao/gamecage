@@ -15,7 +15,8 @@ public partial class Game
         ? (int)Mathf.Min(BaseCost[0] * Mathf.Pow(1.35f, level), 1e9f)
         : BaseCost[upgrade] * (level + 1) * (level + 1);
 
-    static readonly Color Panel = new Color(0.04f, 0.05f, 0.09f, 0.82f);
+    static readonly Color Solid = new Color(0.04f, 0.05f, 0.09f, 0.94f);
+    static Color Panel => new Color(0.04f, 0.05f, 0.09f, 0.82f * Settings.S.hudOpacity);
     static readonly Color Accent = new Color(1f, 0.55f, 0.15f);
     static readonly Color Soft = new Color(0.65f, 0.72f, 0.85f);
 
@@ -47,8 +48,8 @@ public partial class Game
         var texture = Art("moldura");
         if (!texture) return;
         float life = Player.Health / Player.MaxHealth;
-        float alpha = Mathf.Clamp01(1 - (Time.time - Player.HurtAt) / 0.6f) * 0.7f;
-        if (life < 0.3f) alpha = Mathf.Max(alpha, 0.3f + Mathf.Sin(Time.time * 5) * 0.15f);
+        float alpha = Mathf.Clamp01(1 - (Time.time - Player.HurtAt) / 0.6f) * (Settings.S.reduceFlashes ? 0.3f : 0.7f);
+        if (life < 0.3f) alpha = Mathf.Max(alpha, Settings.S.reduceFlashes ? 0.25f : 0.3f + Mathf.Sin(Time.time * 5) * 0.15f);
         if (alpha <= 0) return;
         GUI.color = new Color(0.9f, 0.05f, 0.08f, alpha);
         GUI.DrawTexture(new Rect(0, 0, W, H), texture);
@@ -121,29 +122,49 @@ public partial class Game
         x = W / 2 - width / 2;
         y = H / 2 - height / 2;
         Box(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
-        Box(new Rect(x, y, width, height), Panel);
+        Box(new Rect(x, y, width, height), Solid);
         Box(new Rect(x, y, width, 4), Accent);
         Write(new Rect(x, y + 14, width, 34), title, big, Color.white);
+    }
+
+    void Scale(float size)
+    {
+        scale = Screen.height / 720f * size;
+        H = 720 / size;
+        W = Screen.width / scale;
+        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
     }
 
     void OnGUI()
     {
         Styles();
-        scale = Screen.height / H;
-        W = Screen.width / scale;
-        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-
+        Scale(1);
         if (TreeOpen && !title && !won && !paused) { DrawTree(); return; }
-        if (title || won) TitleScreen();
+        if (page == 4 && (title || paused)) SettingsScreen();
+        else if (title || won) TitleScreen();
         else if (paused) PauseScreen();
         else if (Save.choosing) ModuleScreen();
         else
         {
+            Scale(Settings.S.hudScale);
             Hurt();
             Overlay();
             Status();
-            if (menu) UpgradeScreen();
+            Captions();
+            if (menu) { Scale(1); UpgradeScreen(); }
         }
+        if (Settings.S.showFps) Write(new Rect(W - 90, H - 20, 86, 18), $"{fps:0} FPS", small, Soft);
+    }
+
+    void Captions()
+    {
+        if (!Settings.S.captions || Time.unscaledTime >= Sound.CaptionUntil) return;
+        int size = Settings.S.captionSize;
+        var style = size == 0 ? small : size == 1 ? center : big;
+        float width = 260 + size * 70;
+        var area = new Rect(W / 2 - width / 2, H - 160, width, 24 + size * 6);
+        if (Settings.S.captionBack) Box(area, new Color(0, 0, 0, 0.75f));
+        Write(area, Sound.Caption, style, Color.white);
     }
 
     void TitleScreen()
@@ -159,7 +180,8 @@ public partial class Game
         string line = won ? $"Tempo total: {(int)(Save.playSeconds / 60)} min  ·  o Coração continua, cada vez mais fundo"
             : Save.playSeconds > 0 ? $"Setor {Sector.Index + 1 + Sector.Endless}: {Sector.Current.Name}  ·  {(int)(Save.playSeconds / 60)} min jogados" : "Cave fundo. Fique mais forte. Parta o núcleo.";
         Write(new Rect(0, H * 0.22f + 90, W, 30), line, center, Soft);
-        QuitButton(H * 0.62f + 72);
+        if (Button(W / 2 - 130, H * 0.62f + 66, 260, 40, "Opções")) OpenSettings();
+        QuitButton(H * 0.62f + 114);
         if (!Button(W / 2 - 130, H * 0.62f, 260, 56, won ? "CONTINUAR" : Save.playSeconds > 0 ? "CONTINUAR ESCAVANDO" : "JOGAR")) return;
         title = won = false;
         Lock(true);
@@ -173,30 +195,24 @@ public partial class Game
 
     int page; // 0 menu, 1 controles, 2 conquistas, 3 mouse e câmera
 
-    static readonly string[] Keys =
-    {
-        "WASD andar · Shift correr · Espaço pular (duas vezes)", "Ctrl ou C deslizar · Q dash · corra junto à parede",
-        "Botão esquerdo atirar · direito gancho", "V trocar arma · F carga sísmica · E scanner · H kit",
-        "1 broca · 2 torre · 3 gerador · 4 refino · 5 esteira · 6 escava · 7 extrai · 8 fundição", "9 tatu · U melhorar máquina · X recolher",
-        "B invocar boss · R voltar ao topo · Tab upgrades",
-    };
+    static string K(Controls.Act act) => Controls.Name(act);
 
     void HelpScreen()
     {
+        string[] lines =
+        {
+            $"{K(Controls.Act.Forward)} {K(Controls.Act.Left)} {K(Controls.Act.Back)} {K(Controls.Act.Right)} andar · {K(Controls.Act.Sprint)} correr · {K(Controls.Act.Jump)} pular (duas vezes)",
+            $"{K(Controls.Act.Slide)} deslizar · {K(Controls.Act.Dash)} dash · corra junto à parede",
+            $"{K(Controls.Act.Fire)} atirar · {K(Controls.Act.Hook)} gancho",
+            $"{K(Controls.Act.Swap)} trocar arma · {K(Controls.Act.Bomb)} carga sísmica · {K(Controls.Act.Scan)} scanner · {K(Controls.Act.Kit)} kit",
+            $"{K(Controls.Act.Drill)} broca · {K(Controls.Act.Turret)} torre · {K(Controls.Act.Generator)} gerador · {K(Controls.Act.Refinery)} refino · {K(Controls.Act.Belt)} esteira",
+            $"{K(Controls.Act.Excavator)} escava · {K(Controls.Act.Extractor)} extrai · {K(Controls.Act.Foundry)} fundição · {K(Controls.Act.Borer)} tatu",
+            $"{K(Controls.Act.NextPart)} escolhe peça · {K(Controls.Act.PlacePart)} instala · {K(Controls.Act.Improve)} melhora · {K(Controls.Act.Recall)} recolhe",
+            $"{K(Controls.Act.Boss)} boss · {K(Controls.Act.Surface)} topo · {K(Controls.Act.Upgrades)} upgrades · {K(Controls.Act.Tree)} árvore",
+        };
         Window(620, 400, "CONTROLES", out float x, out float y);
-        for (int i = 0; i < Keys.Length; i++) Write(new Rect(x + 20, y + 66 + i * 36, 580, 28), Keys[i], center, Color.white);
+        for (int i = 0; i < lines.Length; i++) Write(new Rect(x + 10, y + 58 + i * 33, 600, 26), lines[i], center, Color.white);
         if (Button(x + 180, y + 340, 260, 40, "Voltar")) page = 0;
-    }
-
-    void CameraScreen()
-    {
-        Window(620, 400, "MOUSE E CÂMERA", out float x, out float y);
-        Write(new Rect(x + 60, y + 66, 500, 24), $"Sensibilidade do mouse: {Player.Sensitivity:0.0}", text, Soft);
-        Player.Sensitivity = GUI.HorizontalSlider(new Rect(x + 60, y + 96, 500, 20), Player.Sensitivity, 0.2f, 3);
-        Write(new Rect(x + 60, y + 136, 500, 24), $"Campo de visão: {Player.Fov:0}", text, Soft);
-        Player.Fov = GUI.HorizontalSlider(new Rect(x + 60, y + 166, 500, 20), Player.Fov, 60, 100);
-        if (Button(x + 180, y + 214, 260, 44, "Mouse vertical: " + (Player.InvertY ? "invertido" : "normal"))) Player.InvertY = !Player.InvertY;
-        if (Button(x + 180, y + 340, 260, 40, "Voltar")) { page = 0; Persist(); }
     }
 
     void FeatScreen()
@@ -224,24 +240,20 @@ public partial class Game
         slowFor = !MenuOpen && fps < 28 ? slowFor + dt : 0;
         if (warned || slowFor < 8 || GraphicsLevel.Current == GraphicsLevel.Low) return;
         warned = true;
-        Banner("FPS BAIXO: Esc → Gráficos");
+        Banner("FPS BAIXO: Esc → Opções → Gráficos");
     }
 
     void PauseScreen()
     {
         if (page == 1) { HelpScreen(); return; }
         if (page == 2) { FeatScreen(); return; }
-        if (page == 3) { CameraScreen(); return; }
-        Window(380, 540, "PAUSA", out float x, out float y);
+        Window(380, 420, "PAUSA", out float x, out float y);
         if (Button(x + 40, y + 62, 300, 44, "Continuar")) SetPaused(false);
-        Write(new Rect(x + 40, y + 122, 300, 24), "Volume", text, Soft);
-        AudioListener.volume = GUI.HorizontalSlider(new Rect(x + 40, y + 150, 300, 20), AudioListener.volume, 0, 1);
-        if (Button(x + 40, y + 188, 300, 44, "Mouse e câmera")) page = 3;
-        if (Button(x + 40, y + 248, 300, 44, "Controles")) page = 1;
-        if (Button(x + 40, y + 304, 300, 44, "Conquistas")) page = 2;
-        if (Button(x + 40, y + 360, 300, 44, "Gráficos: " + GraphicsLevel.Names[GraphicsLevel.Current])) GraphicsLevel.Next();
-        Write(new Rect(x + 40, y + 410, 300, 22), $"{fps:0} quadros por segundo", center, fps < 30 ? Accent : Soft);
-        if (!Button(x + 40, y + 456, 300, 44, "Voltar ao título")) return;
+        if (Button(x + 40, y + 118, 300, 44, "Opções")) OpenSettings();
+        if (Button(x + 40, y + 174, 300, 44, "Controles")) page = 1;
+        if (Button(x + 40, y + 230, 300, 44, "Conquistas")) page = 2;
+        Write(new Rect(x + 40, y + 284, 300, 22), $"{fps:0} quadros por segundo", center, fps < 30 ? Accent : Soft);
+        if (!Button(x + 40, y + 330, 300, 44, "Voltar ao título")) return;
         SetPaused(false);
         title = true;
         Lock(false);
@@ -270,29 +282,33 @@ public partial class Game
     {
         var view = Camera.main;
         if (!view) return;
+        if (!Settings.S.popups) popups.Clear();
         for (int i = popups.Count - 1; i >= 0; i--)
         {
             var popup = popups[i];
             float age = Time.time - popup.born;
             if (age > 0.8f) { popups.RemoveAt(i); continue; }
-            var point = view.WorldToScreenPoint(popup.position + Vector3.up * age * 1.3f);
+            var point = view.WorldToViewportPoint(popup.position + Vector3.up * age * 1.3f);
             if (point.z <= 0) continue;
             var color = popup.color;
             color.a = 1 - age / 0.8f;
-            Write(new Rect(point.x / scale - 60, H - point.y / scale, 120, 28), popup.text, big, color);
+            Write(new Rect(point.x * W - 60, (1 - point.y) * H, 120, 28), popup.text, big, color);
         }
         if (!menu) Signs(view);
         if (scanTimer <= 0) return;
         foreach (var (position, type) in scan)
         {
-            var screen = view.WorldToScreenPoint(position);
+            var screen = view.WorldToViewportPoint(position);
             if (screen.z <= 0) continue;
             var color = type.Color.maxColorComponent < 0.2f ? Color.gray : type.Color;
-            Write(new Rect(screen.x / scale - 12, H - screen.y / scale - 12, 80, 24), type.Gas ? "! gás" : "◆", text, color);
+            Write(new Rect(screen.x * W - 12, (1 - screen.y) * H - 12, 80, 24), type.Gas ? "! gás" : "◆", text, color);
         }
     }
 
     static string Short(long value) => value >= 1000000 ? $"{value / 1000000f:0.#} mi" : value >= 1000 ? $"{value / 1000f:0.#} mil" : value.ToString();
+
+    static string Crosshair => Settings.S.crosshair == 0 ? "+" : Settings.S.crosshair == 1 ? "·" : Settings.S.crosshair == 2 ? "○" : "";
+    static Color CrossColor => Settings.S.crossColor == 1 ? new Color(0.3f, 1f, 0.4f) : Settings.S.crossColor == 2 ? new Color(1f, 0.9f, 0.2f) : Settings.S.crossColor == 3 ? new Color(0.2f, 0.95f, 1f) : Color.white;
 
     static readonly string[] RateNames = { "minério", "carvão", "cobre", "liga" };
     readonly int[] shownRates = new int[4];
@@ -339,11 +355,14 @@ public partial class Game
         Icon("liga", new Rect(186, 96, 22, 22));
         Write(new Rect(212, 98, 50, 22), $"{Save.alloy}", small, Soft);
 
+        bool full = !Settings.S.minimalHud;
+        string rates = Rates();
+        if (full)
+        {
         Box(new Rect(16, 132, 250, 50), Panel);
         Write(new Rect(28, 136, 230, 22), "CONTRATO", small, Accent);
         Write(new Rect(28, 156, 230, 22), ContractText, small, Color.white);
 
-        string rates = Rates();
         if (rates.Length > 0)
         {
             Box(new Rect(16, 188, 250, 50), Panel);
@@ -359,6 +378,7 @@ public partial class Game
             Write(new Rect(28, 247, 230, 20), done ? "PRODUÇÃO: todos os marcos" : $"MARCO {reached + 1}: {Short(Save.autoOre)}/{Short(Progression.Target(reached))} · +10%", tiny, Accent);
             if (!done) Bar(new Rect(28, 272, 226, 9), Save.autoOre / (float)Progression.Target(reached), new Color(0.3f, 0.9f, 0.5f));
         }
+        }
         if (vault.Hint.Length > 0) Write(new Rect(16, rates.Length > 0 ? 244 : 188, 420, 22), vault.Hint, small, Soft);
 
         // Setor, profundidade e combo.
@@ -368,6 +388,8 @@ public partial class Game
         Bar(new Rect(W - 224, 50, 196, 10), depth / (float)World.Depth, Soft);
         Write(new Rect(W - 224, 68, 200, 24), combo > 1 ? $"COMBO {combo}   x{Multiplier:0.0}" : "Sem combo", text, combo > 1 ? Accent : Soft);
         if (combo > 1) Bar(new Rect(W - 236, 100, 220, 8), comboTimer / 2.5f, Accent);
+        if (full)
+        {
         Box(new Rect(16, 292, 252, 78), Panel);
         int stage = Game.I.DigStage, goals = Game.I.TargetsReached;
         int dug = World.Total > 0 ? World.Dug * 100 / World.Total : 0;
@@ -375,9 +397,10 @@ public partial class Game
         Write(new Rect(28, 317, 240, 20), goals < Targets.Length ? $"META {Short((int)Targets[goals])}: {(int)(Game.I.TargetProgress * 100)}%" : "TODAS AS METAS BATIDAS", tiny, Color.white);
         Write(new Rect(28, 337, 240, 20), Save.bag >= Game.I.BagCapacity ? "SACOLA CHEIA: venda na Loja" : $"Sacola {Save.bag}/{Game.I.BagCapacity}", tiny, Save.bag >= Game.I.BagCapacity ? Accent : Soft);
         int skills = SkillTree.Affordable;
-        Write(new Rect(16, 384, 260, 20), skills > 0 ? $"T  ·  Árvore: {skills} para comprar" : "T  ·  Árvore de habilidades", tiny, skills > 0 ? Accent : Soft);
-        Write(new Rect(16, 406, 420, 20), $"0  ·  {Factory.Names[Game.I.Part]} ({Factory.Costs[Game.I.Part]} min. + {Factory.Copper[Game.I.Part]} cobre)  ·  G troca", tiny, Soft);
+        Write(new Rect(16, 384, 260, 20), skills > 0 ? $"{K(Controls.Act.Tree)}  ·  Árvore: {skills} para comprar" : $"{K(Controls.Act.Tree)}  ·  Árvore de habilidades", tiny, skills > 0 ? Accent : Soft);
+        Write(new Rect(16, 406, 420, 20), $"{K(Controls.Act.PlacePart)}  ·  {Factory.Names[Game.I.Part]} ({Factory.Costs[Game.I.Part]} min. + {Factory.Copper[Game.I.Part]} cobre)  ·  {K(Controls.Act.NextPart)} troca", tiny, Soft);
         Write(new Rect(16, 424, 420, 20), Factory.Hints[Game.I.Part], tiny, Soft);
+        }
         if (Player.MaxFuel > 0) Bar(new Rect(16, 374, 252, 6), Player.Fuel / Player.MaxFuel, new Color(0.3f, 0.8f, 1f));
         if (World.Resonance > 1) Write(new Rect(W - 224, 112, 200, 20), $"Ressonância {World.Resonance}/{World.Goal}  ·  {World.Resonating.Name}", tiny, World.Resonating.Color);
 
@@ -392,14 +415,14 @@ public partial class Game
         else
         {
             int have = Mathf.Min(Save.quotaOre, Sector.Current.Quota);
-            Write(new Rect(W / 2 - 200, 14, 400, 24), BossReady ? "Aperte B para invocar o boss" : $"{Sector.Current.Ore}  {have}/{Sector.Current.Quota}", center, BossReady ? Accent : Color.white);
+            Write(new Rect(W / 2 - 200, 14, 400, 24), BossReady ? $"Aperte {K(Controls.Act.Boss)} para invocar o boss" : $"{Sector.Current.Ore}  {have}/{Sector.Current.Quota}", center, BossReady ? Accent : Color.white);
             Bar(new Rect(W / 2 - 188, 42, 376, 9), have / (float)Sector.Current.Quota, Accent);
             Bar(new Rect(W / 2 - 188, 56, 376, 9), Charge, new Color(0.8f, 0.2f, 0.9f));
             int need = Sector.Current.Alloy;
             if (need > 0)
             {
                 Box(new Rect(W / 2 - 200, 76, 400, 22), Panel);
-                Write(new Rect(W / 2 - 200, 77, 400, 20), $"Ligas {Mathf.Min(Save.alloy, need)}/{need}" + (Save.alloy < need ? "  ·  Fundição: tecla 8" : ""), tiny, Save.alloy < need ? Color.white : Accent);
+                Write(new Rect(W / 2 - 200, 77, 400, 20), $"Ligas {Mathf.Min(Save.alloy, need)}/{need}" + (Save.alloy < need ? $"  ·  Fundição: tecla {K(Controls.Act.Foundry)}" : ""), tiny, Save.alloy < need ? Color.white : Accent);
             }
             float row = need > 0 ? 102 : 76;
             string heart = Save.heart ? "Coração da jazida colhido" : World.AnchorsLeft > 0
@@ -439,7 +462,7 @@ public partial class Game
             Write(new Rect(W / 2 - 280, y + 7, 560, 34), banner, big, new Color(Accent.r, Accent.g, Accent.b, alpha));
         }
 
-        if (tip >= 0 && Time.time < tipTime)
+        if (Settings.S.tips && tip >= 0 && Time.time < tipTime)
         {
             Box(new Rect(W / 2 - 320, H - 122, 640, 34), Panel);
             Write(new Rect(W / 2 - 320, H - 122, 640, 34), TipTexts[tip], center, Color.white);
@@ -448,7 +471,7 @@ public partial class Game
         // Mira, alvo e calor.
         bool hit = Time.time < hitTime;
         float pop = Mathf.Max(0, hitTime - Time.time) * 90;
-        Write(new Rect(W / 2 - 20 - pop, H / 2 - 20 - pop, 40 + pop * 2, 40 + pop * 2), hit ? "✕" : "+", big, hit ? Color.red : Color.white);
+        Write(new Rect(W / 2 - 20 - pop, H / 2 - 20 - pop, 40 + pop * 2, 40 + pop * 2), hit ? "✕" : Crosshair, big, hit ? Color.red : CrossColor);
         Write(new Rect(W / 2 + 22, H / 2 - 12, 240, 24), Player.Target, small, Soft);
         if (Player.Heat > 0.01f) Bar(new Rect(W / 2 - 80, H / 2 + 34, 160, 10), Player.Heat, Player.Overheated ? Color.red : Accent);
 
@@ -457,7 +480,11 @@ public partial class Game
 
         // Barra de ferramentas: ícone, tecla e custo ou recarga.
         string[] art = { "perfuratriz", "torre", "gerador", "refinaria", "esteira", "escavadeira", "extrator", "fundicao", "tatu", "carga", "scanner", "kit", "arma" };
-        string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "F", "E", "H", "V" };
+        string[] keys =
+        {
+            K(Controls.Act.Drill), K(Controls.Act.Turret), K(Controls.Act.Generator), K(Controls.Act.Refinery), K(Controls.Act.Belt), K(Controls.Act.Excavator),
+            K(Controls.Act.Extractor), K(Controls.Act.Foundry), K(Controls.Act.Borer), K(Controls.Act.Bomb), K(Controls.Act.Scan), K(Controls.Act.Kit), K(Controls.Act.Swap),
+        };
         string[] notes =
         {
             "120 + 10 carvão", "200 + 10 cobre", "150 + 20 carvão", "300 + 15 cobre", "10", "900 + 40 cobre", "500 + 30 carvão", "600 + 30 cobre", "1400 + 50 cobre",
@@ -479,10 +506,10 @@ public partial class Game
             Box(new Rect(left, H - 62, step - 6, 52), Panel);
             if (ready[i]) Box(new Rect(left, H - 62, step - 6, 2), Accent);
             Icon(art[i], new Rect(left + (step - 6) / 2 - 17, H - 60, 34, 34), ready[i] ? 1 : 0.35f);
-            Write(new Rect(left + 5, H - 60, 20, 20), keys[i], small, Color.white);
+            Write(new Rect(left + 5, H - 60, 70, 20), keys[i], small, Color.white);
             Write(new Rect(left, H - 28, step - 6, 18), notes[i], tiny, ready[i] ? Color.white : Soft);
         }
-        Write(new Rect(16, H - 86, 600, 22), nearby ? $"U melhorar ({Machine.UpgradeCost(nearby.Data.level)} + 5 cobre) · X recolher" : "Tab upgrades · Esc pausa · X recolher · R topo", small, Soft);
+        if (full) Write(new Rect(16, H - 86, 600, 22), nearby ? $"{K(Controls.Act.Improve)} melhorar ({Machine.UpgradeCost(nearby.Data.level)} + 5 cobre) · {K(Controls.Act.Recall)} recolher" : $"{K(Controls.Act.Upgrades)} upgrades · Esc pausa · {K(Controls.Act.Recall)} recolher · {K(Controls.Act.Surface)} topo", small, Soft);
     }
 
     float wipeArmed;
@@ -534,8 +561,8 @@ public partial class Game
         if (p.y < -1) return;
         for (int i = 0; i < Districts.Names.Length; i++)
         {
-            var point = view.WorldToScreenPoint(Districts.Station(i) + Vector3.up * 5);
-            if (point.z > 0) Write(new Rect(point.x / scale - 90, H - point.y / scale, 180, 24), Districts.Names[i], center, Districts.Colors[i]);
+            var point = view.WorldToViewportPoint(Districts.Station(i) + Vector3.up * 5);
+            if (point.z > 0) Write(new Rect(point.x * W - 90, (1 - point.y) * H, 180, 24), Districts.Names[i], center, Districts.Colors[i]);
         }
         int pad = Works.Under(p);
         if (pad >= 0)
@@ -546,7 +573,7 @@ public partial class Game
             if (!done) Write(new Rect(W / 2 - 250, H * 0.62f + 32, 500, 22), $"{Save.worksPaid[pad]} / {Works.Cost(pad)} minério  ·  fique na plataforma", center, Color.white);
         }
         int near = Districts.Near(p);
-        if (near >= 0) Write(new Rect(W / 2 - 250, H * 0.62f, 500, 30), $"E  ·  {Districts.Names[near]}: {Districts.Hints[near]}", big, Districts.Colors[near]);
+        if (near >= 0) Write(new Rect(W / 2 - 250, H * 0.62f, 500, 30), $"{K(Controls.Act.Scan)}  ·  {Districts.Names[near]}: {Districts.Hints[near]}", big, Districts.Colors[near]);
     }
 
     void UpgradeScreen()
@@ -611,21 +638,6 @@ public partial class Game
     {
         System.IO.File.Delete(SavePath);
         System.IO.File.Delete(SavePath + ".bak");
-        Shot.Clear();
-        popups.Clear();
-        scanTimer = 0;
-        Save = new SaveData();
-        foreach (var d in FindObjectsByType<Drone>(FindObjectsSortMode.None)) Destroy(d.gameObject);
-        drones = 0;
-        foreach (var item in BeltItem.All.ToArray()) Destroy(item.gameObject);
-        combo = 0;
-        tip = -1;
-        foreach (var m in FindObjectsByType<Machine>(FindObjectsSortMode.None)) Destroy(m.gameObject);
-        foreach (var e in Enemy.All.ToArray()) Destroy(e.gameObject);
-        if (Boss) Destroy(Boss.gameObject);
-        Boss = null;
-        World.Build();
-        Player.Respawn();
-        Player.NewTool();
+        Rebuild(new SaveData());
     }
 }

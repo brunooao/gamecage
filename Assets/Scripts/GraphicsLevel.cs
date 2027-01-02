@@ -1,24 +1,16 @@
 using UnityEngine;
 
-// Quatro níveis: de notebook com vídeo integrado até placa dedicada forte.
-// Na primeira vez o jogo escolhe pela placa; depois vale o que for escolhido na pausa.
+// Quatro predefinições: de notebook com vídeo integrado até placa dedicada forte.
+// Na primeira vez o jogo escolhe pela placa; depois vale o que for escolhido nas opções.
 public static class GraphicsLevel
 {
     public const int Low = 0, Medium = 1, High = 2, Ultra = 3;
     public static readonly string[] Names = { "Notebook", "Médios", "Altos", "Ultra" };
     public static int Current { get; private set; } = High;
 
-    public static void Load()
-    {
-        int saved = PlayerPrefs.GetInt("graphics", -1);
-        Apply(saved >= 0 ? saved : Detect(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize));
-    }
+    public static void Restore(int level) => Current = Mathf.Clamp(level, Low, Ultra);
 
-    public static void Next()
-    {
-        Apply((Current + Names.Length - 1) % Names.Length);
-        PlayerPrefs.SetInt("graphics", Current);
-    }
+    public static void Next() => Apply((Current + 1) % Names.Length);
 
     // Vídeo integrado divide a memória do computador, então o nome vale mais que o tamanho.
     public static int Detect(string name, int memory)
@@ -35,31 +27,27 @@ public static class GraphicsLevel
 
     public static void Apply(int level)
     {
-        Current = Mathf.Clamp(level, Low, Ultra);
-        QualitySettings.shadows = Current == Low ? ShadowQuality.Disable : ShadowQuality.All;
-        QualitySettings.shadowDistance = Current == Ultra ? 110 : Current == High ? 70 : 45;
-        QualitySettings.shadowResolution = Current >= High ? ShadowResolution.VeryHigh : ShadowResolution.High;
-        QualitySettings.shadowCascades = Current >= High ? 4 : 2;
-        QualitySettings.pixelLightCount = Current == Ultra ? 32 : Current == High ? 12 : Current == Medium ? 8 : 3;
-        QualitySettings.antiAliasing = Current == Ultra ? 8 : Current == High ? 4 : Current == Medium ? 2 : 0;
-        QualitySettings.globalTextureMipmapLimit = Current == Low ? 1 : 0; // metade da resolução economiza memória
+        Restore(level);
+        PlayerPrefs.SetInt("graphics", Current);
+        var s = Settings.S;
+        s.custom = false;
+        s.shadows = Current;
+        s.lamps = Current;
+        s.aa = Current + 1;
+        s.distance = 1;
+        s.particles = Current == Low ? 1 : 2;
+        s.fullTextures = Current != Low; // metade da resolução economiza memória
+        s.occlusion = Current > Low;
+        s.haze = Current >= High;
+        s.bloom = true;
+        s.lampShadows = Current == Ultra;
         // No notebook, 60 quadros fixos esquentam menos do que deixar a placa no talo.
-        QualitySettings.vSyncCount = Current == Low ? 0 : 1;
-        Application.targetFrameRate = Current == Low ? 60 : -1;
-        Resolution();
-    }
-
-    // Só no .exe: no editor quem manda na resolução é a janela Game.
-    static void Resolution()
-    {
-        if (Application.isEditor) return;
-        int width = Display.main.systemWidth, height = Display.main.systemHeight;
+        s.vsync = Current != Low;
+        s.fpsCap = Current == Low ? 60 : 0;
+        // Placas fracas desenham o 3D menor; a interface continua na resolução do monitor.
+        int height = Display.main.systemHeight;
         int limit = Current == Low ? 720 : Current == Medium ? 1080 : height;
-        if (height > limit)
-        {
-            width = Mathf.RoundToInt(width * (limit / (float)height));
-            height = limit;
-        }
-        Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
+        s.renderScale = height > limit ? Mathf.Clamp(Mathf.RoundToInt(limit * 100f / height), 50, 100) : 100;
+        Settings.ApplyVideo();
     }
 }

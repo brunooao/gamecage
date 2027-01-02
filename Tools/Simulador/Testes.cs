@@ -878,16 +878,49 @@ public static partial class Testes
 
     static void CameraOptions()
     {
-        Console.WriteLine("Mouse e câmera");
+        Console.WriteLine("Opções");
+        PlayerPrefs.DeleteAll();
         Fresh();
         Sim.Press(KeyCode.Escape);
-        Sim.Check(Sim.Click("Mouse e câmera") && Sim.Click("Mouse vertical"), "abrir a página e inverter o mouse");
-        Sim.Check(Game.I.Player.InvertY, "o mouse fica invertido");
-        Sim.Click("Voltar");
-        Sim.Check(PlayerPrefs.GetInt("invertY", 0) == 1, "a escolha fica salva");
-        Game.I.Player.InvertY = false;
-        PlayerPrefs.SetInt("invertY", 0);
+        Sim.Check(Sim.Click("Opções") && Sim.Click("Controles") && Sim.Click("Inverter vertical"), "abrir a aba e inverter o mouse");
+        Sim.Check(Settings.S.invertY, "o mouse fica invertido");
+        foreach (var name in new[] { "Tela", "Gráficos", "Imagem", "Áudio", "Interface", "Jogo" }) Sim.Check(Sim.Click(name), "a aba " + name + " abre");
+        Sim.Check(Sim.Click("Gráficos") && Sim.Click("Sombras das lâmpadas"), "mudar um gráfico");
+        Sim.Check(Settings.S.custom, "a predefinição vira Personalizado");
+        Sim.Check(Sim.Click("Controles") && Sim.Click("Teclas") && Sim.Click("Pular:"), "entrar na lista de teclas e escolher o pulo");
+        Sim.Press(KeyCode.G);
+        Sim.Check(Controls.Name(Controls.Act.Jump) == "G" && Controls.Name(Controls.Act.NextPart) == "Espaço", "a tecla nova troca de lugar com a antiga");
         Sim.Press(KeyCode.Escape);
+        Sim.Press(KeyCode.Escape);
+        Sim.Check(Sim.Click("Continuar"), "voltar para o jogo");
+        Settings.Load();
+        Sim.Check(Settings.S.invertY && Controls.Name(Controls.Act.Jump) == "G", "as opções ficam salvas");
+
+        Settings.S.toggleFire = true;
+        Input.Mouse0 = true;
+        Input.Pressed.Add(KeyCode.W);
+        Sim.Frame();
+        Input.Mouse0 = false;
+        Settings.S.toggleSprint = true;
+        Sim.Press(KeyCode.LeftShift);
+        Sim.Frame();
+        Sim.Check(Controls.Sprint, "correr no modo apertar uma vez continua ligado");
+        Sim.Press(KeyCode.LeftShift);
+        Sim.Check(!Controls.Sprint, "e desliga no segundo aperto");
+
+        // Espaços de save.
+        Game.I.Save.ore = 777;
+        Sim.Press(KeyCode.Escape);
+        Sim.Check(Sim.Click("Opções") && Sim.Click("Jogo") && Sim.Click("Salvar 2") && Sim.Click("Salvar 2"), "copiar para o espaço 2");
+        Game.I.Save.ore = 5;
+        Sim.Check(Sim.Click("Carregar 2"), "carregar o espaço 2");
+        Sim.Frame();
+        Sim.Check(Game.I.Save.ore == 777 && Settings.S.slot == 1, "o jogo volta como estava no espaço 2");
+        Game.I.LoadSlot(0);
+        Sim.Frame();
+        Sim.Check(Game.I.Save.ore == 5 && Settings.S.slot == 0, "o espaço 1 guardou o que tinha");
+        PlayerPrefs.DeleteAll();
+        Settings.Load();
     }
 
     static void GraphicsDetection()
