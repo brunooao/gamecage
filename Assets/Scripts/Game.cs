@@ -23,6 +23,7 @@ public class SaveData
     public int geodes; // coleção permanente
     public int calib; // calibragem da broca para a rocha do setor atual
     public int coal, copper;
+    public System.Collections.Generic.List<string> marks = new System.Collections.Generic.List<string>(); // marcos já anotados no ritmo.csv
     public int modules;
     public bool choosing;
     public int vaultsOpened;
@@ -133,6 +134,7 @@ public partial class Game : MonoBehaviour
     void Update()
     {
         MeasureFps();
+        Diagnose();
         var mouse = Controls.Look;
         Pad.Read(mouse.x != 0 || mouse.y != 0 || Controls.AnyPressed() >= 0);
         PadMenu();

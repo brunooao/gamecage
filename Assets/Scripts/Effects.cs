@@ -27,6 +27,18 @@ public class Effects : MonoBehaviour
         }
     }
 
+    public static int Alive
+    {
+        get
+        {
+            int count = 0;
+            if (instance)
+                foreach (var chunk in instance.chunks)
+                    if (chunk.View.gameObject.activeSelf) count++;
+            return count;
+        }
+    }
+
     public static void Burst(Vector3 position, Color color, int count, float speed = 5, float size = 0.16f)
     {
         if (Settings.S.particles < 2) count = Mathf.Max(1, count * (Settings.S.particles + 1) / 3);

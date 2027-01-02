@@ -505,11 +505,11 @@ namespace UnityEngine
         public static T FromJson<T>(string s) => JsonSerializer.Deserialize<T>(s, options);
         public static string ToJson(object o) => JsonSerializer.Serialize(o, o.GetType(), options);
     }
-    public static class Debug { public static void LogWarning(object o) => Console.WriteLine("aviso: " + o); }
+    public static class Debug { public static void Log(object o) { } public static void LogWarning(object o) => Console.WriteLine("aviso: " + o); }
     public class RequireComponent : Attribute { public Type Type; public RequireComponent(Type t) { Type = t; } }
     public enum RuntimeInitializeLoadType { AfterSceneLoad }
     public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
-    public enum KeyCode { A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, Alpha0, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9, Space, LeftShift, RightShift, LeftControl, RightControl, LeftAlt, Tab, Return, Backspace, UpArrow, DownArrow, LeftArrow, RightArrow, Escape }
+    public enum KeyCode { A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, Alpha0, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9, Space, LeftShift, RightShift, LeftControl, RightControl, LeftAlt, Tab, Return, Backspace, UpArrow, DownArrow, LeftArrow, RightArrow, Escape, F3, F4 }
     public static class Input
     {
         public static readonly HashSet<KeyCode> Held = new HashSet<KeyCode>(), Pressed = new HashSet<KeyCode>();

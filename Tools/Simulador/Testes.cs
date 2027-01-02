@@ -1072,6 +1072,13 @@ public static partial class Testes
         Console.WriteLine("Menus");
         Fresh();
         Sim.Rich();
+        Sim.Press(KeyCode.F3);
+        Sim.Press(KeyCode.F4);
+        Sim.Run(61);
+        string pace = System.IO.File.Exists(Game.PacePath) ? System.IO.File.ReadAllText(Game.PacePath) : "";
+        int columns = Game.PaceHeader.Split(';').Length;
+        Sim.Check(Game.I.ShowDiagnostics && pace.Contains(";marcado_pelo_jogador;") && pace.Contains(";amostra;")
+            && pace.Trim().Split('\n').All(line => line.Split(';').Length == columns), "F3 mostra o painel e o ritmo vai para o arquivo");
         Sim.Press(KeyCode.Escape);
         Sim.Check(Time.timeScale == 0 && Sim.Click("Controles") && Sim.Click("Voltar") && Sim.Click("Conquistas") && Sim.Click("Voltar") && Sim.Click("Continuar") && Time.timeScale == 1, "pausa, controles e conquistas");
         Sim.Press(KeyCode.Tab);
@@ -1079,6 +1086,8 @@ public static partial class Testes
         Sim.Check(Game.I.Save.radius == 4, $"raio para no nível 4 ({Game.I.Save.radius})");
         Sim.Check(Sim.Click("Mini-drone") && Sim.Click("Mobilidade") && Sim.Click("Dano do laser") && Sim.Click("Vida máxima"), "comprar os outros upgrades");
         Sim.Check(Sim.Click("Nova escavação"), "nova escavação");
+        Sim.Run(1);
+        Sim.Check(System.IO.File.ReadAllText(Game.PacePath).Contains(";primeiro_upgrade;"), "o primeiro upgrade vira marco");
         Sim.Run(20);
         Sim.Check(Game.I.Save.blocksMined > 0, $"drone minera sozinho ({Game.I.Save.blocksMined} blocos)");
         Sim.Press(KeyCode.Tab);

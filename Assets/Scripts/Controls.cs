@@ -88,12 +88,16 @@ public static class Controls
     static bool IsDown(int code) => Source(code).wasPressedThisFrame;
     public static Vector2 Look => Mouse.current.delta.ReadValue() * 0.08f;
     public static bool Pause => Keyboard.current.escapeKey.wasPressedThisFrame;
+    public static bool DiagnosticsKey => Keyboard.current[Key.F3].wasPressedThisFrame;
+    public static bool MarkKey => Keyboard.current[Key.F4].wasPressedThisFrame;
 #else
     static readonly KeyCode[] Map = { KeyCode.A, KeyCode.B, KeyCode.C, KeyCode.D, KeyCode.E, KeyCode.F, KeyCode.G, KeyCode.H, KeyCode.I, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.M, KeyCode.N, KeyCode.O, KeyCode.P, KeyCode.Q, KeyCode.R, KeyCode.S, KeyCode.T, KeyCode.U, KeyCode.V, KeyCode.W, KeyCode.X, KeyCode.Y, KeyCode.Z, KeyCode.Alpha0, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9, KeyCode.Space, KeyCode.LeftShift, KeyCode.RightShift, KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftAlt, KeyCode.Tab, KeyCode.Return, KeyCode.Backspace, KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.LeftArrow, KeyCode.RightArrow };
     static bool IsHeld(int code) => code < Mouse0 ? Input.GetKey(Map[code]) : Input.GetMouseButton(code - Mouse0);
     static bool IsDown(int code) => code < Mouse0 ? Input.GetKeyDown(Map[code]) : Input.GetMouseButtonDown(code - Mouse0);
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2f;
     public static bool Pause => Input.GetKeyDown(KeyCode.Escape);
+    public static bool DiagnosticsKey => Input.GetKeyDown(KeyCode.F3);
+    public static bool MarkKey => Input.GetKeyDown(KeyCode.F4);
 #endif
 
     // Uma vez por quadro: atualiza quem está no modo "apertar uma vez".

@@ -6,6 +6,25 @@
 3. Quantos FPS e qual nível gráfico (deve ser Ultra na RTX 5070)?
 4. Jogue 20 minutos e conte o que cansou e o que deu vontade de continuar.
 
+## Roteiro de validação (build real, ~60 min)
+Em qualquer momento: **F3** mostra FPS, tempo do quadro, pior quadro, máquinas, partículas e tempo do setor. **F4** anota "aqui travou / cansou / bugou".
+
+Tudo vai para o arquivo `ritmo.csv` (marcos e uma amostra por minuto). No Windows ele fica em `%USERPROFILE%\AppData\LocalLow\<empresa>\<jogo>\` (a pasta tem o mesmo nome do save). **Mande esse arquivo** junto com suas notas. O tempo contado é só o de jogo, sem pausa e telas.
+
+Faça com o .exe (GameCage > Gerar jogo para Windows), não só no editor.
+
+| Etapa | Faça | Passa se |
+|---|---|---|
+| Desempenho (5 min) | F3 na superfície, no fundo da mina e numa luta | 60 FPS ou mais na 5070; 30 ou mais no notebook; pior quadro abaixo de 50 ms |
+| Shaders (5 min) | Olhe superfície e mina; ligue e desligue ray tracing, DLSS e motion blur | Nada rosa, preto ou piscando; cada opção muda algo visível |
+| Áudio (3 min) | Mine, exploda gás, abra Opções > Áudio | Sem estalos; cada controle de volume funciona; trocar a saída funciona |
+| Conforto (5 min) | Ajuste sensibilidade, FOV, tremor e clarões; dê Alt+Tab | Sem enjoo; o jogo pausa sozinho; fechar e abrir mantém o progresso |
+| Primeiro minuto | Jogue sem pensar no teste | Primeiro upgrade em até 2 min; primeira máquina em até 8 min |
+| Setores 1 a 3 (40 min) | Jogue normalmente | Depois da cota completa, as ligas não seguram você por mais de 3 min |
+
+Anote também: o momento em que ficou sem objetivo, e o que te fez querer continuar.
+As metas de tempo são um palpite inicial; o arquivo serve justamente para ajustá-las.
+
 ## Abrir
 1. Instale o Unity Hub e o Unity 6.
 2. Baixe a branch `unity-fps` (Code > Download ZIP) e extraia.
@@ -31,7 +50,7 @@ O executável sai em `Build/CoreBreaker.exe` (leve a pasta `Build` inteira se fo
 - Ele ajuda na mineração ou tira a graça dela? O preço e o consumo de carvão parecem justos?
 
 ## Conforto
-No menu Esc > **Mouse e câmera** dá para ajustar sensibilidade, campo de visão e inverter o mouse. Se sentir enjoo, aumente o campo de visão.
+Em Esc > **Opções** dá para ajustar sensibilidade, campo de visão, tremor, clarões e inverter o mouse. Se sentir enjoo, aumente o campo de visão.
 
 ## Gráficos
 O jogo escolhe o nível pela placa na primeira vez: **Ultra** numa RTX 5070, **Notebook** em vídeo integrado. Dá para trocar no menu Esc, onde também aparece o FPS.

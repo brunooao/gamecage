@@ -1,6 +1,6 @@
 // Sombras das lâmpadas e do sol, e oclusão de ambiente, traçadas contra a geometria de verdade.
 #pragma kernel Trace
-#pragma only_renderers d3d11 d3d12
+#pragma only_renderers d3d12
 #pragma use_dxc
 #pragma require inlineraytracing
 #include "UnityRayQuery.cginc"

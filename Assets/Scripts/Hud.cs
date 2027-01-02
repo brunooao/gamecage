@@ -143,6 +143,7 @@ public partial class Game
         Scale(1);
         Screens();
         Scale(MenuOpen ? 1 : Settings.S.hudScale);
+        if (!title) DiagnosticsPanel();
         PadOverlay();
         if (Event.current.type == EventType.Repaint) padClick = false;
     }
