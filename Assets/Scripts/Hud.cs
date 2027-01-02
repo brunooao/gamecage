@@ -112,7 +112,9 @@ public partial class Game
 
     bool Button(float x, float y, float width, float height, string label)
     {
-        if (!GUI.Button(new Rect(x, y, width, height), label, button)) return false;
+        var area = new Rect(x, y, width, height);
+        bool clicked = GUI.Button(area, label, button);
+        if (!clicked && !PadClicked(area)) return false;
         Sound.Click();
         return true;
     }
@@ -139,6 +141,14 @@ public partial class Game
     {
         Styles();
         Scale(1);
+        Screens();
+        Scale(MenuOpen ? 1 : Settings.S.hudScale);
+        PadOverlay();
+        if (Event.current.type == EventType.Repaint) padClick = false;
+    }
+
+    void Screens()
+    {
         if (TreeOpen && !title && !won && !paused) { DrawTree(); return; }
         if (page == 4 && (title || paused)) SettingsScreen();
         else if (title || won) TitleScreen();

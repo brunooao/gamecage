@@ -28,6 +28,9 @@ public class SettingsData
     public float sensitivity = 1, smoothing;
     public bool invertX, invertY, toggleSprint, toggleSlide, toggleFire, toggleHook;
     public int[] keys, altKeys;
+    // Controle (gamepad)
+    public float padSensitivity = 1, deadzone = 0.15f, padCurve = 1.6f;
+    public bool padInvertY, vibration = true;
     // Interface
     public float hudScale = 1, hudOpacity = 1;
     public bool minimalHud, popups = true, tips = true, captions, captionBack = true;

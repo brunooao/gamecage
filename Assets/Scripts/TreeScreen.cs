@@ -15,7 +15,7 @@ public partial class Game
         Box(new Rect(0, 0, W, H), new Color(0.02f, 0.03f, 0.07f, 0.94f));
         Write(new Rect(W / 2 - 300, 12, 600, 34), $"ÁRVORE DE HABILIDADES  ·  {Save.ore} minério", big, Accent);
         int hover = -1;
-        var mouse = Event.current.mousePosition;
+        var mouse = Pointer;
         for (int node = 0; node < SkillTree.Count; node++)
         {
             var area = NodeRect(node, k, left);
@@ -41,7 +41,8 @@ public partial class Game
             Write(new Rect(area.x, area.y + 6, area.width, 22), SkillTree.Names[node], tiny, open ? Color.white : Soft);
             Write(new Rect(area.x, area.y + area.height - 24, area.width, 20), $"{level}/{SkillTree.Max(node)}", tiny, open ? color : Soft);
             if (mouse.x >= area.x && mouse.x < area.x + area.width && mouse.y >= area.y && mouse.y < area.y + area.height) hover = node;
-            if (GUI.Button(area, "", blank ??= new GUIStyle()) && SkillTree.Buy(node))
+            bool clicked = GUI.Button(area, "", blank ??= new GUIStyle());
+            if ((clicked || PadClicked(area)) && SkillTree.Buy(node))
             {
                 Sound.Click();
                 Player.Health = Mathf.Min(Player.Health, Player.MaxHealth);
@@ -52,7 +53,7 @@ public partial class Game
         Box(info, Panel);
         if (picked < 0)
         {
-            Write(new Rect(info.x, info.y + 34, info.width, 24), "Passe o mouse num nó para ver o que ele faz.  T fecha.", center, Soft);
+            Write(new Rect(info.x, info.y + 34, info.width, 24), Pad.Active ? "Leve o ponteiro a um nó; A compra, B fecha." : $"Passe o mouse num nó para ver o que ele faz.  {K(Controls.Act.Tree)} fecha.", center, Soft);
             return;
         }
         var tint = SkillTree.BranchColors[picked / SkillTree.PerBranch];

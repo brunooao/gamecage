@@ -83,7 +83,7 @@ public class Player : MonoBehaviour
         return line;
     }
 
-    void Return()
+    public void Return()
     {
         float health = Health;
         Respawn();
@@ -114,7 +114,11 @@ public class Player : MonoBehaviour
         view = ViewModel.Create(toolRoot);
     }
 
-    public void Shake(float amount) => shake = Mathf.Max(shake, amount);
+    public void Shake(float amount)
+    {
+        shake = Mathf.Max(shake, amount);
+        Pad.Rumble(amount);
+    }
 
     // Puxão do guardião: move sem mexer na velocidade, então dá para lutar contra.
     // Entra no mesmo Move do resto: um Move só na horizontal faria o jogo achar que o jogador está no ar.
@@ -128,7 +132,7 @@ public class Player : MonoBehaviour
         damage *= SkillTree.Armor;
         Health -= damage;
         invulnerable = 0.4f;
-        shake = 0.25f;
+        Shake(0.25f);
         HurtAt = Time.time;
         Game.I.Sound.Hurt();
         if (Health > 0) return;
@@ -182,6 +186,10 @@ public class Player : MonoBehaviour
         smoothed = s.smoothing > 0 ? smoothed * s.smoothing + look * (1 - s.smoothing) : look;
         transform.Rotate(0, s.invertX ? -smoothed.x : smoothed.x, 0);
         pitch = Mathf.Clamp(pitch - (s.invertY ? -smoothed.y : smoothed.y), -89, 89);
+        // No controle o analógico dá velocidade de giro, não deslocamento.
+        var turn = Pad.Look * (170 * s.padSensitivity * Time.deltaTime);
+        transform.Rotate(0, turn.x, 0);
+        pitch = Mathf.Clamp(pitch - (s.padInvertY ? -turn.y : turn.y), -89, 89);
         cam.transform.localRotation = Quaternion.Euler(pitch, 0, roll);
         shake = Mathf.Max(0, shake - Time.deltaTime);
         cam.transform.localPosition = Vector3.up * 0.6f + Random.insideUnitSphere * shake * 0.3f * s.shake;

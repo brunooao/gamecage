@@ -15,7 +15,7 @@ public static class Controls
     static readonly int[] DefaultAlt = { -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 
     static int[] keys = (int[])Default.Clone(), alt = (int[])DefaultAlt.Clone();
-    static bool sprinting, sliding, firing, hooking;
+    static bool sprinting, sliding, firing, hooking, padSprint;
 
     public static void Bind(SettingsData s)
     {
@@ -24,7 +24,7 @@ public static class Controls
         if (s.altKeys == null || s.altKeys.Length != Default.Length) s.altKeys = (int[])DefaultAlt.Clone();
         keys = s.keys;
         alt = s.altKeys;
-        sprinting = sliding = firing = hooking = false;
+        sprinting = sliding = firing = hooking = padSprint = false;
     }
 
     // Tecla já usada troca de lugar com a antiga, para nenhuma ação ficar sem botão.
@@ -47,8 +47,30 @@ public static class Controls
 
     public static string Name(Act act) => KeyNames[keys[(int)act]];
 
-    static bool Held(Act a) => IsHeld(keys[(int)a]) || (alt[(int)a] >= 0 && IsHeld(alt[(int)a]));
-    static bool Down(Act a) => IsDown(keys[(int)a]) || (alt[(int)a] >= 0 && IsDown(alt[(int)a]));
+    // Botão do controle de cada ação; as que faltam ficam na roda de construção.
+    static int Button(Act a, bool held)
+    {
+        Pad.Btn b;
+        switch (a)
+        {
+            case Act.Jump: b = Pad.Btn.A; break;
+            case Act.Slide: b = Pad.Btn.B; break;
+            case Act.Scan: b = Pad.Btn.X; break;
+            case Act.Fire: b = Pad.Btn.RT; break;
+            case Act.Hook: b = Pad.Btn.LT; break;
+            case Act.Dash: b = Pad.Btn.RB; break;
+            case Act.Bomb: b = Pad.Btn.LB; break;
+            case Act.Kit: b = Pad.Btn.R3; break;
+            case Act.Upgrades: b = Pad.Btn.Select; break;
+            case Act.Tree: b = Pad.Btn.Up; break;
+            case Act.Swap: b = Pad.Btn.Down; break;
+            default: return 0;
+        }
+        return (held ? Pad.Held(b) : Pad.Down(b)) ? 1 : 0;
+    }
+
+    static bool Held(Act a) => Button(a, true) > 0 || IsHeld(keys[(int)a]) || (alt[(int)a] >= 0 && IsHeld(alt[(int)a]));
+    static bool Down(Act a) => Button(a, false) > 0 || IsDown(keys[(int)a]) || (alt[(int)a] >= 0 && IsDown(alt[(int)a]));
 
     // Primeira tecla apertada neste quadro, para remapear; -1 se nenhuma.
     public static int AnyPressed()
@@ -60,10 +82,10 @@ public static class Controls
 
 #if ENABLE_INPUT_SYSTEM
     static readonly Key[] Map = { Key.A, Key.B, Key.C, Key.D, Key.E, Key.F, Key.G, Key.H, Key.I, Key.J, Key.K, Key.L, Key.M, Key.N, Key.O, Key.P, Key.Q, Key.R, Key.S, Key.T, Key.U, Key.V, Key.W, Key.X, Key.Y, Key.Z, Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Space, Key.LeftShift, Key.RightShift, Key.LeftCtrl, Key.RightCtrl, Key.LeftAlt, Key.Tab, Key.Enter, Key.Backspace, Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow };
-    static UnityEngine.InputSystem.Controls.ButtonControl Button(int code) =>
+    static UnityEngine.InputSystem.Controls.ButtonControl Source(int code) =>
         code < Mouse0 ? Keyboard.current[Map[code]] : code == Mouse0 ? Mouse.current.leftButton : code == Mouse0 + 1 ? Mouse.current.rightButton : Mouse.current.middleButton;
-    static bool IsHeld(int code) => Button(code).isPressed;
-    static bool IsDown(int code) => Button(code).wasPressedThisFrame;
+    static bool IsHeld(int code) => Source(code).isPressed;
+    static bool IsDown(int code) => Source(code).wasPressedThisFrame;
     public static Vector2 Look => Mouse.current.delta.ReadValue() * 0.08f;
     public static bool Pause => Keyboard.current.escapeKey.wasPressedThisFrame;
 #else
@@ -78,19 +100,22 @@ public static class Controls
     public static void Tick()
     {
         var s = Settings.S;
+        // No analógico, segurar o clique cansa: correr liga num aperto e desliga ao soltar a direção.
+        if (Pad.Down(Pad.Btn.L3)) padSprint = !padSprint;
+        if (Pad.Move.magnitude < 0.1f) padSprint = false;
         if (s.toggleSprint && Down(Act.Sprint)) sprinting = !sprinting;
         if (s.toggleSlide && Down(Act.Slide)) sliding = !sliding;
         if (s.toggleFire && Down(Act.Fire)) firing = !firing;
         if (s.toggleHook && Down(Act.Hook)) hooking = !hooking;
     }
 
-    public static void Release() => sprinting = sliding = firing = hooking = false;
+    public static void Release() => sprinting = sliding = firing = hooking = padSprint = false;
 
     static float Axis(Act pos, Act neg) => (Held(pos) ? 1f : 0f) - (Held(neg) ? 1f : 0f);
-    public static Vector2 Move => new Vector2(Axis(Act.Right, Act.Left), Axis(Act.Forward, Act.Back));
+    public static Vector2 Move => new Vector2(Axis(Act.Right, Act.Left), Axis(Act.Forward, Act.Back)) + Pad.Move;
     public static bool Jump => Down(Act.Jump);
     public static bool JumpHeld => Held(Act.Jump);
-    public static bool Sprint => Settings.S.toggleSprint ? sprinting : Held(Act.Sprint);
+    public static bool Sprint => padSprint || (Settings.S.toggleSprint ? sprinting : Held(Act.Sprint));
     public static bool Slide => Settings.S.toggleSlide ? sliding : Held(Act.Slide);
     public static bool SlidePressed => Down(Act.Slide);
     public static bool Fire => Settings.S.toggleFire ? firing : Held(Act.Fire);

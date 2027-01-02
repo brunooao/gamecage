@@ -921,6 +921,32 @@ public static partial class Testes
         Sim.Check(Game.I.Save.ore == 5 && Settings.S.slot == 0, "o espaço 1 guardou o que tinha");
         PlayerPrefs.DeleteAll();
         Settings.Load();
+
+        Console.WriteLine("Controle");
+        Fresh();
+        void Tap(Pad.Btn b) { Pad.RawHeld = 1 << (int)b; Sim.Frame(); Pad.RawHeld = 0; Sim.Frame(); }
+        Pad.RawMove = new Vector2(0, 0.1f);
+        Sim.Frame();
+        Sim.Check(Controls.Move.magnitude == 0, "a zona morta ignora o drift");
+        var start = Game.I.Player.transform.position;
+        Pad.RawMove = new Vector2(0, 1);
+        Sim.Run(0.6f);
+        Pad.RawMove = Vector2.zero;
+        Sim.Check(Pad.Active && Vector3.Distance(start, Game.I.Player.transform.position) > 1, "o analógico move o jogador");
+        Tap(Pad.Btn.Start);
+        Sim.Check(Game.I.MenuOpen, "Start pausa");
+        Sim.Set(Game.I, "cursor", new Vector2(640, 290));
+        Tap(Pad.Btn.A);
+        Sim.Check(Sim.Get<int>(Game.I, "page") == 4, "A clica no botão sob o ponteiro");
+        Tap(Pad.Btn.B);
+        Sim.Check(Sim.Get<int>(Game.I, "page") == 0 && Game.I.MenuOpen, "B volta para a pausa");
+        Tap(Pad.Btn.B);
+        Sim.Check(!Game.I.MenuOpen, "B de novo volta ao jogo");
+        int before = Sim.Get<int>(Game.I, "wheel");
+        Tap(Pad.Btn.Right);
+        Sim.Check(Sim.Get<int>(Game.I, "wheel") == before + 1, "o direcional troca o que construir");
+        Sim.Press(KeyCode.W);
+        Sim.Check(!Pad.Active, "o teclado volta a valer");
     }
 
     static void GraphicsDetection()

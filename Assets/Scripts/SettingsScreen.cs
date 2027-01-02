@@ -4,7 +4,7 @@ using UnityEngine;
 // Menu de opções em abas. Tudo vale na hora e é salvo ao sair.
 public partial class Game
 {
-    static readonly string[] Tabs = { "Tela", "Gráficos", "Imagem", "Áudio", "Controles", "Interface", "Jogo" };
+    static readonly string[] Tabs = { "Tela", "Gráficos", "Imagem", "Áudio", "Controles", "Controle", "Interface", "Jogo" };
     int tab;
     bool remapping;
     int capturing = -1; // ação esperando uma tecla nova
@@ -46,7 +46,7 @@ public partial class Game
         if (page != 4) return false;
         if (capturing >= 0)
         {
-            if (Controls.Pause) capturing = -1;
+            if (Controls.Pause || Pad.Down(Pad.Btn.Start)) capturing = -1;
             else
             {
                 int code = Controls.AnyPressed();
@@ -54,7 +54,8 @@ public partial class Game
             }
             return true;
         }
-        if (!Controls.Pause) return false;
+        if (!Controls.Pause && !Pad.Down(Pad.Btn.Start) && !Pad.Down(Pad.Btn.B)) return false;
+        Pad.Consume(Pad.Btn.B);
         if (remapping) remapping = false;
         else CloseSettings();
         return true;
@@ -62,7 +63,7 @@ public partial class Game
 
     void Row(string label, string hint, bool video)
     {
-        var mouse = Event.current.mousePosition;
+        var mouse = Pointer;
         if (mouse.x >= rowX && mouse.x < rowX + 640 && mouse.y >= rowY && mouse.y < rowY + 36) help = hint;
     }
 
@@ -89,6 +90,12 @@ public partial class Game
         Row(label, hint, false);
         Write(new Rect(rowX, rowY + 6, 300, 24), $"{label}: {shown}", text, Soft);
         value = GUI.HorizontalSlider(new Rect(rowX + 310, rowY + 12, 320, 20), value, min, max);
+        // No controle, o direcional ajusta a barra que está sob o ponteiro.
+        if (Pad.Active && Event.current.type == EventType.Repaint && Inside(new Rect(rowX, rowY, 640, 36), cursor))
+        {
+            int step = (Pad.Down(Pad.Btn.Right) ? 1 : 0) - (Pad.Down(Pad.Btn.Left) ? 1 : 0);
+            if (step != 0) value = Mathf.Clamp(value + step * (max - min) / 20, min, max);
+        }
         rowY += 37;
     }
 
@@ -112,7 +119,8 @@ public partial class Game
         else if (tab == 2) ImageTab(s);
         else if (tab == 3) AudioTab(s);
         else if (tab == 4) ControlsTab(s);
-        else if (tab == 5) InterfaceTab(s);
+        else if (tab == 5) PadTab(s);
+        else if (tab == 6) InterfaceTab(s);
         else GameTab(s);
         Write(new Rect(x + 20, y + 572, 860, 22), help, center, Soft);
         if (Button(x + 320, y + 606, 260, 40, "Voltar")) CloseSettings();
@@ -236,6 +244,24 @@ public partial class Game
         Hold("Minerar e atirar", ref s.toggleFire);
         Hold("Gancho", ref s.toggleHook);
         if (Option("Teclas", "remapear", "Troque qualquer tecla ou botão do mouse.")) remapping = true;
+    }
+
+    void PadTab(SettingsData s)
+    {
+        Slider("Sensibilidade da câmera", ref s.padSensitivity, 0.3f, 2.5f, $"{s.padSensitivity:0.00}", "Velocidade de giro no analógico direito.");
+        Percent("Zona morta", ref s.deadzone, 0.02f, 0.4f, "Aumente se a câmera andar sozinha (drift).");
+        Slider("Curva de resposta", ref s.padCurve, 1, 3, $"{s.padCurve:0.0}", "1 é linear; valores maiores dão mais precisão perto do centro.");
+        Toggle("Inverter vertical", ref s.padInvertY, "Analógico para cima olha para baixo.");
+        Toggle("Vibração", ref s.vibration, "Tremor do controle em explosões e dano.");
+        string[] map =
+        {
+            "Analógicos: andar e olhar  ·  clique esquerdo: correr",
+            "A pular  ·  B deslizar  ·  X scanner e usar  ·  Y construir",
+            "RT minerar  ·  LT gancho  ·  RB dash  ·  LB carga  ·  clique direito: kit",
+            "Direcional: lados escolhem o que construir, cima árvore, baixo troca arma",
+            "Select upgrades  ·  Start pausa  ·  nos menus: A clica, B volta",
+        };
+        for (int i = 0; i < map.Length; i++) Write(new Rect(rowX, rowY + 14 + i * 28, 640, 24), map[i], center, Soft);
     }
 
     void Hold(string label, ref bool toggle)

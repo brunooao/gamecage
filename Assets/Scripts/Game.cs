@@ -133,11 +133,23 @@ public partial class Game : MonoBehaviour
     void Update()
     {
         MeasureFps();
+        var mouse = Controls.Look;
+        Pad.Read(mouse.x != 0 || mouse.y != 0 || Controls.AnyPressed() >= 0);
+        PadMenu();
         Settings.LimitFrames(MenuOpen);
         if (SettingsInput()) return;
         if (title || won) return;
         if (Save.choosing) { Lock(false); return; }
-        if (Controls.Pause) { SetPaused(!paused); return; }
+        if (Controls.Pause || Pad.Down(Pad.Btn.Start)) { SetPaused(!paused); return; }
+        // B volta um passo nos menus.
+        if (Pad.Down(Pad.Btn.B) && (paused || menu))
+        {
+            Pad.Consume(Pad.Btn.B);
+            if (paused && page != 0) page = 0;
+            else if (paused) SetPaused(false);
+            else { menu = tree = false; station = -1; Lock(true); }
+            return;
+        }
         if (paused) return;
         Controls.Tick();
         if (Controls.Menu) { menu = !menu; lab = false; protos = false; tree = false; station = -1; Lock(!menu); }
@@ -165,6 +177,7 @@ public partial class Game : MonoBehaviour
             Sound.Click();
             return;
         }
+        PadBuild();
         if (Controls.Boss && BossReady && Boss == null) SummonBoss();
         Save.playSeconds += Time.deltaTime;
         saveTimer -= Time.deltaTime;
@@ -547,6 +560,7 @@ public partial class Game : MonoBehaviour
 
     void OnApplicationQuit()
     {
+        Pad.Stop();
         CollectBeltItems();
         Persist();
     }
