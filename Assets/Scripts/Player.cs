@@ -66,6 +66,7 @@ public class Player : MonoBehaviour
         toolRoot = cam.transform;
         tool = view.transform;
         cam.gameObject.AddComponent<AudioListener>();
+        cam.gameObject.AddComponent<AudioOutput>();
         cam.transform.SetParent(transform, false);
         cam.transform.localPosition = Vector3.up * 0.6f;
         beam = Line("Laser", new Color(1f, 0.2f, 0.4f), 0.04f);

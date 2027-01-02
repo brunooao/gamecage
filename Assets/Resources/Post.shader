@@ -139,6 +139,11 @@ Shader "CoreBreaker/Post" {
     if (_Blind > 0.5) c = saturate(daltonize(c));
     return float4(c, 1);
   }
+  // Cópias de profundidade e movimento para o DLSS.
+  sampler2D_float _CameraDepthTexture;
+  sampler2D _CameraMotionVectorsTexture;
+  float4 copyDepth(V i) : SV_Target { return SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv).xxxx; }
+  float4 copyMotion(V i) : SV_Target { return tex2D(_CameraMotionVectorsTexture, i.uv); }
   ENDCG
   SubShader {
     Cull Off ZWrite Off ZTest Always
@@ -172,6 +177,14 @@ Shader "CoreBreaker/Post" {
     Pass { CGPROGRAM
       #pragma vertex vert
       #pragma fragment fxaa
+      ENDCG }
+    Pass { CGPROGRAM
+      #pragma vertex vert
+      #pragma fragment copyDepth
+      ENDCG }
+    Pass { CGPROGRAM
+      #pragma vertex vert
+      #pragma fragment copyMotion
       ENDCG }
   }
 }

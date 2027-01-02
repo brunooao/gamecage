@@ -1,0 +1,28 @@
+namespace UnityEngine.NVIDIA
+{
+    public enum GraphicsDeviceFeature { DLSS }
+    public enum DLSSQuality { MaximumPerformance, Balanced, MaximumQuality, UltraPerformance }
+    public enum DLSSFeatureFlags { IsHDR, MVLowRes, DepthInverted, DoSharpening }
+    public struct DLSSCommandInitializationData
+    {
+        public uint inputRTWidth, inputRTHeight, outputRTWidth, outputRTHeight;
+        public DLSSQuality quality;
+        public void SetFlag(DLSSFeatureFlags flag, bool value) { }
+    }
+    public struct DLSSCommandExecutionData
+    {
+        public int reset;
+        public float sharpness, mvScaleX, mvScaleY, jitterOffsetX, jitterOffsetY, preExposure;
+        public uint subrectOffsetX, subrectOffsetY, subrectWidth, subrectHeight, invertXAxis, invertYAxis;
+    }
+    public struct DLSSTextureTable { public UnityEngine.Texture colorInput, colorOutput, depth, motionVectors, biasColorMask; }
+    public class DLSSContext { DLSSCommandExecutionData data; public ref DLSSCommandExecutionData executeData => ref data; }
+    public class GraphicsDevice
+    {
+        public static GraphicsDevice CreateGraphicsDevice() => null;
+        public bool IsFeatureAvailable(GraphicsDeviceFeature feature) => false;
+        public DLSSContext CreateFeature(UnityEngine.Rendering.CommandBuffer cmd, in DLSSCommandInitializationData init) => null;
+        public void DestroyFeature(UnityEngine.Rendering.CommandBuffer cmd, DLSSContext context) { }
+        public void ExecuteDLSS(UnityEngine.Rendering.CommandBuffer cmd, DLSSContext context, in DLSSTextureTable textures) { }
+    }
+}

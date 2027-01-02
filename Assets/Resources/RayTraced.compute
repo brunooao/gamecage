@@ -1,0 +1,87 @@
+// Sombras das lâmpadas e do sol, e oclusão de ambiente, traçadas contra a geometria de verdade.
+#pragma kernel Trace
+#pragma only_renderers d3d11 d3d12
+#pragma use_dxc
+#pragma require inlineraytracing
+#include "UnityRayQuery.cginc"
+
+RaytracingAccelerationStructure _Scene;
+Texture2D<float4> _DepthNormals;
+RWTexture2D<float4> _Result;
+float4x4 _ToWorld;
+float4 _View;      // 1/projeção x, 1/projeção y, plano distante
+float4 _Size;      // largura, altura, raios de oclusão, lâmpadas
+float4 _Sun;
+float4 _Lamps[8];  // posição no mundo e alcance
+
+float3 DecodeNormal(float4 enc) {
+  float3 nn = enc.xyz * float3(2 * 1.7777, 2 * 1.7777, 0) + float3(-1.7777, -1.7777, 1);
+  float g = 2.0 / dot(nn.xyz, nn.xyz);
+  return float3(g * nn.xy, g - 1);
+}
+
+float Blocked(float3 origin, float3 direction, float reach) {
+  const uint flags = RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES;
+  RayDesc ray;
+  ray.Origin = origin;
+  ray.Direction = direction;
+  ray.TMin = 0.02;
+  ray.TMax = reach;
+  UnityRayQuery<flags> query;
+  query.TraceRayInline(_Scene, flags, 0xff, ray);
+  query.Proceed();
+  return query.CommittedStatus() == COMMITTED_TRIANGLE_HIT ? 1 : 0;
+}
+
+[numthreads(8, 8, 1)]
+void Trace(uint3 id : SV_DispatchThreadID) {
+  if (id.x >= (uint)_Size.x || id.y >= (uint)_Size.y) return;
+  float2 uv = (id.xy + 0.5) / _Size.xy;
+  uint width, height;
+  _DepthNormals.GetDimensions(width, height);
+  float4 enc = _DepthNormals[uint2(uv * float2(width, height))];
+  float depth = dot(enc.zw, float2(1.0, 1.0 / 255.0));
+  if (depth > 0.99 || depth * _View.z > 60) { _Result[id.xy] = 1; return; }
+
+  float z = depth * _View.z;
+  float3 view = float3((uv * 2 - 1) * _View.xy * z, -z);
+  float3 position = mul(_ToWorld, float4(view, 1)).xyz;
+  float3 normal = normalize(mul((float3x3)_ToWorld, DecodeNormal(enc)));
+  float3 origin = position + normal * (0.02 + z * 0.002);
+
+  // Ruído fixo num padrão de 4x4: o borrão depois apaga, e a imagem não cintila.
+  uint cell = (id.x % 4) + (id.y % 4) * 4;
+  float spin = cell * 0.3927;
+
+  float3 side = normalize(cross(normal, abs(normal.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0)));
+  float3 up = cross(normal, side);
+  int rays = (int)_Size.z;
+  float hits = 0;
+  for (int k = 0; k < rays; k++) {
+    float r = sqrt((k + 0.5) / rays);
+    float a = spin + k * 2.39996;
+    float3 direction = side * (cos(a) * r) + up * (sin(a) * r) + normal * sqrt(saturate(1 - r * r));
+    hits += Blocked(origin, direction, 1.6);
+  }
+  float occlusion = 1 - hits / rays * 0.75;
+
+  float weight = 0, lit = 0;
+  int lamps = (int)_Size.w;
+  for (int i = 0; i < lamps; i++) {
+    float3 to = _Lamps[i].xyz - position;
+    float distance = length(to);
+    float3 direction = to / max(distance, 0.001);
+    float strength = saturate(1 - distance / max(_Lamps[i].w, 0.001)) * saturate(dot(normal, direction));
+    if (strength <= 0.01) continue;
+    weight += strength;
+    // Para antes da própria lâmpada, que costuma ficar dentro de uma peça.
+    lit += strength * (1 - Blocked(origin, direction, max(distance - 0.6, 0.05)));
+  }
+  float sun = saturate(dot(normal, _Sun.xyz));
+  if (sun > 0.01) {
+    weight += sun;
+    lit += sun * (1 - Blocked(origin, _Sun.xyz, 80));
+  }
+  float shadow = weight > 0 ? lerp(0.45, 1, lit / weight) : 1;
+  _Result[id.xy] = float4((occlusion * shadow).xxx, 1);
+}

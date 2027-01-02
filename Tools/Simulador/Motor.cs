@@ -429,7 +429,7 @@ namespace UnityEngine
         public RenderTexture targetTexture; public int cullingMask; public float depth; public Vector3 WorldToViewportPoint(Vector3 p) { var s = WorldToScreenPoint(p); return new Vector3(0.5f, 0.5f, s.z); } public Vector3 WorldToScreenPoint(Vector3 p) { var v = Quaternion.Inverse(transform.rotation) * (p - transform.position); return new Vector3(640, 360, v.z); }
     }
     public enum CameraClearFlags { SolidColor, Skybox, Nothing }
-    public enum DepthTextureMode { None, DepthNormals }
+    public enum DepthTextureMode { None = 0, Depth = 1, DepthNormals = 2, MotionVectors = 4 }
     public enum AnisotropicFiltering { ForceEnable }
     public class Light : Behaviour { public LightType type; public LightShadows shadows; public float intensity, range, spotAngle; public Color color; }
     public enum LightType { Directional, Spot, Point }

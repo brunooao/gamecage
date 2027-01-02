@@ -16,6 +16,9 @@ public class SettingsData
     public int renderScale = 100, aa = 3, shadows = 2, lamps = 2, distance = 1, particles = 2;
     public bool fullTextures = true, occlusion = true, haze = true, bloom = true, lampShadows;
     public float sharpness = 0.5f;
+    public int dlss, rayTracing;
+    public float blurCamera, blurObjects;
+    public string audioDevice = "";
     // Imagem e conforto
     public float brightness = 1, gamma = 1, contrast = 1, saturation = 1, shake = 1, fov = 75;
     public int colorblind;

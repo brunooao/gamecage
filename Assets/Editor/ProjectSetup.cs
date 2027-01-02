@@ -8,6 +8,14 @@ public class ProjectSetup : AssetPostprocessor
     static void Linear()
     {
         if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
+        // DirectX 12 é necessário para o ray tracing; o 11 fica de reserva para placas antigas.
+        const BuildTarget windows = BuildTarget.StandaloneWindows64;
+        var apis = PlayerSettings.GetGraphicsAPIs(windows);
+        if (PlayerSettings.GetUseDefaultGraphicsAPIs(windows) || apis.Length == 0 || apis[0] != UnityEngine.Rendering.GraphicsDeviceType.Direct3D12)
+        {
+            PlayerSettings.SetUseDefaultGraphicsAPIs(windows, false);
+            PlayerSettings.SetGraphicsAPIs(windows, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D12, UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
+        }
     }
 
     void OnPreprocessTexture()

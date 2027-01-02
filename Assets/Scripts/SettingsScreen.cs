@@ -4,7 +4,7 @@ using UnityEngine;
 // Menu de opções em abas. Tudo vale na hora e é salvo ao sair.
 public partial class Game
 {
-    static readonly string[] Tabs = { "Tela", "Gráficos", "Imagem", "Áudio", "Controles", "Controle", "Interface", "Jogo" };
+    static readonly string[] Tabs = { "Tela", "Gráficos", "Imagem", "Áudio", "Controles", "Controle", "Interface", "Jogo", "Avançado" };
     int tab;
     bool remapping;
     int capturing = -1; // ação esperando uma tecla nova
@@ -121,7 +121,9 @@ public partial class Game
         else if (tab == 4) ControlsTab(s);
         else if (tab == 5) PadTab(s);
         else if (tab == 6) InterfaceTab(s);
-        else GameTab(s);
+        else if (tab == 7) GameTab(s);
+        else AdvancedTab(s);
+        VramBar(s, x + 20, y + 486);
         Write(new Rect(x + 20, y + 572, 860, 22), help, center, Soft);
         if (Button(x + 320, y + 606, 260, 40, "Voltar")) CloseSettings();
         if (revertAt > 0)
@@ -204,6 +206,28 @@ public partial class Game
         Settings.ApplyVideo();
     }
 
+    void AdvancedTab(SettingsData s)
+    {
+        if (Dlss.Available) Cycle("DLSS", ref s.dlss, Dlss.Modes, "Desenha o 3D menor e reconstrói. Substitui a escala e o serrilhado.");
+        else if (Option("DLSS", "indisponível", "Pede Windows, placa NVIDIA RTX e driver atualizado.")) Sound.Click();
+        if (RayTracing.Available) Cycle("Ray tracing", ref s.rayTracing, RayTracing.Modes, "Sombras e oclusão por raios. Peso na GPU: alto.");
+        else if (Option("Ray tracing", "indisponível", "Pede DirectX 12 e placa com ray tracing.")) Sound.Click();
+        Percent("Desfoque da câmera", ref s.blurCamera, 0, 1, "Borra ao girar a visão. Zero desliga.");
+        Percent("Desfoque dos objetos", ref s.blurObjects, 0, 1, "Borra o que se mexe na cena. Zero desliga.");
+    }
+
+    void VramBar(SettingsData s, float x, float y)
+    {
+        int width = s.width > 0 ? s.width : Display.main.systemWidth, height = s.height > 0 ? s.height : Display.main.systemHeight;
+        bool dlss = Dlss.Active;
+        float need = Vram.Estimate(s, width, height, dlss ? Dlss.Ratio : s.renderScale / 100f, dlss, RayTracing.Active);
+        float total = Mathf.Max(1, SystemInfo.graphicsMemorySize), fill = need / total;
+        Write(new Rect(x, y, 180, 20), "Memória de vídeo", small, Soft);
+        Bar(new Rect(x, y + 22, 180, 16), fill, fill > 0.9f ? new Color(0.95f, 0.25f, 0.2f) : fill > 0.7f ? Accent : new Color(0.3f, 0.85f, 0.45f));
+        Write(new Rect(x, y + 42, 190, 20), $"~{need:0} de {total:0} MB", small, Color.white);
+        Write(new Rect(x, y + 60, 190, 20), "(estimativa)", small, Soft);
+    }
+
     void ImageTab(SettingsData s)
     {
         Percent("Brilho", ref s.brightness, 0.6f, 1.6f, "Ajuste até ver com dificuldade o fundo da mina.");
@@ -230,7 +254,11 @@ public partial class Game
         Cycle("Dinâmica", ref s.dynamics, Dynamics, "Noturno abaixa explosões e levanta os sons baixos.");
         Toggle("Mudo em segundo plano", ref s.muteUnfocused, "Silencia ao trocar de janela.");
         AudioListener.volume = s.master;
-        Write(new Rect(rowX, rowY + 14, 640, 22), "A saída (fone, caixas, TV) é a escolhida no sistema.", center, Soft);
+        if (Option("Saída de som", string.IsNullOrEmpty(s.audioDevice) ? AudioOutput.Default : s.audioDevice, "Fone, caixas ou TV. Fora do padrão há um pequeno atraso."))
+        {
+            string next = Next(AudioOutput.Devices(), string.IsNullOrEmpty(s.audioDevice) ? AudioOutput.Default : s.audioDevice);
+            s.audioDevice = next == AudioOutput.Default ? "" : next;
+        }
     }
 
     void ControlsTab(SettingsData s)

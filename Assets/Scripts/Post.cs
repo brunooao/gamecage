@@ -62,6 +62,69 @@ public class Post : MonoBehaviour
 
     void OnEnable() => GetComponent<Camera>().depthTextureMode = DepthTextureMode.DepthNormals;
 
+    readonly MotionBlur motion = new MotionBlur();
+    readonly Vector4[] worldLamps = new Vector4[8];
+    Light sun;
+    int frame;
+    public Vector2 Jitter { get; private set; }
+    public RenderTexture Depth { get; private set; }
+    public RenderTexture Motion { get; private set; }
+
+    // Sequência de Halton: desloca a câmera por menos de um pixel, para o DLSS ganhar detalhe.
+    static float Halton(int index, int radix)
+    {
+        float result = 0, fraction = 1f / radix;
+        while (index > 0)
+        {
+            result += index % radix * fraction;
+            index /= radix;
+            fraction /= radix;
+        }
+        return result;
+    }
+
+#if !GAMECAGE_SIM
+    void OnPreCull()
+    {
+        var cam = GetComponent<Camera>();
+        cam.ResetProjectionMatrix();
+        cam.nonJitteredProjectionMatrix = cam.projectionMatrix;
+        if (!Dlss.Active || !scaled) { Jitter = Vector2.zero; return; }
+        frame = (frame + 1) % 32;
+        Jitter = new Vector2(Halton(frame + 1, 2) - 0.5f, Halton(frame + 1, 3) - 0.5f);
+        var planes = cam.projectionMatrix.decomposeProjection;
+        float x = Jitter.x * (planes.right - planes.left) / scaled.width, y = Jitter.y * (planes.top - planes.bottom) / scaled.height;
+        planes.left += x;
+        planes.right += x;
+        planes.top += y;
+        planes.bottom += y;
+        cam.projectionMatrix = Matrix4x4.Frustum(planes);
+        cam.useJitteredProjectionMatrixForTransparentRendering = true;
+    }
+
+    void OnPostRender() => GetComponent<Camera>().ResetProjectionMatrix();
+
+    // O DLSS precisa da profundidade e do movimento depois que a câmera já terminou.
+    void CopyForUpscale(RenderTexture source)
+    {
+        if (!Depth || Depth.width != source.width || Depth.height != source.height)
+        {
+            ReleaseCopies();
+            Depth = new RenderTexture(source.width, source.height, 0, RenderTextureFormat.RFloat);
+            Motion = new RenderTexture(source.width, source.height, 0, RenderTextureFormat.RGHalf);
+        }
+        Graphics.Blit((Texture)null, Depth, material, 7);
+        Graphics.Blit((Texture)null, Motion, material, 8);
+    }
+#endif
+
+    void ReleaseCopies()
+    {
+        if (Depth) { Depth.Release(); Destroy(Depth); }
+        if (Motion) { Motion.Release(); Destroy(Motion); }
+        Depth = Motion = null;
+    }
+
     RenderTexture scaled;
     Camera presenter;
 
@@ -70,9 +133,14 @@ public class Post : MonoBehaviour
     void LateUpdate()
     {
         var cam = GetComponent<Camera>();
-        int percent = Settings.S.renderScale;
-        int width = Screen.width * percent / 100, height = Screen.height * percent / 100;
-        if (percent == 100 || width < 1 || height < 1)
+        bool dlss = Dlss.Active;
+        float ratio = dlss ? Dlss.Ratio : Settings.S.renderScale / 100f;
+        int width = Mathf.RoundToInt(Screen.width * ratio), height = Mathf.RoundToInt(Screen.height * ratio);
+        var wanted = DepthTextureMode.DepthNormals;
+        if (dlss || MotionBlur.Wanted) wanted |= DepthTextureMode.Depth | DepthTextureMode.MotionVectors;
+        cam.depthTextureMode = wanted;
+        if (!dlss) Dlss.Release();
+        if (ratio == 1 && !dlss || width < 1 || height < 1)
         {
             if (!scaled) return;
             cam.targetTexture = null;
@@ -80,7 +148,7 @@ public class Post : MonoBehaviour
             presenter.enabled = false;
             return;
         }
-        int samples = Mathf.Max(1, Settings.Msaa);
+        int samples = dlss ? 1 : Mathf.Max(1, Settings.Msaa);
         if (scaled && scaled.width == width && scaled.height == height && scaled.antiAliasing == samples) return;
         cam.targetTexture = null;
         Release();
@@ -98,6 +166,14 @@ public class Post : MonoBehaviour
     }
 
     public RenderTexture Scaled => scaled;
+
+    void OnDestroy()
+    {
+        Dlss.Release();
+        RayTracing.Release();
+        ReleaseCopies();
+        Release();
+    }
 
     void Release()
     {
@@ -117,7 +193,30 @@ public class Post : MonoBehaviour
         var soft = RenderTexture.GetTemporary(w, h, 0);
         var s = Settings.S;
         bool occlusion = s.occlusion, haze = s.haze;
-        if (occlusion)
+
+        var cam = GetComponent<Camera>();
+        bool traced = false;
+#if !GAMECAGE_SIM
+        if (RayTracing.Active)
+        {
+            int lamps = Lamps(cam);
+            var toWorld = cam.cameraToWorldMatrix;
+            for (int i = 0; i < lamps; i++)
+            {
+                var at = toWorld.MultiplyPoint(lightPositions[i]);
+                worldLamps[i] = new Vector4(at.x, at.y, at.z, lightPositions[i].w);
+            }
+            if (!sun)
+                foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (light.type == LightType.Directional) sun = light;
+            var rays = RenderTexture.GetTemporary(new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 0) { enableRandomWrite = true });
+            traced = RayTracing.Render(cam, rays, worldLamps, lamps, sun);
+            if (traced) Graphics.Blit(rays, soft, material, 1);
+            RenderTexture.ReleaseTemporary(rays);
+        }
+        else RayTracing.Release();
+#endif
+        if (occlusion && !traced)
         {
             Graphics.Blit(source, raw, material, 4);
             Graphics.Blit(raw, soft, material, 1);
@@ -143,9 +242,9 @@ public class Post : MonoBehaviour
         }
         for (int i = mips - 2; i >= 0; i--) Graphics.Blit(levels[i + 1], levels[i], material, 2);
         material.SetTexture("_Bloom", s.bloom ? (Texture)levels[0] : Texture2D.blackTexture);
-        material.SetTexture("_AO", occlusion ? (Texture)soft : Texture2D.whiteTexture);
+        material.SetTexture("_AO", occlusion || traced ? (Texture)soft : Texture2D.whiteTexture);
         material.SetFloat("_Grain", Time.unscaledTime % 10);
-        material.SetFloat("_GrainAmount", s.grain ? 1 : 0);
+        material.SetFloat("_GrainAmount", s.grain && !Dlss.Active ? 1 : 0); // o DLSS borraria o ruído
         material.SetFloat("_Vignette", s.vignette ? 1 : 0);
         material.SetFloat("_Sharp", s.sharpness * 1.2f);
         material.SetFloat("_Bright", s.brightness);
@@ -158,8 +257,16 @@ public class Post : MonoBehaviour
         material.SetFloat("_Fury", Anomaly.Furious ? s.reduceFlashes ? 0.35f : 0.6f + Mathf.Sin(Time.unscaledTime * 8) * 0.15f : 0);
         var graded = RenderTexture.GetTemporary(source.width, source.height, 0);
         Graphics.Blit(source, graded, material, 3);
-        if (s.aa > 0) Graphics.Blit(graded, destination, material, 6); // FXAA: barato
-        else Graphics.Blit(graded, destination);
+        var blurred = RenderTexture.GetTemporary(source.width, source.height, 0);
+        var picture = motion.Apply(cam, graded, blurred) ? blurred : graded;
+        // Com DLSS o próprio DLSS suaviza as bordas.
+        if (s.aa > 0 && !Dlss.Active) Graphics.Blit(picture, destination, material, 6); // FXAA: barato
+        else Graphics.Blit(picture, destination);
+#if !GAMECAGE_SIM
+        if (Dlss.Active && scaled) CopyForUpscale(source);
+        else ReleaseCopies();
+#endif
+        RenderTexture.ReleaseTemporary(blurred);
         RenderTexture.ReleaseTemporary(graded);
         RenderTexture.ReleaseTemporary(scatter);
         RenderTexture.ReleaseTemporary(volume);

@@ -10,11 +10,13 @@ class P
     {
         foreach (var input in new[] { "ENABLE_INPUT_SYSTEM", "LEGACY" })
         {
-            var opt = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: new[] { input, "UNITY_6000_0_OR_NEWER", "UNITY_2023_1_OR_NEWER", "UNITY_2022_3_OR_NEWER", "ENABLE_MONO", "UNITY_STANDALONE", "UNITY_STANDALONE_WIN" });
+            var opt = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: new[] { input, "UNITY_6000_0_OR_NEWER", "UNITY_2023_1_OR_NEWER", "UNITY_2022_3_OR_NEWER", "ENABLE_MONO", "UNITY_STANDALONE", "UNITY_STANDALONE_WIN", "ENABLE_NVIDIA", "UNITY_EDITOR_WIN" });
             SyntaxTree Parse(string f) => CSharpSyntaxTree.ParseText(File.ReadAllText(f), opt, f);
             var unity = new[] { args[0] + "/Runtime", args[0] + "/Modules", args[1] + "/Packages/com.unity.inputsystem/InputSystem" }
                 .SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories))
                 .Where(f => !f.Contains("Editor")).Select(Parse).ToList();
+            // O módulo da NVIDIA não vem nas fontes públicas: a assinatura foi copiada do uso no HDRP.
+            unity.Add(Parse(Path.Combine(args[2], "Tools/ValidarApi/Nvidia.cs.txt")));
             var game = Directory.GetFiles(Path.Combine(args[2], "Assets/Scripts"), "*.cs").Select(Parse).ToList();
             var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(':')
                 .Where(p => !p.Contains("CodeAnalysis")).Select(p => MetadataReference.CreateFromFile(p));

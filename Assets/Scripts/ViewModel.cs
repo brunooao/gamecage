@@ -41,7 +41,12 @@ public class ViewModel : MonoBehaviour
         view.arms = new Arms(root);
         // Colados na câmera, fariam sombras enormes na caverna.
         foreach (var part in root.GetComponentsInChildren<Renderer>())
+        {
             part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+#if !GAMECAGE_SIM
+            part.rayTracingMode = UnityEngine.Experimental.Rendering.RayTracingMode.Off;
+#endif
+        }
         view.cannon.gameObject.SetActive(false);
         view.muzzle = new GameObject("Boca").AddComponent<Light>();
         view.muzzle.type = LightType.Point;
